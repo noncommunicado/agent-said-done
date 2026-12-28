@@ -265,6 +265,22 @@ class PracticeTests(Folder):
         self.assertIn("PC-999: такого имени нет в logs/training.jsonl", text)
         self.assertIn("PC-011: в столбце «Ожидание» написано «да»", text)
 
+    def test_row_without_the_first_bar_is_explained(self):
+        for row in ("ADM-01 | x | молчать | y |", "  ADM-01 | x | молчать"):
+            with self.subTest(row=row):
+                code, text = self.unittest(self.project(SOLUTION, rows=row + "\n"))
+                self.assertEqual(code, 1)
+                self.assertRegex(text, r"Строка \d+ в expected\.md должна начинаться со знака «\|»: ADM-01 \| x")
+
+    def test_wrong_count_of_skipped_lines_is_noticed(self):
+        folder = self.project()
+        script = folder / "find_software.py"
+        text = script.read_text(encoding="utf-8")
+        script.write_text(text.replace("skipped += 1", "skipped += 11"), encoding="utf-8")
+        code, text = self.unittest(folder)
+        self.assertEqual(code, 1)
+        self.assertIn("Пропущена одна строка", text)
+
     def test_broken_training_line_is_explained(self):
         folder = self.project()
         with open(folder / "logs" / "training.jsonl", "a", encoding="utf-8") as file:

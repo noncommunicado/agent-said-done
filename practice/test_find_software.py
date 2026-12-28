@@ -8,6 +8,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -54,20 +55,23 @@ def read_output(text):
 
 
 def read_table(path):
-    """Читает таблицу из expected.md: по одному словарю на строку."""
+    """Читает таблицу из expected.md. Возвращает её строки и замечания к тем, что записаны неверно."""
     header = None
     rows = []
+    problems = []
     with open(path, encoding="utf-8-sig", errors="replace") as file:
-        for line in file:
+        for number, line in enumerate(file, start=1):
             line = line.strip()
             if not line.startswith("|"):
+                if "|" in line:
+                    problems.append(f"Строка {number} в expected.md должна начинаться со знака «|»: {line}")
                 continue
             cells = [cell.strip(" \t\u00a0`*") for cell in line.strip("|").split("|")]
             if header is None:
                 header = cells
             elif set("".join(cells)) - set("-: "):
                 rows.append(dict(zip(header, cells)))
-    return rows
+    return rows, problems
 
 
 def record(host, **changes):
@@ -91,7 +95,8 @@ class ExpectedTable(unittest.TestCase):
     longMessage = False  # показывать только наше объяснение
 
     def test_every_row_of_expected_md(self):
-        rows = read_table(EXPECTED)
+        rows, problems = read_table(EXPECTED)
+        total = len(rows) + len(problems)
         self.assertTrue(rows, "\n\nВ expected.md не нашлось ни одной строки таблицы.")
         hosts = self.hosts_in_training_logs()
 
@@ -103,7 +108,6 @@ class ExpectedTable(unittest.TestCase):
         self.assertEqual(result.returncode, 0, "\n\nСкрипт завершился с ошибкой:\n" + result.stderr)
         report, manual = read_output(result.stdout)
 
-        problems = []
         for row in rows:
             host = row.get("Компьютер", "")
             expected = " ".join(row.get("Ожидание", "").lower().split())
@@ -126,7 +130,7 @@ class ExpectedTable(unittest.TestCase):
                 problems.append(f"{host}: ожидание «{expected}», факт «{fact}»")
 
         if problems:
-            text = f"\n\nНе сошлось строк: {len(problems)} из {len(rows)}.\n  " + "\n  ".join(problems)
+            text = f"\n\nНе сошлось строк: {len(problems)} из {total}.\n  " + "\n  ".join(problems)
             if not knows_list:
                 text += "\n\nСписок allowed_hosts.txt не использован: скрипт пока не знает параметра --allowed."
             self.fail(text)
@@ -185,7 +189,11 @@ class KnownRules(unittest.TestCase):
             [],
             "испорченная строка не мешает прочитать остальные",
         )
-        self.assertIn("1", result.stderr, "\n\nСкрипт должен написать, сколько строк он пропустил.")
+        self.assertEqual(
+            re.findall(r"\d+", result.stderr),
+            ["1"],
+            f"\n\nПропущена одна строка, а скрипт сообщил: «{result.stderr.strip()}».",
+        )
 
     def test_version_is_missing(self):
         without_version = record("PC-001")
