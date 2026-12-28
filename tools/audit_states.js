@@ -116,6 +116,17 @@
   }
   Course.auditStates.push({
     route: '#/prepare',
+    name: 'all ticked',
+    run() {
+      for (const input of document.querySelectorAll('[name=prepared]')) set(input, true);
+      const summaries = [...document.querySelectorAll('[data-summary]')];
+      if (summaries.length !== 2 || !summaries.every(el => el.textContent.startsWith('Всё готово'))) throw new Error('the page does not say that all is ready');
+      const isReady = Course.chapters.some(({ number }) => number === 11);
+      if (summaries.some(el => Boolean(el.querySelector('a[href="#/11/1"]')) !== isReady)) throw new Error('the way to chapter 11 is wrong');
+    }
+  });
+  Course.auditStates.push({
+    route: '#/prepare',
     name: 'copy refused',
     async run() {
       const refuse = () => Promise.reject(new Error('refused'));

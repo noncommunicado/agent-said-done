@@ -46,7 +46,7 @@
       <section class="home__map card" aria-labelledby="map-title">
         <h2 class="title" id="map-title">Главы</h2>
         <ol class="map">${rows.map(mapRow).join('')}</ol>
-        <p class="muted home__prepare">Для главы\u00a011 понадобятся Git, Python и агент. <a href="#/prepare">Подготовиться заранее</a></p>
+        <p class="muted home__prepare">Для главы\u00a011 понадобятся Git, Python и агент. Разрешение на установку лучше получить заранее. <a href="#/prepare">Открыть подготовку</a></p>
       </section>
       <section class="home__data card" aria-labelledby="data-title">
         <h2 class="title" id="data-title">Ваш прогресс</h2>
