@@ -46,7 +46,7 @@ body { min-width: 20rem; }
 .brand .icon { width: var(--space-24); height: var(--space-24); color: var(--accent-text); }
 .header__nav { display: none; }
 .header__tools { display: flex; align-items: center; gap: var(--space-4); margin-left: auto; }
-.header__tools .search { display: none; }
+.header__tools .search, .header__tools .agent-switch { display: none; }
 
 .notice { padding: var(--space-8) var(--space-16); border-bottom: 1px solid var(--line); background: var(--raised); font-size: var(--size-sm); line-height: var(--leading-snug); }
 .notice:empty { padding: 0; border: 0; }
@@ -105,6 +105,8 @@ a.tree__item:hover { background: var(--card); }
 .drawer__body { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
 .drawer__body > * { flex: none; }
 .drawer .search { margin: var(--space-12) var(--space-16) 0; }
+.drawer__agent { display: grid; gap: var(--space-8); padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); }
+.drawer__agent .agent-switch { grid-auto-columns: minmax(0, 1fr); }
 .drawer__nav { padding: var(--space-12) var(--space-8); border-bottom: 1px solid var(--line); }
 .drawer__nav .nav { display: grid; grid-template-columns: 1fr 1fr; }
 .drawer .tree { display: flex; flex-direction: column; flex: 1 0 auto; }
@@ -158,7 +160,7 @@ a.map__item:hover { background: var(--raised); }
 .lesson__scene { display: grid; justify-items: center; width: 100%; }
 .lesson__work { display: grid; justify-items: center; width: 100%; }
 .lesson__scroll { display: grid; align-content: safe center; justify-items: center; gap: var(--space-16); width: 100%; }
-.lesson--task .lesson__stage { align-items: start; }
+.lesson--task .lesson__stage { align-items: start; overflow: clip; } /* not hidden: tabs inside may stick to the window */
 
 @media (max-width: 899.98px) {
   [data-view="step"] { scroll-padding-bottom: calc(var(--control-lg) + var(--space-32)); }
@@ -208,6 +210,9 @@ a.map__item:hover { background: var(--raised); }
 }
 
 @media (min-width: 900px) {
+  .header__tools .agent-switch { display: grid; }
+  .drawer__agent { display: none; }
+
   .home { grid-template-columns: var(--side-width) minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .home__map { grid-column: 2; grid-row: 1 / span 2; }
   .home__data { align-self: start; }
@@ -233,6 +238,7 @@ a.map__item:hover { background: var(--raised); }
   .lesson__stage > .task { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
   .lesson__stage > .task > .task__scroll { margin: calc(-1 * var(--space-4)); padding: var(--space-4); overflow-y: auto; } /* room for the focus ring */
   .task__shortcut { display: none; } /* the main button is always in sight here */
+  .lesson__stage .verdict__tabs { top: 0; } /* here the list scrolls, not the page */
   .lesson__stage > .task > .task__foot { padding-top: var(--space-12); border-top: 1px solid var(--line); }
   .lesson__rail { grid-area: rail; align-self: center; }
   .lesson__side { grid-area: side; overflow-y: auto; }

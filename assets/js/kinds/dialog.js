@@ -1,0 +1,141 @@
+// Task kind «dialog»: a simulated conversation with forks, one after another.
+// part: {
+//   kind: 'dialog',
+//   opening: [message],                      what was said before the first fork, optional
+//   forks: [{ id, title, note, agent,        title: a few words, the reader sees them above the fork; note: HTML, what happened before, optional
+//     options: [{ id, text, correct, result, why }] }],   text: HTML, the words of the reader; result: the answer of the agent to them
+// }
+// message, agent and result: a text (HTML) or a message of the scene «chat» without `from`: { text, code, request }.
+// note, agent and result may also be functions of the answers so far, { forkId: optionId } (for a result with its own fork):
+// what the reader let pass at one fork has to show at the next ones.
+// Exactly one of three options is correct. A choice cannot be taken back: the reader sees what follows and goes on to the end.
+// The answer is { forkId: optionId }. Build the part with Course.dialogPart(): it lets the engine give every run its own order.
+(function (Course) {
+  'use strict';
+
+  const { esc, icon } = Course.ui;
+  const keyOf = (fork, option) => `${fork.id}.${option.id}`;
+
+  // Tasks.js shuffles `items` with the number of the attempt, so after an error the options stand in another order.
+  Course.dialogPart = ({ forks, ...rest }) => ({
+    kind: 'dialog', ...rest, forks,
+    items: forks.flatMap(fork => fork.options.map(option => ({ id: keyOf(fork, option) })))
+  });
+
+  const resolve = (value, answers) => (typeof value === 'function' ? value(answers) : value);
+  const optionOf = (fork, id) => fork.options.find(option => option.id === id);
+
+  Course.grading.register('dialog', (part, answer) => {
+    const chosen = part.forks.filter(({ id }) => Object.hasOwn(answer, id));
+    const wrong = chosen.filter(fork => !optionOf(fork, answer[fork.id]).correct).map(fork => ({ id: fork.id, why: optionOf(fork, answer[fork.id]).why }));
+    const missed = part.forks.length - chosen.length;
+    return { ok: !wrong.length && !missed, wrong, missed };
+  }, {
+    // Forks go one after another, so an answer ends at the first fork without a known option.
+    clean(value, part) {
+      if (typeof value !== 'object' || value === null) return {};
+      const end = part.forks.findIndex(fork => !Object.hasOwn(value, fork.id) || !optionOf(fork, value[fork.id]));
+      const known = end < 0 ? part.forks : part.forks.slice(0, end);
+      return Object.fromEntries(known.map(({ id }) => [id, value[id]]));
+    }
+  });
+
+  // ---------- The conversation ----------
+
+  const said = (from, value) => Course.chat.messageHtml({ ...(typeof value === 'string' ? { text: value } : value), from });
+  const RESTART = '<button class="button" type="button" data-restart>Начать разговор заново</button>';
+
+  // before: the answers to the forks above this one
+  function forkHtml(fork, index, total, before) {
+    const note = resolve(fork.note, before);
+    return `<li class="chat__event" tabindex="-1" data-turn="${index}"><p class="tag">Развилка ${index + 1} из ${total}. ${esc(fork.title)}</p>${note ? `<p>${note}</p>` : ''}</li>
+      ${said('agent', resolve(fork.agent, before))}`;
+  }
+
+  function choiceHtml(fork, option, before, isNamed) {
+    const mark = isNamed ? `<p class="mark">${icon('cross')}<span>Начните с этого</span></p>` : '';
+    return `<li class="talk__choice${isNamed ? ' is-wrong' : ''}" data-fork="${esc(fork.id)}" data-choice="${esc(option.id)}"><ul>${said('you', option.text)}</ul>${mark}</li>
+      ${said('agent', resolve(option.result, { ...before, [fork.id]: option.id }))}`;
+  }
+
+  function fields(part, answer, { items, named }) {
+    const { opening = [], forks } = part;
+    const done = Object.keys(answer).length;
+    const current = forks[done];
+    const place = option => items.findIndex(({ id }) => id === keyOf(current, option));
+    const talk = [
+      ...opening.map(({ from, ...message }) => said(from, message)),
+      ...forks.slice(0, done + 1).map((fork, index) => {
+        const before = Object.fromEntries(forks.slice(0, index).map(({ id }) => [id, answer[id]]));
+        return forkHtml(fork, index, forks.length, before) + (index < done ? choiceHtml(fork, optionOf(fork, answer[fork.id]), before, named === fork.id) : '');
+      })
+    ].join('');
+    const reply = current
+      ? `<p class="tag" id="talk-reply">Что вы ответите?</p>
+        <ul class="talk__options" aria-labelledby="talk-reply">${[...current.options].sort((a, b) => place(a) - place(b)).map(option => `<li>
+          <button class="talk__option" type="button" data-key="${esc(keyOf(current, option))}" data-option="${esc(option.id)}">${option.text}</button></li>`).join('')}</ul>`
+      : `<div class="talk__end" tabindex="-1" data-turn="${done}">${named ? RESTART : '<p>Разговор окончен. Нажмите «Проверить».</p>'}</div>`;
+    return `<div class="talk">${named ? `<div class="actions">${RESTART}</div>` : ''}
+      <section class="chat" aria-label="Имитация разговора с агентом">
+        <header class="chat__head"><p class="title title--small">Разговор с агентом</p><p class="pill">Имитация</p></header>
+        <ol class="chat__list">${talk}</ol>
+      </section>
+      <div class="talk__reply">${reply}</div></div>`;
+  }
+
+  // After a choice the reader continues from the answer of the agent, so the focus goes to the last choice, not to the new buttons.
+  function goTo(box, target) {
+    const el = box.querySelector(target);
+    if (!el) return;
+    el.setAttribute('tabindex', '-1');
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'start' });
+  }
+
+  // The reader comes back to a conversation that is not sent yet: the last words are on the screen, not the first ones.
+  // Only the box of the task scrolls. On a phone the page scrolls as a whole, and it opens with the text of the step.
+  function resume(box) {
+    const last = [...box.querySelectorAll('[data-choice]')].at(-1);
+    const scroll = box.closest('.task__scroll');
+    if (!last || !scroll || box.querySelector('[data-restart]') || box.closest('fieldset').disabled) return;
+    requestAnimationFrame(() => {
+      const { scrollPaddingTop } = getComputedStyle(scroll);
+      scroll.scrollTop += last.getBoundingClientRect().top - scroll.getBoundingClientRect().top - (parseFloat(scrollPaddingTop) || 0);
+    });
+  }
+
+  Course.tasks.register('dialog', {
+    fields,
+    read: el => Object.fromEntries([...el.querySelectorAll('[data-choice]')].map(({ dataset }) => [dataset.fork, dataset.choice])),
+    pending(part, answer) {
+      const left = part.forks.length - Object.keys(answer).length;
+      return left ? `Доведите разговор до конца: осталось развилок\u00a0${left}` : '';
+    },
+    summary: ({ wrong }, part) => `Ошибок в разговоре:\u00a0${wrong.length} из\u00a0${part.forks.length}.`,
+    label: (part, id) => esc(part.forks.find(fork => fork.id === id).title),
+    review: part => part.forks.map(fork => {
+      const { text, why } = fork.options.find(option => option.correct);
+      return `<li class="review__item"><p class="tag">${esc(fork.title)}</p><div class="review__text">${text}</div>
+        <p class="review__verdict review__verdict--good">${icon('check')}<span>Верный ответ</span></p><p class="review__why">${why}</p></li>`;
+    }).join(''),
+    bind(el, part, change) {
+      const box = el.parentElement; // el is replaced after every change
+      if (!('opened' in box.dataset)) {
+        box.dataset.opened = '';
+        resume(box);
+      }
+      el.addEventListener('click', event => {
+        const option = event.target.closest('[data-option]');
+        if (option) {
+          const answer = Object.fromEntries([...el.querySelectorAll('[data-choice]')].map(({ dataset }) => [dataset.fork, dataset.choice]));
+          const fork = part.forks[Object.keys(answer).length];
+          change({ ...answer, [fork.id]: option.dataset.option });
+          goTo(box, `[data-fork="${fork.id}"]`);
+        } else if (event.target.closest('[data-restart]')) {
+          change({});
+          goTo(box, '.chat');
+        }
+      });
+    }
+  });
+})(globalThis.Course = globalThis.Course || {});

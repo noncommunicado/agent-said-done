@@ -9,11 +9,14 @@
   const { esc, paragraphs } = Course.ui;
   const AUTHORS = { you: 'Вы', agent: 'Агент' };
 
+  // A path goes on in the next line after a backslash, not inside the name of a file.
+  const pathHtml = path => path.split('\\').map(part => `<span class="keep">${esc(part)}</span>`).join('\\<wbr>');
+
   function requestHtml({ action, target = '', options = ['Разрешить', 'Отклонить'], chosen = '' }) {
     return `<div class="chat__request">
       <p class="tag">Запрос разрешения</p>
       <p>${esc(action)}</p>
-      ${target ? `<p><code>${esc(target)}</code></p>` : ''}
+      ${target ? `<p><code>${pathHtml(target)}</code></p>` : ''}
       <ul class="chat__options">${options.map(option => `<li class="chat__option${option === chosen ? ' chat__option--chosen' : ''}">${esc(option)}${option === chosen ? '<span class="sr-only"> (выбрано)</span>' : ''}</li>`).join('')}</ul>
     </div>`;
   }
@@ -32,4 +35,6 @@
     <header class="chat__head"><p class="title title--small">Разговор с агентом</p><p class="pill">Имитация</p></header>
     <ol class="chat__list">${messages.map(messageHtml).join('')}</ol>
   </section>`);
+
+  Course.chat = { messageHtml }; // also for the task kind `dialog`
 })(globalThis.Course = globalThis.Course || {});

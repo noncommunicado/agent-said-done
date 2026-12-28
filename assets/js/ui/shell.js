@@ -258,6 +258,7 @@
         <a class="brand" href="#/">${icon('logo')}<span>Агент сказал «Готово»</span></a>
         <nav class="header__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
         <div class="header__tools">
+          ${Course.agentSwitch.html('agent-header')}
           ${searchHtml('header', 'Поиск: клавиша /')}
           <button class="button button--icon" type="button" data-theme-toggle></button>
           <button class="button button--icon header__menu" type="button" data-menu aria-haspopup="dialog" aria-label="Открыть содержание">${icon('menu')}</button>
@@ -275,6 +276,7 @@
         </div>
         <div class="drawer__body" data-drawer-body>
           ${searchHtml('drawer', 'Поиск')}
+          <div class="drawer__agent"><p class="tag">Ваш агент</p>${Course.agentSwitch.html('agent-drawer')}</div>
           <nav class="drawer__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
           <div class="tree" data-tree></div>
         </div>
@@ -290,6 +292,11 @@
     });
     els.theme.addEventListener('click', () => {
       ctx.store.update(state => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; });
+      sync();
+    });
+    root.addEventListener('change', event => {
+      if (!event.target.matches('[data-agent-option]')) return;
+      ctx.store.update(state => { state.agent = event.target.value; });
       sync();
     });
     find('[data-menu]').addEventListener('click', () => {
@@ -315,6 +322,7 @@
     page.dataset.theme = state.theme;
     page.dataset.view = ctx.route.view;
     page.toggleAttribute('data-unsaved', !ctx.store.persistent);
+    Course.agentSwitch.show(state.agent, els.root);
 
     els.notice.textContent = ctx.store.persistent ? '' : 'Браузер не хранит прогресс: он пропадёт вместе с вкладкой. Перед уходом сохраните его в файл на странице «Учиться».';
     els.theme.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');

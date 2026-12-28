@@ -51,6 +51,48 @@
           need('.catch__evidence');
         }
       }
+    },
+    dialog: {
+      right: part => Object.fromEntries(part.forks.map(fork => [fork.id, fork.options.find(option => option.correct).id])),
+      wrong: part => [1, 2].map(place => Object.fromEntries(part.forks.map(fork => [fork.id, fork.options.filter(option => !option.correct)[place - 1].id]))),
+      put(el, part, answer) {
+        const restart = el.querySelector('[data-restart]');
+        if (restart) restart.click();
+        for (const fork of part.forks) if (answer[fork.id]) el.querySelector(`[data-option="${answer[fork.id]}"]`).click();
+      },
+      // More looks of this kind: a conversation in the middle
+      more: { halfway(el, part) { const [first, second] = part.forks; ANSWERS.dialog.put(el, part, { [first.id]: first.options.at(-1).id, [second.id]: second.options[0].id }); } }
+    },
+    verdict: {
+      right: part => ({
+        accepted: part.solutions.find(({ accept }) => accept).id,
+        proof: Object.fromEntries(part.solutions.filter(({ accept }) => !accept).map(({ id, evidence }) => [id, [evidence].flat()[0]]))
+      }),
+      wrong(part) {
+        const lines = (solution, place) => part.evidence.filter(line => line.solution === solution.id).at(place).id;
+        const bad = part.solutions.find(({ accept }) => !accept);
+        const good = ANSWERS.verdict.right(part);
+        const others = part.solutions.filter(solution => solution !== bad);
+        return [
+          { accepted: bad.id, proof: Object.fromEntries(others.map(solution => [solution.id, lines(solution, 0)])) },
+          { ...good, proof: Object.fromEntries(Object.keys(good.proof).map(id => [id, lines({ id }, 0)])) }
+        ];
+      },
+      put(el, part, { accepted, proof }) {
+        el.querySelector(`[data-accept][value="${accepted}"]`).click();
+        for (const id of Object.values(proof)) el.querySelector(`[data-proof][value="${id}"]`).click();
+      },
+      more: {
+        'tab 2': el => el.querySelectorAll('[data-tab]')[1].click(),
+        'tab 2, changes'(el) {
+          ANSWERS.verdict.more['tab 2'](el);
+          el.querySelector('[data-panel]:not([hidden]) .proofs__code').scrollIntoView({ block: 'center' });
+        },
+        'tab 3, accepted'(el) {
+          el.querySelectorAll('[data-tab]')[2].click();
+          el.querySelectorAll('[data-accept]')[2].click();
+        }
+      }
     }
   };
 
@@ -133,6 +175,21 @@
       }
     });
   }
+
+  // ---------- Hints for the other agent ----------
+
+  Course.chapters.forEach(({ number, steps }) => steps.forEach(({ scene, facts }, index) => {
+    if (!(scene && scene.type === 'where') && !(facts && JSON.stringify(facts).includes('data-for-agent'))) return;
+    Course.auditStates.push({
+      route: `#/${number}/${index + 1}`,
+      name: 'the other agent',
+      run() {
+        const other = [...document.querySelectorAll('[data-agent-option]')].find(option => !option.checked);
+        other.click();
+        if (document.documentElement.dataset.agent !== other.value) throw new Error('the switch did not work');
+      }
+    });
+  }));
 
   // ---------- Popover on a term, glossary and search ----------
 

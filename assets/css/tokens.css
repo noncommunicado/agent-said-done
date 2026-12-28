@@ -75,6 +75,8 @@
 
   /* Shape */
   --border-strong: 3px; /* one side of a box that wants attention */
+  --mark-inset: inset 3px 0 0 var(--accent-text); /* the same for a table row, which cannot have a border of its own */
+  --mark-inset-bad: inset 3px 0 0 var(--bad);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
