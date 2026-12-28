@@ -349,6 +349,9 @@ class Build(Folder):
         answer = (ROOT / "assets/js/content/control-answer.js").read_text(encoding="utf-8")
         value = answer.split("Course.controlAnswer = ", 1)[1].split(";\n", 1)[0]
         self.assertEqual(json.loads(value), {"report": report.split()[1:], "manual": manual.split()})
+        value = answer.split("Course.controlWithoutList = ", 1)[1].split(";\n", 1)[0]
+        report, manual = self.output(SCRIPT, "--input", CONTROL).split("CHECK MANUALLY\n")
+        self.assertEqual(json.loads(value), {"report": report.split()[1:], "manual": manual.split()})
 
 
 if __name__ == "__main__":

@@ -15,7 +15,9 @@
   //   read(el, part)          the answer that is in the controls now
   //   pending(part, answer)   why the answer is not complete yet, or ''
   //   summary(result, part)   how many errors there are, without naming them
+  //   message(result, part)   optional: { look: 'bad' | 'note', title } of the result, by default «Пока не сходится»
   //   review(part, answer, items)   the explained solution
+  //   isSecret                optional: true when the solution is never offered; review is shown only after a right answer
   //   label(part, id)         optional: the text of a wrong item for the result; by default the text of the item
   //   bind(el, part, change)  optional: adds behaviour. It is called after every draw with a new element, so listeners go
   //                           on `el` or inside it, never outside. change(answer) saves an answer and draws the part again;
@@ -72,7 +74,8 @@
   function mount(el, { chapter, task, store, onSolved = () => {}, onVariant = () => {} }) {
     const saved = store.get().chapters[chapter.id] || {};
     const count = task.variants.length;
-    let entry = { ...saved, variant: (saved.variant || 0) % count, attempts: saved.attempts || 0 };
+    const HINTS = Array.isArray(task.hint) ? task.hint : null; // several hints are opened one by one
+    let entry = { ...saved, variant: (saved.variant || 0) % count, attempts: saved.attempts || 0, hints: Number.isInteger(saved.hints) ? Math.max(saved.hints, 0) : 0 };
 
     el.innerHTML = `<form class="task" novalidate>
       <header class="task__head"><h3 class="title" id="task-title" tabindex="-1" data-title></h3><p class="muted" data-variant></p></header>
@@ -87,10 +90,10 @@
 
     // Another tab may have saved something meanwhile, for example the credit for this chapter.
     function save(next) {
-      const { done, attempts, variant, lastAnswer, draft } = next;
+      const { done, attempts, variant, lastAnswer, draft, hints } = next;
       store.update(state => {
         const stored = state.chapters[chapter.id] || {};
-        state.chapters[chapter.id] = { ...stored, attempts, variant, lastAnswer, draft, done: stored.done === true || done === true };
+        state.chapters[chapter.id] = { ...stored, attempts, variant, lastAnswer, draft, hints, done: stored.done === true || done === true };
       });
       entry = { ...next };
     }
@@ -148,22 +151,31 @@
     }
 
     function drawResult(results, named, closed) {
+      const isSecret = parts().some(part => kinds.get(part.kind).isSecret);
       const help = grading.helpFor(entry.attempts);
-      const buttons = closed ? '' : [
+      const buttons = closed || HINTS ? '' : [
         help !== 'none' ? '<button class="button" type="button" data-hint>Показать подсказку</button>' : '',
-        help === 'solution' ? '<button class="button" type="button" data-solution>Показать разбор</button>' : ''
+        help === 'solution' && !isSecret ? '<button class="button" type="button" data-solution>Показать разбор</button>' : ''
       ].join('');
       const actions = buttons ? `<div class="actions" data-help>${buttons}</div>` : '';
       const counts = (results || []).map((result, index) => {
         const { title, kind } = parts()[index];
         const text = result.ok ? 'Верно.' : kinds.get(kind).summary(result, parts()[index]);
-        return `<p>${results.length > 1 ? `<strong>${title || `Часть ${index + 1}`}.</strong> ` : ''}${text}</p>`;
+        return `${results.length > 1 ? `<p><strong>${title || `Часть ${index + 1}`}.</strong> ${text}</p>` : paragraphs(text)}`;
       });
       if (named) counts.push(namedHtml(named));
       if (closed) counts.push('<p>Посмотрите разбор, затем решите похожий вариант.</p>');
-      find('result').innerHTML = (results || closed ? resultHtml('bad', 'Пока не сходится', counts.join('')) : '') + actions;
+      const { look, title } = messageOf(results);
+      find('result').innerHTML = (results || closed ? resultHtml(look, title, counts.join('')) : '') + actions + (HINTS ? '<div class="flow" data-hints></div>' : '');
       if (find('hint')) find('hint').addEventListener('click', showHint);
       if (find('solution')) find('solution').addEventListener('click', showSolution);
+      if (HINTS) drawHints();
+    }
+
+    function messageOf(results) {
+      const index = (results || []).findIndex(result => !result.ok);
+      const { message } = index < 0 ? {} : kinds.get(parts()[index].kind);
+      return message ? message(results[index], parts()[index]) : { look: 'bad', title: 'Пока не сходится' };
     }
 
     // One wrong item with its reason. The others are only counted.
@@ -236,9 +248,25 @@
       moveTo(find('title'));
     }
 
+    const hintHtml = (text, title) => `<div class="callout" tabindex="-1" data-hint-text><p class="tag">${title}</p>${paragraphs(text)}</div>`;
+
+    // A list of hints is offered from the first error on. Those already opened stay, also after a new visit.
+    function drawHints() {
+      const opened = HINTS.slice(0, entry.hints);
+      const hasMore = entry.attempts > 0 && opened.length < HINTS.length;
+      find('hints').innerHTML = opened.map((text, index) => hintHtml(text, `Подсказка ${index + 1} из ${HINTS.length}`)).join('')
+        + (hasMore ? `<div class="actions"><button class="button" type="button" data-hint>${opened.length ? 'Показать следующую подсказку' : 'Показать подсказку'}</button></div>` : '');
+      find('hints').hidden = !opened.length && !hasMore;
+      if (hasMore) find('hint').addEventListener('click', () => {
+        save({ ...entry, hints: opened.length + 1 });
+        drawHints();
+        find('hints').querySelectorAll('[data-hint-text]')[opened.length].focus();
+      });
+    }
+
     function showHint() {
       find('hint').remove();
-      find('help').insertAdjacentHTML('beforebegin', `<div class="callout" tabindex="-1" data-hint-text><p class="tag">Подсказка</p>${paragraphs(task.hint)}</div>`);
+      find('help').insertAdjacentHTML('beforebegin', hintHtml(task.hint, 'Подсказка'));
       if (!find('solution')) find('help').remove();
       moveTo(find('hint-text'));
     }
@@ -282,5 +310,5 @@
     draw();
   }
 
-  Course.tasks = { register, mount };
+  Course.tasks = { register, mount, view: kind => kinds.get(kind) };
 })(globalThis.Course = globalThis.Course || {});

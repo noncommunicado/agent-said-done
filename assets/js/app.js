@@ -23,6 +23,7 @@
     refresh: render
   };
   const main = Course.shell.mount(document.body, ctx);
+  Course.system.mount(document, store);
 
   // The place to continue from. A finished chapter stays finished.
   function remember({ chapter: number, step }) {
@@ -37,6 +38,7 @@
     ctx.route = Course.router.parse(window.location.hash, chapters);
     if (ctx.route.view === 'step') remember(ctx.route);
     Course.shell.sync();
+    Course.system.show(store.get().os);
     Course.pages[ctx.route.view](main, ctx);
     const heading = main.querySelector('h1');
     document.title = ctx.route.view === 'home' || !heading ? SITE : `${heading.textContent} · ${SITE}`;

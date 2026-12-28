@@ -1,4 +1,5 @@
-// Pages by view name: Course.pages[view](el, ctx). The step page is in lesson.js, «Подготовка» in prepare.js.
+// Pages by view name: Course.pages[view](el, ctx). The step page is in lesson.js, «Подготовка» in prepare.js,
+// «Итоги курса» in finish.js.
 // Later tasks replace the placeholders.
 (function (Course) {
   'use strict';
@@ -154,7 +155,6 @@
     home,
     glossary: placeholder('Словарь', 'Здесь будут термины курса: короткое объяснение и пример к каждому.'),
     memos: placeholder('Памятки', 'Здесь будут памятки, которые можно распечатать и держать под рукой.'),
-    links: placeholder('Ссылки', 'Здесь будет список того, что почитать дальше, с пояснением, зачем открывать каждую ссылку.'),
-    finish: placeholder('Итоги курса', 'Здесь будет то, что вы научились делать, и что попробовать дальше.')
+    links: placeholder('Ссылки', 'Здесь будет список того, что почитать дальше, с пояснением, зачем открывать каждую ссылку.')
   };
 })(globalThis.Course = globalThis.Course || {});

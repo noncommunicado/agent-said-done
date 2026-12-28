@@ -62,6 +62,7 @@ test('back and next cross chapter borders', () => {
   assert.deepEqual(at(2, 1).back, { view: 'step', chapter: 1, step: 6 });
   assert.deepEqual(at(2, 6).next, { view: 'step', chapter: 4, step: 1 });
   assert.deepEqual(at(4, 6).next, { view: 'home' });
+  assert.deepEqual(neighbours(all, { view: 'step', chapter: 11, step: 6 }).next, { view: 'finish' });
 });
 
 test('every view has a page', () => {

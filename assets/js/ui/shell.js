@@ -175,9 +175,10 @@
     const previous = chapters[index - 1];
     const following = chapters[index + 1];
     const home = { view: 'home' };
+    const end = chapter.id === Course.outline.at(-1).id ? { view: 'finish' } : home;
     return {
       back: route.step > 1 ? at(chapter, route.step - 1) : previous ? at(previous, previous.steps.length) : home,
-      next: route.step < chapter.steps.length ? at(chapter, route.step + 1) : following ? at(following, 1) : home
+      next: route.step < chapter.steps.length ? at(chapter, route.step + 1) : following ? at(following, 1) : end
     };
   }
 
@@ -329,7 +330,7 @@
     const total = chapter.steps.length;
     const { tag, task } = chapter.steps[route.step - 1];
     const { back, next } = neighbours(chapters, route);
-    const nextLabel = next.view === 'home' ? 'К карте глав' : next.chapter === route.chapter ? 'Далее' : `К главе ${next.chapter}`;
+    const nextLabel = next.view === 'home' ? 'К карте глав' : next.view === 'finish' ? 'К итогам курса' : next.chapter === route.chapter ? 'Далее' : `К главе ${next.chapter}`;
     const backLabel = back.view === 'home' ? 'К карте глав' : 'Назад';
 
     const rail = chapter.steps.map((step, index) => {

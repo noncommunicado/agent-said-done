@@ -58,37 +58,44 @@ def build_archive():
     return buffer.getvalue()
 
 
-def control_output(script):
-    """Output of a solution on the control logs."""
-    command = [sys.executable, "-B", str(REFERENCE / script)]
-    command += ["--input", str(CONTROL), "--allowed", str(PRACTICE / "allowed_hosts.txt")]
+def control_output(script, *options):
+    """Output of a script on the control logs."""
+    command = [sys.executable, "-B", str(script), "--input", str(CONTROL), *options]
     result = subprocess.run(command, stdout=subprocess.PIPE, encoding="utf-8", check=True)
     return result.stdout
 
 
-def build_answer(output):
-    """The script that gives the site the right answer."""
+def sections(output):
+    """The two lists of names as JavaScript."""
     lines = output.splitlines()
     border = lines.index("CHECK MANUALLY")
-    answer = json.dumps({"report": lines[1:border], "manual": lines[border + 1:]}, indent=2)
-    answer = answer.replace("\n", "\n  ")  # it stands inside a function
+    value = json.dumps({"report": lines[1:border], "manual": lines[border + 1:]}, indent=2)
+    return value.replace("\n", "\n  ")  # it stands inside a function
+
+
+def build_answer(output, without_list):
+    """The script that gives the site the right answer."""
     return (
-        "// Made by tools/build_practice.py from reference/: do not edit.\n"
+        "// Made by tools/build_practice.py from reference/ and practice/: do not edit.\n"
         "// The right output for control-logs.jsonl. The names are spelled as in the output of the script.\n"
         "(function (Course) {\n"
         "  'use strict';\n\n"
-        f"  Course.controlAnswer = {answer};\n"
+        f"  Course.controlAnswer = {sections(output)};\n\n"
+        "  // What the script prints when the list is not used: the reader forgot --allowed, or it does not work.\n"
+        f"  Course.controlWithoutList = {sections(without_list)};\n"
         "})(globalThis.Course = globalThis.Course || {});\n"
     )
 
 
 def build():
     """Returns {path: content} for every file that is built."""
-    outputs = {name: control_output(script) for name, script in SOLUTIONS.items()}
+    allowed = ("--allowed", str(PRACTICE / "allowed_hosts.txt"))
+    outputs = {name: control_output(REFERENCE / script, *allowed) for name, script in SOLUTIONS.items()}
+    without_list = control_output(PRACTICE / "find_software.py")
     return {
         "downloads/practice.zip": build_archive(),
         "downloads/control-logs.jsonl": read_text(CONTROL),
-        "assets/js/content/control-answer.js": build_answer(outputs["solution"]).encode(),
+        "assets/js/content/control-answer.js": build_answer(outputs["solution"], without_list).encode(),
         "tests/fixtures/control-outputs.json": (json.dumps(outputs, indent=2) + "\n").encode(),
     }
 

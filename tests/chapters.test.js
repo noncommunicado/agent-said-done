@@ -195,7 +195,44 @@ test('ch10: the switches change what the agent sees and what leaves the computer
   assert.match(text([]), /Агент увидит только ваш запрос Агент сможет только ответить текстом/);
 });
 
+// ---------- Chapter 11 ----------
+
+test('ch11: the commands are those of the practice project, and the numbers in the answers are its numbers', () => {
+  const read = name => fs.readFileSync(path.join(__dirname, '..', 'practice', name), 'utf8');
+  const guides = chapter('ch11').steps.filter(({ scene }) => scene && scene.type === 'guide').map(({ scene }) => scene.props);
+  const commands = guides.flatMap(({ rows }) => rows.flatMap(row => row.commands || [])).flatMap(command => (typeof command === 'string' ? [] : Object.values(command)));
+  const readme = read('README.md');
+  assert.ok(commands.length > 6);
+  for (const command of commands.filter(text => text.startsWith('python '))) assert.ok(readme.includes(`\n${command}\n`), command);
+  for (const command of commands.filter(text => text.startsWith('python3 '))) assert.ok(readme.includes(command.replace('python3', 'python')), command);
+
+  const admins = read('logs/training.jsonl').match(/"ADM-/g).length;
+  const rows = read('expected.md').match(/^\| PC-/gm).length;
+  const text = JSON.stringify(guides);
+  assert.equal(admins, 4);
+  assert.match(text, /в логах четыре/);
+  for (const [, number] of text.matchAll(/(\d+) строк|из (?=\d+\.)/g)) if (number) assert.equal(Number(number), rows + admins);
+  assert.match(text, new RegExp(`Ran ${read('test_find_software.py').match(/^ {4}def test_/gm).length} tests`));
+});
+
+test('ch11: the order of the steps is the order of the addresses, and every item of the checklist leads to its step', () => {
+  const { steps } = chapter('ch11');
+  for (const { href, step } of taskOf(chapter('ch11')).variants[0].parts[0].checklist) {
+    assert.equal(href, `#/11/${step}`);
+    assert.equal(steps[step - 1].scene.type, 'guide');
+  }
+});
+
 // ---------- Scenes ----------
+
+test('guide: a missing part is an error that names the problem', () => {
+  const guide = props => () => Course.scene.draw({ type: 'guide', props: { title: 'Часть', done: 'Всё', rows: [{ title: 'Шаг', text: 'Текст' }], ...props } }, true);
+  assert.doesNotThrow(guide({}));
+  assert.throws(guide({ title: '' }), /guide: no title/);
+  assert.throws(guide({ done: undefined }), /guide: no done/);
+  assert.throws(guide({ rows: [] }), /guide: no rows/);
+  assert.throws(guide({ rows: [{ title: 'Шаг', text: 'Текст' }, { title: 'Шаг' }] }), /guide: row 2 has no text/);
+});
 
 test('mcp: a wrong number of servers is an error that names the problem', () => {
   const mcp = count => () => Course.scene.draw({ type: 'mcp', props: { host: { text: 'Агент' }, servers: Array.from({ length: count }, (_, i) => ({ text: `${i}` })) } }, true);

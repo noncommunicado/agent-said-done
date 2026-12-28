@@ -67,7 +67,8 @@
   function checkTask(task, chapter, where, fail) {
     if (!isFilled(task.prompt)) fail(`${where}: no prompt`);
     else if (wordCount(task.prompt) > MAX_WORDS) fail(`${where}: the prompt has ${wordCount(task.prompt)} words, at most ${MAX_WORDS} allowed`);
-    if (!isFilled(task.hint)) fail(`${where}: no hint`);
+    const hints = Array.isArray(task.hint) ? task.hint : [task.hint]; // a list is opened one by one
+    if (!hints.length || !hints.every(isFilled)) fail(`${where}: no hint`);
     const variants = listOf(task.variants);
     const needed = chapter.number === FINAL_CHAPTER ? 1 : 2;
     if (variants.length < needed) fail(`${where}: ${variants.length} variants, at least ${needed} needed`);

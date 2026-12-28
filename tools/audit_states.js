@@ -8,6 +8,7 @@
   //   wrong(part)     two different complete answers with errors
   //   put(el, part, answer)   sets the controls of the part
   const set = (input, checked) => { if (input.checked !== checked) input.click(); };
+  const outputOf = ({ report, manual }) => ['REPORT', ...report, 'CHECK MANUALLY', ...manual].join('\n');
   const ANSWERS = {
     select: {
       right: part => part.items.filter(item => item.correct).map(item => item.id),
@@ -25,6 +26,35 @@
       },
       put(el, part, answer) {
         for (const input of el.querySelectorAll('input')) if (answer[input.closest('[data-id]').dataset.id] === input.value) set(input, true);
+      }
+    },
+    final: {
+      right: part => ({ output: outputOf(Course.controlAnswer), ticks: part.checklist.length }),
+      wrong: () => [{ output: 'REPORT\nCHECK MANUALLY', ticks: 6 }, { output: 'REPORT\nPC-011\nCHECK MANUALLY', ticks: 2 }],
+      put(el, part, { output, ticks }) {
+        const field = el.querySelector('[name=output]');
+        field.value = output;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        el.querySelectorAll('[name=checklist]').forEach((input, index) => set(input, index < ticks));
+      },
+      // More looks of this kind: a message instead of an output, a list with gaps, all hints
+      more: {
+        message(el, part) {
+          ANSWERS.final.put(el, part, { output: 'Traceback (most recent call last):\n  File "find_software.py", line 131, in <module>', ticks: 5 });
+          need('.task button[type=submit]').click();
+          need('.result--note');
+        },
+        'without ticks'(el, part) {
+          ANSWERS.final.put(el, part, { ...ANSWERS.final.right(part), ticks: 0 });
+          need('.task button[type=submit]').click();
+          need('.final__left');
+        },
+        'all hints'(el, part) {
+          ANSWERS.final.put(el, part, ANSWERS.final.wrong()[0]);
+          need('.task button[type=submit]').click();
+          for (let i = 0; i < 3; i += 1) need('[data-hint]').click();
+          if (document.querySelector('[data-hint]')) throw new Error('a fourth hint is offered');
+        }
       }
     }
   };
@@ -103,6 +133,40 @@
     });
   }
 
+  // Commands for the other system
+  for (const chapter of Course.chapters) {
+    chapter.steps.forEach(({ scene }, index) => {
+      if (scene?.type !== 'guide') return;
+      Course.auditStates.push({
+        route: `#/${chapter.number}/${index + 1}`,
+        name: 'macos',
+        async run() {
+          await pause();
+          set(need('[name=os][value=macos]'), true);
+        }
+      });
+    });
+  }
+
+  // The page «Итоги курса»: nothing done (the page without a state), a part, everything but one chapter, everything.
+  for (const [name, isDone] of Object.entries({ 'a part': index => index < 4, 'one skipped': index => index !== 4, everything: () => true })) {
+    Course.auditStates.push({
+      route: '#/finish',
+      name,
+      async run() {
+        const state = JSON.parse(localStorage.getItem(KEY));
+        state.chapters = Object.fromEntries(Course.outline.filter((item, index) => isDone(index)).map(({ id }) => [id, { done: true }]));
+        localStorage.setItem(KEY, JSON.stringify(state));
+        window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+        window.location.hash = '#/';
+        await pause();
+        window.location.hash = '#/finish';
+        await pause();
+        need('.finish__skills');
+      }
+    });
+  }
+
   // The page «Подготовка»: both systems with all help open, and a browser that refuses to copy.
   for (const os of ['windows', 'macos']) {
     Course.auditStates.push({
@@ -141,7 +205,10 @@
         Course.auditStates.push({ route, name: `variant ${variant + 1}`, run() { throw new Error(`add "${unknown.kind}" to ANSWERS in tools/audit_states.js`); } });
         return;
       }
-      for (const [name, run] of Object.entries(STATES)) {
+      const more = parts.flatMap((part, index) => Object.entries(ANSWERS[part.kind].more || {})
+        .map(([name, look]) => [name, () => look(need(`[data-part="${index}"]`), part)]));
+      const isSecret = parts.some(part => Course.tasks.view(part.kind).isSecret); // its solution is never offered
+      for (const [name, run] of [...Object.entries(STATES).filter(([state]) => !(isSecret && state === 'solution')), ...more]) {
         Course.auditStates.push({
           route,
           name: `variant ${variant + 1} ${name}`,
