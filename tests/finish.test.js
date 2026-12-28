@@ -42,6 +42,24 @@ test('a skipped chapter is listed with a link, and its skill is not claimed', ()
   assert.match(html, /понедельник/);
 });
 
+test('without chapter 9 the first case is not called closed', () => {
+  assert.match(page(ids), /Оба дела закрыты/);
+  const html = page(ids.filter(id => id !== 'ch09'));
+  assert.match(html, /Итоговое дело закрыто\. Теперь вы сами/);
+  assert.doesNotMatch(html, /Оба дела/);
+});
+
+test('the home page leads here when the final case is done and something is skipped', () => {
+  const home = done => {
+    const store = Course.createStore(undefined);
+    store.update(state => { state.chapters = Object.fromEntries(done.map(id => [id, { done: true }])); });
+    const el = { innerHTML: '', querySelector: () => ({ addEventListener() {} }) };
+    Course.pages.home(el, { store, chapters: ids.map((id, index) => ({ id, number: index + 1, steps: Array(6) })) });
+    return [...el.innerHTML.matchAll(/href="#\/finish"/g)].length;
+  };
+  assert.deepEqual([[], ids.slice(0, 10), ids.filter(id => id !== 'ch03'), ids].map(home), [0, 0, 1, 1]);
+});
+
 test('before the final case nothing is said about the end of the course', () => {
   assert.doesNotMatch(page(ids.slice(0, 5)), /понедельник|Оба дела|data-flock/);
 });

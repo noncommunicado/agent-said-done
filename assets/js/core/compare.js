@@ -23,6 +23,8 @@
     .replace(/[\0\ufeff\ufffd\u200b-\u200f]/g, '')
     .replace(/\u001b\[[\d;]*m/g, '')
     .replace(/[\u2010-\u2015\u2212]/g, '-')
+    // «PC-116REPORT»: the first output was copied without its last line break
+    .replace(/([a-z0-9])(?=REPORT[ \t]*(?:[\r\n]|$))/gi, '$1\n')
     // «R E P O R T»: zeros that became spaces
     .replace(/^ ?(?:\S )+(?: {2}(?:\S )+)*\S? ?$/gm, line => (/\S \S \S/.test(line) ? line.trimStart().replace(/(.) /g, '$1') : line));
 
@@ -36,48 +38,56 @@
     return { report: 'report', 'check manually': 'manual' }[words] || null;
   }
 
-  // The names of a line, or none when it holds anything else.
+  // The names of a line, or none when it holds anything else. isChanged: a name with something behind it,
+  // the script prints a name alone in its line.
   function namesOf(line) {
     const words = line.split(/[\s,;]+/).map(bare).filter(Boolean);
-    return words.every(word => NAME.test(word)) ? words : [];
+    const isPlain = words.every(word => NAME.test(word));
+    return { names: isPlain ? words : [], isChanged: !isPlain && NAME.test(words[0]) };
   }
+
+  const messageIn = text => (MESSAGES.find(([, pattern]) => pattern.test(text)) || [null])[0];
 
   // Every heading REPORT starts a new run: a reader may copy the whole window of the terminal.
   function runsOf(text) {
     const runs = [];
     let run = null;
+    let tail = []; // what stands after the last heading REPORT
     for (const raw of text.split(/\r\n|[\r\n\u2028\u2029]/)) {
       const line = bare(bare(raw).replace(LINE_NUMBER, ''));
       const heading = headingOf(line);
+      tail.push(raw);
       if (heading === 'report') {
-        run = { report: [], manual: [], section: 'report', isWhole: false };
+        run = { report: [], manual: [], section: 'report', isWhole: false, isChanged: false };
         runs.push(run);
+        tail = [];
       } else if (run && heading === 'manual') {
         run.section = 'manual';
         run.isWhole = true;
       } else if (run) {
-        run[run.section].push(...namesOf(line));
+        const { names, isChanged } = namesOf(line);
+        run[run.section].push(...names);
+        run.isChanged ||= isChanged;
       }
     }
-    return runs;
+    return { runs, message: messageIn(tail.join('\n')) };
   }
 
-  const nothing = problem => ({ report: [], manual: [], written: { report: [], manual: [] }, problem });
+  const nothing = (problem, message = null) => ({ report: [], manual: [], written: { report: [], manual: [] }, problem, message });
 
   // report and manual: short names; written: the same names as they stand in the text.
-  // problem: null, 'empty', 'no-report-header', 'no-manual-header' or the kind of a message from MESSAGES.
+  // problem: null, 'empty', 'no-report-header', 'no-manual-header', 'changed-lines' or the kind of a message from MESSAGES.
+  // message: the kind of a message after the last output, or null: a later run has failed.
   function parse(text) {
     const clean = repair(String(text ?? ''));
     if (!clean.trim()) return nothing('empty');
-    const runs = runsOf(clean);
+    const { runs, message } = runsOf(clean);
     const run = runs.findLast(item => item.isWhole) || runs.at(-1);
-    if (!run) {
-      const message = MESSAGES.find(([, pattern]) => pattern.test(clean));
-      return nothing(message ? message[0] : 'no-report-header');
-    }
+    if (!run) return nothing(message || 'no-report-header', message);
     const { report, manual } = run;
+    const problem = !run.isWhole ? 'no-manual-header' : run.isChanged ? 'changed-lines' : null;
     const unique = list => [...new Set(list.map(shortName))];
-    return { report: unique(report), manual: unique(manual), written: { report, manual }, problem: run.isWhole ? null : 'no-manual-header' };
+    return { report: unique(report), manual: unique(manual), written: { report, manual }, problem, message };
   }
 
   const keys = ({ report, manual }, spell = shortName) => new Set([...report.map(name => `report ${spell(name)}`), ...manual.map(name => `manual ${spell(name)}`)]);

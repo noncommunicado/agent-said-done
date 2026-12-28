@@ -89,8 +89,32 @@ test('of several runs the last whole one counts', () => {
   assert.deepEqual(run(`${out.solution}REPORT\nADM-011`), RIGHT);
 });
 
+test('an output copied without its last line break, with the next one right behind it', () => {
+  for (const before of [out.solution, out.substring, out.blank, 'REPORT\nPC-101\nCHECK MANUALLY\nADM-03.runo.example']) {
+    assert.deepEqual(run(before.trimEnd() + out.solution), RIGHT, before);
+    assert.deepEqual(run(before.trimEnd() + out.solution.replaceAll('\n', '\r\n')), RIGHT, `${before}, Windows`);
+    assert.deepEqual(run(before.trimEnd().toLowerCase() + out.solution.trimEnd().toLowerCase()), RIGHT, `${before}, small letters`);
+  }
+});
+
+test('a name with something else in its line is a changed output, not a lost name', () => {
+  for (const change of [line => `${line} 5.1`, line => `${line}: NetPult 5.1`, line => `${line} (5.1)`, line => `| ${line} | 5.1 |`]) {
+    const text = each(line => (/-\d/.test(line) ? change(line) : line));
+    assert.equal(parse(text).problem, 'changed-lines', text.slice(0, 30));
+    assert.equal(run(text).ok, false);
+  }
+  assert.equal(parse(out.solution.replace('PC-104', 'PC-104 5.1')).problem, 'changed-lines');
+  assert.equal(parse(`PC-104 5.1\n${out.solution}`).problem, null, 'before the output');
+});
+
+test('a message after the last output is found, a message before it is not', () => {
+  assert.equal(parse(`${out.substring}PS C:\\practice> python x\nCannot read ../control-logs.jsonl: No such file or directory`).message, 'cannot-read');
+  assert.equal(parse('REPORT\nPC-101\nTraceback (most recent call last):').message, 'traceback');
+  assert.equal(parse(`Cannot read x: No such file\n${out.solution}`).message, null);
+});
+
 test('a word about names in a sentence is not a name', () => {
-  assert.deepEqual(run(`Вот вывод для PC-999:\n${out.solution}Компьютер PC-998 проверьте сами.\nPC-997 лишний`), RIGHT);
+  assert.deepEqual(run(`Вот вывод для PC-999:\n${out.solution}Компьютер PC-998 проверьте сами.`), RIGHT);
   assert.deepEqual(parse('REPORT\nPC-1x\nPC101\n10.20.4.31\nPC-7\nCHECK MANUALLY').report, ['pc-7']);
 });
 

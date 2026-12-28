@@ -254,9 +254,11 @@
     function drawHints() {
       const opened = HINTS.slice(0, entry.hints);
       const hasMore = entry.attempts > 0 && opened.length < HINTS.length;
+      const isOver = Array.isArray(entry.lastAnswer) && parts().every((part, index) => grading.check(part, answerTo(part, index, entry.lastAnswer)).needsHints === false);
+      find('hints').hidden = isOver || (!opened.length && !hasMore);
+      if (isOver) return;
       find('hints').innerHTML = opened.map((text, index) => hintHtml(text, `Подсказка ${index + 1} из ${HINTS.length}`)).join('')
         + (hasMore ? `<div class="actions"><button class="button" type="button" data-hint>${opened.length ? 'Показать следующую подсказку' : 'Показать подсказку'}</button></div>` : '');
-      find('hints').hidden = !opened.length && !hasMore;
       if (hasMore) find('hint').addEventListener('click', () => {
         save({ ...entry, hints: opened.length + 1 });
         drawHints();

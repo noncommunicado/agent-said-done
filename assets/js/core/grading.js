@@ -9,6 +9,7 @@
   const kinds = new Map();
 
   // check(part, answer) returns { ok, wrong: [{ id, why }], …anything the kind needs }.
+  // needsHints: false says that only something is left to do and a list of hints would not help.
   // judged: false says that the answer is not complete or cannot be read: it earns nothing, but it is not an error either.
   // clean(value, part) turns any JSON value, also a damaged one, into a valid answer.
   function register(kind, check, { clean = value => value } = {}) {

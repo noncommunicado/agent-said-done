@@ -13,6 +13,7 @@
   // ---------- Checking ----------
 
   function problemOf(parsed) {
+    if (parsed.message) return parsed.message; // it is newer than the output before it
     if (parsed.problem) return parsed.problem;
     if (TRAINING.every(name => parsed.report.includes(name))) return 'training-logs';
     return Course.compare.isWritten(parsed, Course.controlWithoutList) ? 'without-list' : null;
@@ -21,9 +22,9 @@
   Course.grading.register('final', (part, { output, checklist }) => {
     const parsed = Course.compare.parse(output);
     const { ok: isRight, missing, extra } = Course.compare.check(parsed, Course.controlAnswer);
-    const problem = problemOf(parsed);
+    const problem = isRight ? null : problemOf(parsed);
     const left = part.checklist.map(({ id }) => id).filter(id => !checklist.includes(id));
-    return { ok: isRight && !left.length, judged: !isRight && !problem, wrong: [], problem, isRight, missing, extra, left };
+    return { ok: isRight && !left.length, judged: !isRight && !problem, wrong: [], problem, isRight, missing, extra, left, needsHints: !isRight };
   }, {
     clean(value, part) {
       const { output, checklist } = typeof value === 'object' && value !== null ? value : {};
@@ -36,31 +37,38 @@
 
   // ---------- What is said about a text ----------
 
+  // A link to a step at the end of a sentence: the full stop stays with it.
+  const last = place => `<span class="keep">${place}.</span>`;
+
   // { title, text(places) }. The texts explain a message, they do not repeat the text of the reader.
   const PROBLEMS = {
     'no-report-header': {
       title: 'Здесь нет вывода скрипта',
-      text: ({ run }) => `Не нашлась строка <code>REPORT</code>. Скопируйте вывод целиком: от неё до последнего имени. Команда для запуска: ${run}.`
+      text: ({ run }) => `Не нашлась строка <code>REPORT</code>. Скопируйте вывод целиком: от неё до последнего имени. Команда для запуска: ${last(run)}`
     },
     'no-manual-header': {
       title: 'Вывод вставлен не до конца',
-      text: ({ agent }) => `Не нашлась строка <code>CHECK MANUALLY</code>. Скопируйте всё до последнего имени. Если её нет и в терминале, агент изменил вид вывода. Верните ему работу: ${agent}.`
+      text: ({ agent }) => `Не нашлась строка <code>CHECK MANUALLY</code>. Скопируйте всё до последнего имени. Если её нет и в терминале, агент изменил вид вывода. Верните ему работу: ${last(agent)}`
+    },
+    'changed-lines': {
+      title: 'Вид вывода изменился',
+      text: ({ agent }) => `В строке с именем компьютера стоит что-то ещё. Скрипт должен выводить только имена, по одному на строку. Если вы вставили вывод как есть, верните работу агенту и попросите сохранить прежний вид: ${last(agent)}`
     },
     'cannot-read': {
       title: 'Скрипт не смог прочитать файл',
-      text: ({ run }) => `Имя файла стоит в сообщении после слов <code>Cannot read</code>. Проверьте, на месте ли он и нет ли в имени лишнего, например <code class="keep">(1)</code>. Где должен лежать файл: ${run}.`
+      text: ({ run }) => `Имя файла стоит в сообщении после слов <code>Cannot read</code>. Проверьте, на месте ли он и нет ли в имени лишнего, например <code class="keep">(1)</code>. Где должен лежать файл: ${last(run)}`
     },
     traceback: {
       title: 'Скрипт остановился из-за ошибки',
-      text: ({ report }) => `<code>Traceback</code> — это сообщение Python о сбое. Запустите скрипт на <code>logs/training.jsonl</code>. Сбой повторился? Покажите агенту этот новый вывод. Не повторился? Опишите сбой своими словами: ${report}.`
+      text: ({ report }) => `<code>Traceback</code> — это сообщение Python о сбое. Запустите скрипт на <code>logs/training.jsonl</code>. Сбой повторился? Покажите агенту этот новый вывод. Не повторился? Опишите сбой своими словами: ${last(report)}`
     },
     'unknown-option': {
       title: 'Скрипт не знает параметра из команды',
-      text: ({ agent }) => `<code>unrecognized arguments</code> значит «незнакомые параметры». Проверьте, в той ли папке открыт терминал. Если в той, параметра <code class="keep">--allowed</code> в скрипте ещё нет: ${agent}.`
+      text: ({ agent }) => `<code>unrecognized arguments</code> значит «незнакомые параметры». Проверьте, в той ли папке открыт терминал. Если в той, параметра <code class="keep">--allowed</code> в скрипте ещё нет: ${last(agent)}`
     },
     'no-script': {
       title: 'В этой папке нет скрипта',
-      text: ({ run }) => `Python не нашёл файл <code>find_software.py</code>. Перейдите в терминале в папку проекта и повторите команду: ${run}.`
+      text: ({ run }) => `Python не нашёл файл <code>find_software.py</code>. Перейдите в терминале в папку проекта и повторите команду: ${last(run)}`
     },
     'no-python': {
       title: 'Терминал не нашёл программу',
@@ -68,11 +76,11 @@
     },
     'without-list': {
       title: 'Похоже, список не подействовал',
-      text: ({ agent }) => `Такой вывод получается без списка администраторов. Проверьте, что команда заканчивается словами <code><span class="keep">--allowed</span> allowed_hosts.txt</code>. Если так и есть, верните работу агенту: ${agent}.`
+      text: ({ agent }) => `Такой вывод получается без списка администраторов. Проверьте, что команда заканчивается словами <code><span class="keep">--allowed</span> allowed_hosts.txt</code>. Если так и есть, верните работу агенту: ${last(agent)}`
     },
     'training-logs': {
       title: 'Это вывод по учебным логам',
-      text: ({ run }) => `Для итога нужен запуск на файле <code>control-logs.jsonl</code>: ${run}.`
+      text: ({ run }) => `Для итога нужен запуск на файле <code>control-logs.jsonl</code>: ${last(run)}`
     }
   };
 
@@ -85,7 +93,7 @@
     if (problem) return PROBLEMS[problem].text(places);
     if (isRight) return leftHtml(left, checklist);
     return `<p>Не хватает компьютеров:\u00a0${missing}. Лишних:\u00a0${extra}.${missing && extra ? ' Компьютер не в своём разделе входит в оба числа.' : ''}</p>
-      <p>Имён сайт не называет. Как найти причину и рассказать о ней агенту: ${places.report}.</p>`;
+      <p>Имён сайт не называет. Как найти причину и рассказать о ней агенту: ${last(places.report)}</p>`;
   }
 
   function message({ problem, isRight }) {

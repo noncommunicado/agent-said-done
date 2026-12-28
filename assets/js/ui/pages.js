@@ -30,6 +30,7 @@
     const sum = shell.courseSummary(state);
     const action = shell.primaryAction(state, ctx.chapters);
     const skipped = rows.filter(row => row.status === 'skipped').map(row => row.number);
+    const isEnd = Course.progress.status(state, Course.outline.at(-1).id) === 'done';
 
     el.innerHTML = `<div class="home">
       <section class="home__intro card" aria-labelledby="case-title">
@@ -42,6 +43,7 @@
           <p class="split"><span>${sum.done} из ${sum.total} глав</span><span>${sum.percent} %</span></p>
           ${progressBar(sum)}
           ${skipped.length ? `<p class="muted">${skipped.length === 1 ? 'Пропущена глава' : 'Пропущены главы'}: ${skipped.join(', ')}</p>` : ''}
+          ${isEnd && sum.done < sum.total ? '<p><a href="#/finish">Итоги курса</a></p>' : ''}
         </div>
       </section>
       <section class="home__map card" aria-labelledby="map-title">

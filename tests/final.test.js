@@ -55,6 +55,37 @@ test('a run without the list and a run on the training logs are recognised', () 
   assert.deepEqual([result.problem, state.attempts], [null, 1]);
 });
 
+test('a later message wins over an earlier wrong output, but not over the right one', () => {
+  const failed = '\nPS C:\\practice> python find_software.py --input ../control-logs.jsonl\nCannot read ../control-logs.jsonl: No such file or directory';
+  for (const text of ['REPORT\nPC-011\nPC-017\nCHECK MANUALLY\nPC-023', out.substring]) {
+    const { state, results: [result] } = submit(text + failed);
+    assert.deepEqual([result.problem, state.attempts], ['cannot-read', 0]);
+  }
+  assert.equal(submit(out.solution + failed).state.done, true);
+});
+
+test('hints are over when only ticks are left', () => {
+  assert.equal(submit(out.solution, []).results[0].needsHints, false);
+  assert.equal(submit(out.case, []).results[0].needsHints, true);
+  assert.equal(submit('PC-101').results[0].needsHints, true);
+});
+
+test('a full stop after a link to a step stays on its line', () => {
+  const { summary } = Course.tasks.view('final');
+  const texts = [out.case, 'PC-101', 'REPORT', 'Cannot read x', 'Traceback (most recent call last)', 'unrecognized arguments', "can't open file", 'REPORT\nPC-1 5.1\nCHECK MANUALLY',
+    'REPORT\nPC-011\nPC-017\nCHECK MANUALLY', ['REPORT', ...Course.controlWithoutList.report, 'CHECK MANUALLY', ...Course.controlWithoutList.manual].join('\n')]
+    .map(text => summary(submit(text).results[0], part));
+  for (const text of texts) assert.match(text, /<span class="keep"><a [^>]*>[^<]*<\/a>\.<\/span>/, text);
+  for (const text of texts) assert.doesNotMatch(text, /<\/a>\.(?!<\/span>)/, text);
+});
+
+test('the way back to the agent removes the control file first', () => {
+  const step = id => JSON.stringify(chapter.steps.find(item => item.id === id));
+  assert.match(step('report'), /удалите файл и закройте окно с выводом/);
+  assert.match(step('talk'), /удалите <code>control-logs\.jsonl<\/code>/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'practice', 'README.md'), 'utf8'), /удалите `control-logs\.jsonl`/);
+});
+
 test('the only variant stays open however many errors there are', () => {
   let state = {};
   for (let i = 0; i < 6; i += 1) state = submit(`${out.case}PC-${900 + i}`, ALL, state).state;

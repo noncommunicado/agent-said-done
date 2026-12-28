@@ -65,11 +65,12 @@
 
     // The case of chapter 11 is the end of the course, even when an earlier chapter was skipped.
     const isEnd = !left.some(({ id }) => id === 'ch11');
+    const closed = left.some(({ id }) => id === 'ch09') ? 'Итоговое дело закрыто.' : 'Оба дела закрыты.'; // chapter 9 closes the first case
     const skills = SKILLS.filter(([id]) => !left.some(row => row.id === id));
     const sections = [
       `<section class="card">
         <h1 class="title title--page">Итоги курса</h1>
-        <p>${isEnd ? 'Оба дела закрыты. Теперь вы сами решаете, верить ли слову «Готово», и можете это решение доказать.' : `Выполнено глав: ${done} из${NB}${Course.outline.length}. Остальные ждут вас в любое время.`}</p>
+        <p>${isEnd ? `${closed} Теперь вы сами решаете, верить ли слову «Готово», и можете это решение доказать.` : `Выполнено глав: ${done} из${NB}${Course.outline.length}. Остальные ждут вас в любое время.`}</p>
         ${isEnd ? '<div data-flock></div><p class="muted">В первой главе овец никто не посчитал. Теперь пастух сначала считает и только потом отвечает.</p>' : ''}
       </section>`,
       skills.length ? card('skills', 'Что вы теперь умеете', listHtml('ul', skills.map(([, text]) => [icon('check'), text]))) : '',

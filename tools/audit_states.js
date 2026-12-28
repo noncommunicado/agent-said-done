@@ -44,6 +44,11 @@
           need('.task button[type=submit]').click();
           need('.result--note');
         },
+        'changed lines'(el, part) {
+          ANSWERS.final.put(el, part, { output: 'REPORT\nPC-011 5.1\nCHECK MANUALLY', ticks: 5 });
+          need('.task button[type=submit]').click();
+          need('.result--note');
+        },
         'without ticks'(el, part) {
           ANSWERS.final.put(el, part, { ...ANSWERS.final.right(part), ticks: 0 });
           need('.task button[type=submit]').click();
@@ -149,7 +154,7 @@
   }
 
   // The page «Итоги курса»: nothing done (the page without a state), a part, everything but one chapter, everything.
-  for (const [name, isDone] of Object.entries({ 'a part': index => index < 4, 'one skipped': index => index !== 4, everything: () => true })) {
+  for (const [name, isDone] of Object.entries({ 'a part': index => index < 4, 'one skipped': index => index !== 4, 'chapter 9 skipped': index => index !== 8, everything: () => true })) {
     Course.auditStates.push({
       route: '#/finish',
       name,
@@ -166,6 +171,20 @@
       }
     });
   }
+
+  // The home page with the way to the results
+  Course.auditStates.push({
+    route: '#/',
+    name: 'one skipped',
+    async run() {
+      const state = JSON.parse(localStorage.getItem(KEY));
+      state.chapters = Object.fromEntries(Course.outline.filter((item, index) => index !== 4).map(({ id }) => [id, { done: true }]));
+      localStorage.setItem(KEY, JSON.stringify(state));
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+      await pause();
+      need('.home__progress a[href="#/finish"]');
+    }
+  });
 
   // The page «Подготовка»: both systems with all help open, and a browser that refuses to copy.
   for (const os of ['windows', 'macos']) {
