@@ -665,9 +665,9 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .catch__scripts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .catch__script { grid-template-columns: minmax(0, 1fr); align-content: start; }
 }
-@container (min-width: 40rem) {
+@container (min-width: 38rem) {
   /* One record is one line; the names of the fields stand above the first one. */
-  .catch__row { grid-template-columns: var(--space-16) minmax(0, 5fr) minmax(0, 6fr) minmax(0, 6fr) minmax(0, 8fr) auto; gap: var(--space-8); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); }
+  .catch__row { grid-template-columns: var(--space-16) minmax(0, 9fr) minmax(0, 11fr) minmax(0, 9fr) minmax(0, 16fr) auto; gap: var(--space-8); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); }
   .catch__number { grid-row: auto; align-self: end; padding-bottom: var(--space-12); }
   .catch__number span { display: none; }
   .catch__remove { grid-row: auto; grid-column: auto; }

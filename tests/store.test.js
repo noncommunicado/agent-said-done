@@ -119,7 +119,7 @@ test('bad import leaves progress untouched', () => {
   const bad = [
     '', '{oops', '[]', 'null', '{"version":99}', '{"version":1}', '{"version":1,"chapters":5}',
     '{"version":1,"chapters":[]}', '{"version":1,"chapters":{"ch01":null}}',
-    '{"version":1,"chapters":{"ch01":{"done":"yes"}}}', '{"version":1,"chapters":{"ch01":{"step":-1}}}',
+    '{"version":1,"chapters":{"ch01":{"done":"yes"}}}', '{"version":1,"chapters":{"ch01":{"best":"2"}}}', '{"version":1,"chapters":{"ch01":{"step":-1}}}',
     '{"version":1,"chapters":{},"agent":"other"}', '{"version":1,"chapters":{},"theme":1}',
     '{"version":1,"chapters":{},"last":{"chapter":"ch01"}}'
   ];

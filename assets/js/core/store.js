@@ -28,7 +28,7 @@
   function isChapter(entry) {
     return isObject(entry)
       && (entry.done === undefined || typeof entry.done === 'boolean')
-      && ['step', 'attempts', 'variant'].every(key => entry[key] === undefined || isCount(entry[key]));
+      && ['step', 'attempts', 'variant', 'best'].every(key => entry[key] === undefined || isCount(entry[key]));
   }
 
   // Notes are the reader's own texts: { chapterId: { text, checks: [ids of ticked items] } }. The field is optional,

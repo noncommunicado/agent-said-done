@@ -181,7 +181,7 @@ const sceneOf = (id, step) => chapter(id).steps.find(item => item.id === step).s
 
 test('ch06: the whole request answers everything the earlier chapters showed was missing', () => {
   const { text } = sceneOf('ch06', 'proof').props.messages[0];
-  for (const part of [/только об успешных/, /как числа: 5\.10 новее/, /версии нет.*CHECK MANUALLY/, /Меняй только <code>find_software\.py/, /вымышленных логах.*команду и её полный вывод/]) assert.match(text, part);
+  for (const part of [/только об успешных/, /как числа: 5\.10 новее/, /версии нет.*CHECK MANUALLY/, /Меняй только <code>find_software\.py/, /на файле <code>example\.jsonl<\/code> с вымышленными записями, другие логи не открывай.*команду и её полный вывод/]) assert.match(text, part);
   const rows = [...text.matchAll(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map(([, record, answer]) => [record.replace(/\u00a0/g, ' '), answer]);
   assert.deepEqual(rows, [
     ['NetPult 5.1, успешно', 'сообщить'], ['NetPult 5.1.3, успешно', 'сообщить'], ['NetPult 5.2, успешно', 'молчать'], ['NetPult 5.10, успешно', 'молчать'],
@@ -191,7 +191,8 @@ test('ch06: the whole request answers everything the earlier chapters showed was
 
 test('ch06: the agent has fewer things to guess with every part of the request', () => {
   const open = ['gaps', 'goal', 'criteria', 'limits'].map(step => sceneOf('ch06', step).props.guesses.filter(({ closed }) => !closed).length);
-  assert.deepEqual(open, [7, 6, 3, 1]);
+  assert.deepEqual(open, [8, 7, 4, 2]);
+  assert.match(chapter('ch06').steps.find(({ id }) => id === 'proof').body, /каждый из восьми вопросов/);
 });
 
 test('ch06: both variants need all seven parts, and the length of a phrase does not give it away', () => {
@@ -204,7 +205,9 @@ test('ch06: both variants need all seven parts, and the length of a phrase does 
 });
 
 test('ch07: the expectation before the run is the answer of the correct script', () => {
-  assert.deepEqual([sceneOf('ch07', 'before').props.records, sceneOf('ch07', 'before').props.expected], [7, 2]);
+  const { records, expected, fact } = sceneOf('ch07', 'before').props;
+  assert.deepEqual([records, expected, fact], [7, ['011', '017'], undefined]);
+  for (const host of expected) assert.match(chapter('ch07').steps.find(({ id }) => id === 'before').body, new RegExp(`PC-${host}`));
   assert.equal(sceneOf('ch07', 'flock').props.sheep.length, 7);
   assert.equal(sceneOf('ch07', 'flock').props.sheep.filter(({ mark }) => mark).length, 2);
 });

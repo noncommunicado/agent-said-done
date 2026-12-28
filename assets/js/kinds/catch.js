@@ -5,8 +5,10 @@
   'use strict';
 
   const { esc, icon, recordHtml } = Course.ui;
+  const { START_HERE, reviewRow } = Course.tasks;
 
   const MAX = 8;
+  const MAX_IDLE = 4; // records that catch nothing in a set that still counts as a step forward
   const NAMES = ['NetPult', 'Zip'];
   const VERSIONS = ['4.9', '4.10', '5.1', '5.1.3', '5.2', '5.2.1', '5.3', '5.10', '5.12', '6.0', null];
   const STATUSES = { 0: 'успешно', 1603: 'ошибка' };
@@ -51,7 +53,8 @@
   };
 
   const scriptName = index => `Скрипт\u00a0${'АБВГ'[index]}`;
-  const recordName = index => `Запись\u00a0${index + 1}`;
+  // A record is named by what is in it: its number changes when another one is removed.
+  const recordName = ({ name, version, status }) => `${name}${version === null ? ' без версии' : `\u00a0${version}`}, ${STATUSES[status]}`;
 
   // ---------- Checking ----------
 
@@ -75,9 +78,9 @@
   const isNearMiss = (script, record) => FIXES.some(fix => answersWrongly(script, { ...record, ...fix }));
 
   function whyMissed(script, records) {
-    const near = records.some(record => isNearMiss(script, record));
+    const near = records.find(record => isNearMiss(script, record));
     return `Он верно ответил на все ваши записи. ${near
-      ? 'Похожая запись в наборе есть, но в ней две особенности сразу, и одна скрывает другую. Оставьте одну.'
+      ? `Похожая запись есть: «${recordName(near)}». Но в ней две особенности сразу, и одна скрывает другую. Оставьте одну.`
       : SCRIPTS[script].blind}`;
   }
 
@@ -87,10 +90,13 @@
       ? [{ id: `record-${index}`, why: whyExpected(record) }] : []));
     const missed = mutants.flatMap((script, index) => (records.some(record => answersWrongly(script, record))
       ? [] : [{ id: `script-${index}`, why: whyMissed(script, records) }]));
+    // A step forward is not an error, see submit in core/grading.js. Eight records taken at random are not such a step.
+    const idle = records.filter(record => !mutants.some(script => answersWrongly(script, record))).length;
     return {
       ok: records.length > 0 && records.length === answer.length && !expectations.length && !missed.length,
       wrong: [...expectations, ...missed], // an expectation comes first: with a wrong one the scripts cannot be judged
       expectations: expectations.length,
+      progress: expectations.length || idle > MAX_IDLE ? 0 : mutants.length - missed.length,
       missed: missed.length
     };
   }
@@ -121,7 +127,6 @@
   ];
   const ASK = { name: 'выберите программу', version: 'выберите версию', status: 'выберите результат установки', expected: 'запишите ожидание' };
 
-  const MARK = `<p class="mark">${icon('cross')}<span>Начните с этого</span></p>`;
   const valueOf = (key, record) => (record[key] === null ? NO_VERSION : String(record[key]));
 
   function recordRow(record, index, { name, named, canRemove }) {
@@ -136,13 +141,13 @@
             ${options.map(([value, text]) => `<option value="${value}"${valueOf(key, record) === value ? ' selected' : ''}>${esc(text)}</option>`).join('')}
           </select></label>`).join('')}
         <button class="button button--icon catch__remove" type="button" data-remove="${index}" data-key="remove-${index}" aria-label="Убрать запись ${index + 1}"${canRemove ? '' : ' disabled'}>${icon('close')}</button>
-      </div>${isNamed ? MARK : ''}</li>`;
+      </div>${isNamed ? START_HERE : ''}</li>`;
   }
 
   // How a caught script gave itself away: the first record on which its answer is not the expected one.
   function evidence(script, records) {
-    const index = records.findIndex(record => answersWrongly(script, record));
-    return `${recordName(index)}: ожидание «${EXPECTED[records[index].expected]}», факт «${EXPECTED[decide(script, records[index])]}».`;
+    const record = records.find(item => answersWrongly(script, item));
+    return `${recordName(record)}: ожидание «${EXPECTED[record.expected]}», факт «${EXPECTED[decide(script, record)]}».`;
   }
 
   // The scripts are run only on a set whose expectations are right.
@@ -158,7 +163,7 @@
         <p class="catch__name">${scriptName(index)}</p>
         <p class="catch__state${look}">${state}</p>
         ${isCaught ? `<p class="catch__evidence">${evidence(script, records)}</p>` : ''}
-        ${named === id ? MARK : ''}</li>`;
+        ${named === id ? START_HERE : ''}</li>`;
     }).join('');
   }
 
@@ -180,31 +185,30 @@
     // A closed variant points at nothing but still shows what the last set has caught.
     if (el.closest('fieldset').disabled) scripts.innerHTML = scriptCards(part, read(el), { isChecked: true });
 
+    // In a list Enter sends the form in some browsers: too easy to spend an attempt on a half-ready set.
+    el.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && event.target.matches('select')) event.preventDefault();
+    });
     // The states belong to the set that was checked, not to the changed one.
     el.addEventListener('input', () => { scripts.innerHTML = scriptCards(part, [], { isChecked: false }); });
     el.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
       const records = read(el);
+      const marked = [...el.querySelectorAll('[data-record]')].findIndex(row => row.matches('.is-wrong'));
       if (button.dataset.remove === undefined) {
-        change([...records, NEW]);
+        change([...records, NEW], marked < 0 ? null : `record-${marked}`);
         place.querySelector(`[data-key="version-${records.length}"]`).focus();
         return;
       }
       const index = Number(button.dataset.remove);
-      change(records.filter((record, i) => i !== index));
+      change(records.filter((record, i) => i !== index), marked < 0 || marked === index ? null : `record-${marked - (index < marked ? 1 : 0)}`);
       // The same button may be disabled now: one record always stays.
       place.querySelector(`[data-key="version-${Math.min(index, records.length - 2)}"]`).focus();
     });
   }
 
   // ---------- The solution ----------
-
-  function reviewRow(text, verdict, reason) {
-    return `<li class="review__item"><div class="review__text">${text}</div>
-      <p class="review__verdict review__verdict--good">${icon('check')}<span>${verdict}</span></p>
-      <p class="review__why">${reason}</p></li>`;
-  }
 
   const ORDINARY = [
     [{ name: NAMES[0], version: '5.1', status: 0 }, 'Обычный случай. Показывает, что скрипт вообще находит уязвимую версию.'],
@@ -238,13 +242,16 @@
     read,
     pending(part, answer) {
       const index = answer.findIndex(record => !isFilled(record));
-      return index < 0 ? '' : `${recordName(index)}: ${ASK[CHOICES.find(({ key }) => answer[index][key] === '').key]}`;
+      return index < 0 ? '' : `Запись\u00a0${index + 1}: ${ASK[CHOICES.find(({ key }) => answer[index][key] === '').key]}`;
     },
     summary: ({ expectations, missed }, { mutants }) => (expectations
       ? `Неверных ожиданий:\u00a0${expectations}. Скрипты проверим, когда все ожидания будут верны.`
       : `Ожидания верны. Поймано скриптов:\u00a0${mutants.length - missed} из\u00a0${mutants.length}.`),
     review,
-    label: (part, id) => (id.startsWith('script') ? scriptName : recordName)(Number(id.split('-')[1])),
+    label(part, id, answer) {
+      const [what, index] = id.split('-');
+      return what === 'script' ? scriptName(Number(index)) : recordName(answer[index]);
+    },
     bind
   });
 

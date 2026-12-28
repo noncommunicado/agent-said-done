@@ -6,13 +6,15 @@
 
   const { esc, icon } = Course.ui;
 
+  // The browser drops the first line break of a <textarea>, so the markup adds one of its own.
   Course.scene.register('draft', ({ label, placeholder = '', warning, saved, title, checks }, { notes }) => {
     const note = notes.get() || { text: '', checks: [] };
     return `<div class="draft"><div class="draft__columns">
       <div class="draft__main">
         <label class="title title--small" for="draft-text">${esc(label)}</label>
         <p class="draft__warning" id="draft-warning">${icon('info')}<span>${warning}</span></p>
-        <textarea class="field draft__field" id="draft-text" rows="9" maxlength="5000" spellcheck="true" placeholder="${esc(placeholder)}" aria-describedby="draft-warning">${esc(note.text)}</textarea>
+        <textarea class="field draft__field" id="draft-text" rows="9" maxlength="5000" spellcheck="true" placeholder="${esc(placeholder)}" aria-describedby="draft-warning">
+${esc(note.text)}</textarea>
         <p class="muted">${saved}</p>
       </div>
       <fieldset class="draft__list"><legend class="title title--small">${esc(title)}</legend>

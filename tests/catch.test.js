@@ -55,6 +55,7 @@ test('a script that is not caught: the reason names the kind of case and notices
   const safe = whyOf(FIRST, [rec('5.10', 0, 'silent'), rec('6.0', 1603, 'silent'), rec('5.2', 0, 'silent')]);
   const none = whyOf(FIRST, [rec('5.10', 0, 'silent'), rec('5.2', 0, 'silent')]);
   assert.notEqual(safe, none);
+  assert.match(safe, /NetPult\u00a06\.0, ошибка/, 'which record it is');
 });
 
 test('damaged answers become valid ones', () => {
@@ -69,10 +70,60 @@ test('damaged answers become valid ones', () => {
 
 test('the same set sent twice is one error', () => {
   const variant = { parts: [FIRST] };
-  const first = submit({}, variant, [GOOD.slice(0, 2)]);
+  const ordinary = [rec('5.1', 0, 'report')];
+  const first = submit({}, variant, [ordinary]);
   assert.equal(first.state.attempts, 1);
-  assert.equal(submit(first.state, variant, [GOOD.slice(0, 2)]).state.attempts, 1);
+  assert.equal(submit(first.state, variant, [ordinary]).state.attempts, 1);
   assert.equal(submit(first.state, variant, [GOOD]).ok, true);
+});
+
+test('a set that catches more scripts than before is not an error, a wrong expectation always is', () => {
+  const variant = { parts: [FIRST] };
+  let state = {};
+  const send = answer => { state = submit(state, variant, [answer]).state; return state.attempts; };
+  assert.deepEqual([GOOD.slice(0, 1), GOOD.slice(0, 2), [rec('5.10', 0, 'report')], GOOD.slice(1, 2), GOOD].map(send), [0, 0, 1, 2, 2]);
+  assert.equal(state.done, true);
+});
+
+test('a step forward counts only for a set without much ballast', () => {
+  const idle = ['5.1', '4.9', '5.1.3', '4.10'].map(version => rec(version, 0, 'report'));
+  assert.equal(check(FIRST, [GOOD[0], ...idle]).progress, 1, 'four idle records');
+  assert.equal(check(FIRST, [GOOD[0], ...idle, rec('6.0', 0, 'silent')]).progress, 0, 'five idle records');
+  assert.equal(check(FIRST, [...GOOD, ...idle, rec('6.0', 0, 'silent')]).ok, true, 'the credit does not depend on it');
+});
+
+test('following the feedback without thinking rarely pays', () => {
+  // Random records, «silent» for all of them. A marked record gets the next answer; when the expectations are right,
+  // one record for every caught script stays and the others are drawn anew. Until the variant closes.
+  const { NAMES, VERSIONS } = Course.catchTask;
+  const all = NAMES.flatMap(name => VERSIONS.flatMap(version => [0, 1603].map(status => rec(version, status, 'silent', name))));
+  const answers = ['silent', 'report', 'manual'];
+  const tries = 1000;
+  const catches = (script, record) => check({ kind: 'catch', mutants: [script] }, [record]).missed === 0;
+
+  function play(part, seed, size) {
+    let state = {};
+    let records = shuffle(all, `${seed} 0`).slice(0, size);
+    for (let round = 1; !state.done && (state.attempts || 0) < 3; round += 1) {
+      const result = submit(state, { parts: [part] }, [records]);
+      state = result.state;
+      const id = result.wrong.length ? result.wrong[0].id : '';
+      if (id.startsWith('record')) {
+        records = records.map((record, index) => (id === `record-${index}` ? { ...record, expected: answers[(answers.indexOf(record.expected) + 1) % 3] } : record));
+      } else {
+        const kept = new Set(part.mutants.map(script => records.find(record => catches(script, record))).filter(Boolean));
+        records = [...kept, ...shuffle(all, `${seed} ${round}`)].slice(0, size);
+      }
+    }
+    return state.done;
+  }
+
+  for (const part of [FIRST, SECOND]) {
+    for (const size of [4, 8]) {
+      const passed = Array.from({ length: tries }, (_, i) => play(part, i, size)).filter(Boolean).length;
+      assert.ok(passed <= tries * 0.12, `${size} records: ${passed} of ${tries}`);
+    }
+  }
 });
 
 test('careless sets do not pass', () => {
@@ -104,6 +155,6 @@ test('the builder of records and the draft of a request work in a browser', t =>
     '--routes', routes.join(), '--widths', '375,1280', '--themes', 'dark'], { encoding: 'utf8' });
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  // 2 pages, 2 variants with 7 states each, 5 checks; at two widths
-  assert.match(run.stderr, /^0 violations, 42 views checked/);
+  // 2 pages, 2 variants with 8 states each, 9 checks; at two widths
+  assert.match(run.stderr, /^0 violations, 54 views checked/);
 });

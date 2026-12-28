@@ -232,6 +232,7 @@ a.map__item:hover { background: var(--raised); }
   /* The list of a task scrolls between its heading and its button. */
   .lesson__stage > .task { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
   .lesson__stage > .task > .task__scroll { margin: calc(-1 * var(--space-4)); padding: var(--space-4); overflow-y: auto; } /* room for the focus ring */
+  .task__shortcut { display: none; } /* the main button is always in sight here */
   .lesson__stage > .task > .task__foot { padding-top: var(--space-12); border-top: 1px solid var(--line); }
   .lesson__rail { grid-area: rail; align-self: center; }
   .lesson__side { grid-area: side; overflow-y: auto; }
