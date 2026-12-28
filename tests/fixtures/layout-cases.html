@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Случаи для аудита вёрстки</title>
+<!-- One case per address: #name shows <template id="name">. data-expect lists the rules that must fire at 375 px;
+     an empty list means the case is fine and nothing may fire. -->
+<style>
+  * { box-sizing: border-box; }
+  html { background: white; }
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; }
+  p, h2, pre { margin: 0; }
+  button, .button { min-height: 40px; padding: 8px 16px; border: 1px solid; font: inherit; }
+  input, textarea, select { min-height: 40px; font: inherit; }
+  .card { padding: 16px; border: 1px solid; background: white; }
+  .relative { position: relative; }
+  .hidden-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .long { height: 1500px; }
+  svg { display: block; width: 300px; height: 100px; }
+</style>
+</head>
+<body>
+<main></main>
+
+<!-- Must be found -->
+<template id="clamped" data-expect="clipped"><p style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;width:200px">Две строки текста, из которых видна только первая строка</p></template>
+<template id="hidden-height" data-expect="clipped"><div style="height:30px;overflow:hidden"><p>Первая строка</p><p>Вторая строка</p></div></template>
+<template id="spills" data-expect="clipped"><p style="width:80px;white-space:nowrap">Текст шире своего блока</p></template>
+<template id="button-spills" data-expect="clipped"><button type="button" style="display:flex;width:100px;white-space:nowrap"><span style="flex:none">Очень длинная надпись</span></button></template>
+<template id="placeholder" data-expect="clipped"><input style="width:120px" placeholder="Слишком длинная подсказка"></template>
+<template id="rail-scrolls" data-expect="clipped"><ol class="rail" style="display:flex;width:200px;margin:0;padding:0;list-style:none;overflow-x:auto"><li style="flex:none;width:150px">Один</li><li style="flex:none;width:150px">Два</li></ol></template>
+<template id="column-scrolls-sideways" data-expect="clipped"><div style="width:200px;height:80px;overflow-y:auto"><div style="width:260px">Колонка прокручивается вбок</div></div></template>
+<template id="picture-cut" data-expect="outside"><div class="card" style="width:200px;overflow:hidden"><svg viewBox="0 0 300 100"><rect width="100" height="50"/></svg></div></template>
+<template id="shape-cut" data-expect="outside"><svg viewBox="0 0 300 100"><rect x="250" y="20" width="90" height="40"/></svg></template>
+<template id="left-of-window" data-expect="outside"><p style="margin-left:-60px">Начало строки не видно</p></template>
+<template id="tight-lines" data-expect="clipped overlap"><p style="line-height:0.6;width:160px">Строки одного абзаца налезают друг на друга</p></template>
+<template id="cards-collide" data-expect="overlap"><div class="card">Первая карточка</div><div class="card" style="margin-top:-10px">Вторая карточка</div></template>
+<template id="box-over-text" data-expect="overlap"><div class="relative"><p>Этот текст закрыт</p><div style="position:absolute;inset:0;background:gray"></div></div></template>
+<template id="buttons-collide" data-expect="overlap"><button type="button">Первая</button><button type="button" style="margin-left:-20px">Вторая</button></template>
+<template id="icon-over-field-text" data-expect="overlap"><div class="relative"><svg viewBox="0 0 16 16" style="position:absolute;top:12px;left:12px;width:16px;height:16px"><circle cx="8" cy="8" r="5"/></svg><input aria-label="Поиск" placeholder="Поиск" style="padding-left:4px"></div></template>
+<template id="no-reason" data-expect="overlap"><p>Первый абзац</p><p data-overlap-ok style="margin-top:-16px">Второй абзац</p></template>
+<template id="bar-hides-end" data-expect="overlap"><p class="long">Начало</p><p>Последняя строка</p><div style="position:fixed;left:0;right:0;bottom:0;height:60px;background:silver">Панель</div></template>
+<template id="html-over-label" data-expect="overlap"><div class="relative"><svg viewBox="0 0 300 100"><text x="20" y="50" font-size="16">Подпись схемы</text></svg><p style="position:absolute;top:34px;left:40px">Текст поверх</p></div></template>
+<template id="labels-cross" data-expect="svg-text"><svg viewBox="0 0 300 100"><text x="20" y="50" font-size="16">Первая подпись</text><text x="90" y="56" font-size="16">Вторая подпись</text></svg></template>
+<template id="plate-small" data-expect="svg-text"><svg viewBox="0 0 300 100"><g><rect data-plate x="20" y="30" width="60" height="30" fill="silver"/><text x="26" y="50" font-size="16">Длинная подпись</text></g></svg></template>
+<template id="plate-unmarked" data-expect="svg-text"><svg viewBox="0 0 300 100"><rect x="20" y="30" width="100" height="30" fill="silver"/><text x="26" y="50" font-size="16">Длинная подпись</text></svg></template>
+<template id="shape-over-label" data-expect="svg-text"><svg viewBox="0 0 300 100"><text x="20" y="50" font-size="16">Закрытая подпись</text><path d="M60 0V100" stroke="black" stroke-width="2"/></svg></template>
+<template id="label-in-symbol" data-expect="svg-text"><svg viewBox="0 0 300 100"><defs><g id="shared"><text x="20" y="50" font-size="16">Подпись</text></g></defs><use href="#shared"/></svg></template>
+<template id="uneven-inside" data-expect="row-height"><ul data-equal style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;list-style:none"><li><div class="card">Один</div></li><li><div class="card">Две строки в карточке, она выше</div></li></ul></template>
+<template id="narrow-field" data-expect="target"><input aria-label="Поле" style="min-height:0;height:30px"></template>
+<template id="narrow-link" data-expect="target"><a class="button" href="#x" style="display:inline-flex;min-height:0;height:32px;padding:0 16px">Ссылка-кнопка</a></template>
+
+<!-- Must stay silent -->
+<template id="ok-hidden-text" data-expect=""><p>Видимый текст<span class="hidden-text">Скрытый текст для программы чтения с экрана</span></p></template>
+<template id="ok-code" data-expect=""><pre class="card" style="overflow-x:auto">{"host.name": "PC-014", "package.name": "NetPult", "package.version": "5.10"}</pre></template>
+<template id="ok-code-wrap" data-expect=""><pre class="card" style="white-space:pre-wrap;overflow-wrap:anywhere;width:200px">host.name                                 PC-014      package.name      NetPult   </pre></template>
+<template id="ok-table" data-expect=""><div style="overflow-x:auto"><table style="border-collapse:collapse;white-space:nowrap"><tr><td class="card">Первая длинная ячейка</td><td class="card">Вторая длинная ячейка</td></tr></table></div></template>
+<template id="ok-scrolled-list" data-expect=""><div style="height:90px;overflow-y:auto" class="card"><p>Раз</p><p>Два</p><p>Три</p><p>Четыре</p><p>Пять</p></div><p>Текст под списком</p><p>Ещё текст под списком</p></template>
+<template id="ok-inline" data-expect=""><p>Абзац со <a href="#x">ссылкой в тексте</a>, <b>выделением</b>, <code style="background:silver">кодом</code> и верхним<sup>1</sup> индексом, который занимает несколько строк.</p></template>
+<template id="ok-field-icon" data-expect=""><div class="relative"><svg viewBox="0 0 16 16" style="position:absolute;top:12px;left:12px;width:16px;height:16px"><circle cx="8" cy="8" r="5"/></svg><input aria-label="Поиск" placeholder="Поиск" style="padding-left:36px"></div></template>
+<template id="ok-radio" data-expect=""><label style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="radio" style="min-height:0">Вернуть работу</label></template>
+<template id="ok-sticky" data-expect=""><div style="position:sticky;top:0;background:silver">Шапка</div><p class="long">Начало</p><p>Последняя строка</p><div style="position:sticky;bottom:0;background:silver">Панель</div></template>
+<template id="ok-overlap-reason" data-expect=""><p>Первый абзац</p><p data-overlap-ok="показывает исправленный текст" style="margin-top:-16px">Второй абзац</p></template>
+<template id="ok-scene" data-expect=""><svg viewBox="0 0 300 100"><path d="M150 20 240 60 150 98 60 60Z" fill="silver"/><g><rect data-plate x="80" y="38" width="140" height="32" rx="8" fill="white"/><text x="150" y="60" font-size="16" text-anchor="middle">PC-014 в сети</text></g></svg></template>
+<template id="ok-isometric" data-expect=""><svg viewBox="0 0 300 200" style="height:200px"><g transform="matrix(0.866 0.5 -0.866 0.5 150 20)"><rect data-plate width="150" height="60" fill="silver"/><text x="12" y="24" font-size="16">Первая строка</text><text x="12" y="48" font-size="16">Вторая строка</text></g></svg></template>
+<template id="ok-caption" data-expect=""><div class="relative card"><svg viewBox="0 0 300 100"><rect width="300" height="100" fill="silver"/></svg><p style="position:absolute;top:32px;left:40px">Имитация</p></div></template>
+<template id="ok-equal" data-expect=""><div data-equal style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="card">Один</div><div class="card">Две строки в карточке</div><div class="card">Три</div></div></template>
+
+<!-- Fine until the state below is opened -->
+<template id="with-state" data-expect=""><button type="button">Показать</button><p>Первый абзац</p></template>
+
+<script>
+  const main = document.querySelector('main');
+  const template = document.getElementById(location.hash.slice(1));
+  if (template) main.append(template.content.cloneNode(true));
+  globalThis.Course = {
+    auditStates: [
+      { route: '#with-state', name: 'collision', run() { main.insertAdjacentHTML('beforeend', '<p style="margin-top:-16px">Второй абзац</p>'); } },
+      { route: '#with-state', name: 'not here', run() { return false; } }
+    ]
+  };
+</script>
+</body>
+</html>

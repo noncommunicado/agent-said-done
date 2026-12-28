@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Один образец нарушения на каждое правило</title>
+<!-- Input of tests/layout-audit.test.js at 375 px. Each block breaks exactly one rule. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; }
+  section { margin-bottom: 24px; }
+  .card { padding: 16px; border: 1px solid; }
+  .wide { width: 420px; height: 8px; background: gray; }
+  .cut { width: 120px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .escapes { width: 120px; height: 24px; margin-left: -40px; background: silver; }
+  .raised { margin-top: -32px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+  .row > .tall { height: 80px; }
+  .low { height: 28px; }
+  svg { display: block; width: 300px; height: 60px; }
+</style>
+</head>
+<body>
+  <section id="h-scroll"><div class="wide"></div></section>
+  <section id="clipped"><p class="cut">Эта строка не помещается в свой блок</p></section>
+  <section id="outside" class="card"><div class="escapes"></div></section>
+  <section id="overlap"><p>Первый абзац</p><p class="raised">Второй абзац</p></section>
+  <section id="svg-text"><svg viewBox="0 0 300 60"><text x="220" y="30" font-size="16">Подпись за краем</text></svg></section>
+  <section id="small-text"><svg viewBox="0 0 600 120"><text x="20" y="60" font-size="16">Мелкая подпись</text></svg></section>
+  <section id="row-height" class="row" data-equal><div class="card">Один</div><div class="card tall">Два</div></section>
+  <section id="target"><button class="low" type="button">Низкая кнопка</button></section>
+  <script>console.error('образец ошибки');</script>
+</body>
+</html>
