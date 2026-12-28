@@ -538,3 +538,49 @@ dialog::backdrop { background: var(--overlay); }
 /* Task of chapter 5: a record beside the groups has half of the row, so its result goes under it */
 .sorting .record { grid-template-columns: auto minmax(0, 1fr); }
 .sorting .record__status { grid-column: 1 / -1; }
+
+/* ---------- Chapter 10 and the page «Подготовка» ---------- */
+
+/* Scene «access»: the tools of the agent under a picture, and what they give */
+.access { display: grid; gap: var(--space-12); container-type: inline-size; }
+.access .art { width: 100%; max-width: var(--scene-small-width); margin-inline: auto; }
+.access__switches { display: grid; gap: var(--space-8); min-width: 0; padding: 0; border: 0; }
+.access__switches > legend { padding: 0; margin-bottom: var(--space-4); }
+.access__list { display: grid; gap: var(--space-4); }
+.access__outcome { display: grid; gap: var(--space-12); padding-top: var(--space-12); border-top: 1px solid var(--line); font-size: var(--size-sm); line-height: var(--leading-snug); }
+@container (min-width: 32rem) {
+  .access__switches, .access__outcome { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .access__outcome { min-height: var(--outcome-min); align-content: start; }
+}
+
+/* A command with its copy button; both words of the button share a place, so its width stays the same */
+.command { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-8) var(--space-12); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-md); background: var(--bg); }
+.command__text { font-size: var(--size-sm); }
+.command__button { display: grid; }
+.command__button > span { grid-area: 1 / 1; }
+.command__button:not(.is-done) > :last-child, .command__button.is-done > :first-child { visibility: hidden; }
+.command__status { grid-column: 1 / -1; }
+.answer { display: grid; gap: var(--space-4); }
+@container (max-width: 18rem) {
+  /* Beside the button a name of a file would break in the middle. */
+  .command { grid-template-columns: minmax(0, 1fr); padding: var(--space-8); }
+  .command__text { padding: var(--space-4); }
+}
+
+/* Help that is closed until it is needed */
+.help { border: 1px solid var(--line); border-radius: var(--radius-md); font-size: var(--size-sm); }
+.help > summary { display: flex; align-items: center; gap: var(--space-8); min-height: var(--control); padding: var(--space-8) var(--space-12); border-radius: var(--radius-md); font-weight: var(--weight-strong); cursor: pointer; list-style: none; }
+.help > summary::-webkit-details-marker { display: none; }
+.help > summary:hover { background: var(--raised); }
+.help > ul { padding: var(--space-8) var(--space-12) var(--space-12); }
+
+/* The page «Подготовка»: the attribute hides the other system */
+[data-os="windows"] [data-for-os="macos"], [data-os="macos"] [data-for-os="windows"] { display: none; }
+.prepare { display: grid; gap: var(--space-16); max-width: var(--reading-width); margin: 0 auto; }
+.prepare__step { display: grid; gap: var(--space-16); container-type: inline-size; }
+.prepare__step > * { min-width: 0; }
+.prepare__title { display: flex; align-items: center; gap: var(--space-12); }
+.prepare__title > [data-badge] { display: grid; }
+.prepare__system { min-width: 0; padding: 0; border: 0; }
+.prepare__system > legend { padding: 0; margin-bottom: var(--space-4); }
+.home__prepare { margin-top: var(--space-24); padding-top: var(--space-12); border-top: 1px solid var(--line); }

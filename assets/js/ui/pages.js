@@ -1,4 +1,5 @@
-// Pages by view name: Course.pages[view](el, ctx). The step page is in lesson.js. Later tasks replace the placeholders.
+// Pages by view name: Course.pages[view](el, ctx). The step page is in lesson.js, «Подготовка» in prepare.js.
+// Later tasks replace the placeholders.
 (function (Course) {
   'use strict';
 
@@ -45,6 +46,7 @@
       <section class="home__map card" aria-labelledby="map-title">
         <h2 class="title" id="map-title">Главы</h2>
         <ol class="map">${rows.map(mapRow).join('')}</ol>
+        <p class="muted home__prepare">Для главы\u00a011 понадобятся Git, Python и агент. <a href="#/prepare">Подготовиться заранее</a></p>
       </section>
       <section class="home__data card" aria-labelledby="data-title">
         <h2 class="title" id="data-title">Ваш прогресс</h2>
@@ -127,9 +129,9 @@
       text: 'Отметки о главах и черновики ответов будут удалены из этого браузера. Если они ещё понадобятся, сначала сохраните прогресс в файл.',
       action: 'Начать заново'
     }, () => {
-      const { theme, agent } = ctx.store.get();
+      const { theme, agent, os, prepared } = ctx.store.get();
       ctx.store.reset();
-      ctx.store.update(state => { Object.assign(state, { theme, agent }); }); // settings are not progress
+      ctx.store.update(state => { Object.assign(state, { theme, agent, os, prepared }); }); // settings are not progress
       ctx.refresh();
       showMessage(el, 'ok', 'Прогресс удалён. Можно начинать с первой главы.');
     });
@@ -153,7 +155,6 @@
     glossary: placeholder('Словарь', 'Здесь будут термины курса: короткое объяснение и пример к каждому.'),
     memos: placeholder('Памятки', 'Здесь будут памятки, которые можно распечатать и держать под рукой.'),
     links: placeholder('Ссылки', 'Здесь будет список того, что почитать дальше, с пояснением, зачем открывать каждую ссылку.'),
-    prepare: placeholder('Подготовка к итоговому делу', 'Здесь будет сказано, что понадобится для главы 11 и как это проверить.'),
     finish: placeholder('Итоги курса', 'Здесь будет то, что вы научились делать, и что попробовать дальше.')
   };
 })(globalThis.Course = globalThis.Course || {});

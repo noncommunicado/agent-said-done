@@ -84,6 +84,53 @@
   };
 
   Course.auditStates ||= [];
+
+  // Scenes with switches: everything on, everything off.
+  for (const chapter of Course.chapters) {
+    chapter.steps.forEach(({ scene }, index) => {
+      if (scene?.type !== 'access') return;
+      for (const on of [true, false]) {
+        Course.auditStates.push({
+          route: `#/${chapter.number}/${index + 1}`,
+          name: `tools ${on ? 'on' : 'off'}`,
+          async run() {
+            await pause();
+            need('.access');
+            for (const input of document.querySelectorAll('.access input')) set(input, on);
+          }
+        });
+      }
+    });
+  }
+
+  // The page «Подготовка»: both systems with all help open, and a browser that refuses to copy.
+  for (const os of ['windows', 'macos']) {
+    Course.auditStates.push({
+      route: '#/prepare',
+      name: os,
+      run() {
+        set(need(`[name=os][value=${os}]`), true);
+        for (const help of document.querySelectorAll('.help')) help.open = true;
+      }
+    });
+  }
+  Course.auditStates.push({
+    route: '#/prepare',
+    name: 'copy refused',
+    async run() {
+      const refuse = () => Promise.reject(new Error('refused'));
+      const keep = [navigator.clipboard?.writeText, document.execCommand];
+      if (navigator.clipboard) navigator.clipboard.writeText = refuse;
+      document.execCommand = () => false;
+      need('[data-copy]').click();
+      await pause();
+      if (navigator.clipboard) navigator.clipboard.writeText = keep[0];
+      document.execCommand = keep[1];
+      need('.command__status.message--bad');
+      if (window.getSelection().toString().trim() !== 'git --version') throw new Error('the command is not selected');
+    }
+  });
+
   for (const chapter of Course.chapters) {
     const index = chapter.steps.findIndex(step => step.task);
     if (index < 0) continue;

@@ -7,9 +7,10 @@
   const PROBE_KEY = 'agent-said-done:probe';
   const AGENTS = ['codex', 'claude'];
   const THEMES = ['dark', 'light'];
+  const SYSTEMS = ['windows', 'macos'];
 
   function defaults() {
-    return { version: 1, agent: 'codex', theme: 'dark', last: null, chapters: {} };
+    return { version: 1, agent: 'codex', theme: 'dark', os: 'windows', prepared: [], last: null, chapters: {} };
   }
 
   function isObject(value) {
@@ -31,7 +32,8 @@
   }
 
   // Returns the state stored in `text`, or null when any part of it is invalid.
-  // Missing agent, theme and last take their default values.
+  // Missing agent, theme and last take their default values. Junk in os and prepared (the page «Подготовка») is only
+  // cleaned: it is not worth the progress.
   function parse(text) {
     let data;
     try {
@@ -47,6 +49,8 @@
     const lastIsValid = last === null
       || (isObject(last) && typeof last.chapter === 'string' && isCount(last.step));
     if (!AGENTS.includes(state.agent) || !THEMES.includes(state.theme) || !lastIsValid) return null;
+    if (!SYSTEMS.includes(state.os)) state.os = defaults().os;
+    state.prepared = Array.isArray(state.prepared) ? [...new Set(state.prepared.filter(id => typeof id === 'string'))] : [];
     return state;
   }
 

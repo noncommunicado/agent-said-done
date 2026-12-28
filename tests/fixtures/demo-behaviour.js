@@ -349,6 +349,13 @@
       const canScroll = getComputedStyle(scroll).overflowY === 'auto';
       const tall = document.createElement('div');
       tall.style.height = '2000px';
+      const deep = tall.cloneNode();
+      find('.scene').append(deep); // the scene itself keeps the height of the stage
+      await pause();
+      equal(scroll.matches('[data-below]'), canScroll, 'a fade when a scene grows inside itself:');
+      deep.remove();
+      await pause();
+      ok(!scroll.matches('[data-below]'), 'no fade when the scene is small again');
       scroll.firstElementChild.replaceWith(tall);
       await pause();
       equal(scroll.matches('[data-below]'), canScroll, 'a fade over new contents that do not fit:');

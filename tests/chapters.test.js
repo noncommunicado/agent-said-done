@@ -175,7 +175,33 @@ test('ch05: every line of Python is a line of the practice script', () => {
   for (const line of quoted) assert.ok(script.includes(line.replace(/ {2}#.*/, '').trim()), line);
 });
 
+// ---------- Chapter 10 ----------
+
+test('ch10: real records are never connected, not even for reading', () => {
+  for (const variant of bucketsOf('ch10')) {
+    for (const id of ['prod-elk', 'exports', 'real-mail']) assert.equal(variant[id], 'Нельзя', id);
+    for (const id of ['practice-folder', 'open-docs', 'test-elk']) assert.equal(variant[id], 'Можно', id);
+    for (const id of ['shared-write', 'unknown-server']) assert.equal(variant[id], 'Сначала спросить', id);
+  }
+  const texts = taskOf(chapter('ch10')).variants.flatMap(({ parts: [part] }) => part.items.map(({ text }) => text));
+  assert.equal(new Set(texts).size, texts.length);
+});
+
+test('ch10: the switches change what the agent sees and what leaves the computer', () => {
+  const { scene } = chapter('ch10').steps.find(({ id }) => id === 'try');
+  const text = on => textOf(Course.scene.draw(scene, true, on && { on }).split('data-access-outcome')[1]);
+  assert.match(text(), /скрипт и вымышленные логи .*реальных записей там нет/);
+  assert.match(text(['files', 'elk']), /реальные записи из логов.*ваш запрос и реальные записи/);
+  assert.match(text([]), /Агент увидит только ваш запрос Агент сможет только ответить текстом/);
+});
+
 // ---------- Scenes ----------
+
+test('mcp: a wrong number of servers is an error that names the problem', () => {
+  const mcp = count => () => Course.scene.draw({ type: 'mcp', props: { host: { text: 'Агент' }, servers: Array.from({ length: count }, (_, i) => ({ text: `${i}` })) } }, true);
+  for (const count of [2, 3]) assert.doesNotThrow(mcp(count));
+  for (const count of [1, 4]) assert.throws(mcp(count), new RegExp(`mcp: ${count} servers, 2 or 3 are possible`));
+});
 
 test('timeline: wrong numbers of snapshots are errors that name the problem', () => {
   const timeline = props => () => Course.scene.draw({ type: 'timeline', props: { snapshots: [{ id: 'a' }, { id: 'b' }], ...props } }, true);
