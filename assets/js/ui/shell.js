@@ -148,6 +148,25 @@
       </div>`;
   }
 
+  // Scrolls only the given box, and only as far as the current chapter needs.
+  function showCurrent(box) {
+    const current = box.querySelector('.tree__item[aria-current]');
+    if (!current) return;
+    const item = current.getBoundingClientRect();
+    const frame = box.getBoundingClientRect();
+    if (item.top < frame.top) box.scrollTop -= frame.top - item.top;
+    else if (item.bottom > frame.bottom) box.scrollTop += item.bottom - frame.bottom;
+  }
+
+  function redrawTree(tree, state) {
+    const before = tree.querySelector('.tree__nav');
+    const scrollTop = before ? before.scrollTop : 0;
+    tree.innerHTML = treeHtml(state);
+    const list = tree.querySelector('.tree__nav');
+    list.scrollTop = scrollTop;
+    showCurrent(list);
+  }
+
   // Hidden until task 7 registers Course.search.
   function searchHtml() {
     return `<form class="search" role="search" data-search hidden>
@@ -179,9 +198,11 @@
           <p class="title">Содержание</p>
           <button class="button button--icon" type="button" data-close aria-label="Закрыть содержание">${icon('close')}</button>
         </div>
-        ${searchHtml()}
-        <nav class="drawer__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
-        <div class="tree" data-tree></div>
+        <div class="drawer__body" data-drawer-body>
+          ${searchHtml()}
+          <nav class="drawer__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
+          <div class="tree" data-tree></div>
+        </div>
       </dialog>
     </div>`;
 
@@ -196,7 +217,10 @@
       ctx.store.update(state => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; });
       sync();
     });
-    find('[data-menu]').addEventListener('click', () => els.drawer.showModal());
+    find('[data-menu]').addEventListener('click', () => {
+      els.drawer.showModal();
+      showCurrent(find('[data-drawer-body]'));
+    });
     els.drawer.addEventListener('click', event => {
       if (event.target === els.drawer || event.target.closest('a, [data-close]')) els.drawer.close();
     });
@@ -219,7 +243,7 @@
     els.theme.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
     els.theme.setAttribute('aria-label', state.theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
     for (const nav of els.root.querySelectorAll('[data-nav]')) nav.innerHTML = navHtml(ctx.route.view);
-    for (const tree of els.root.querySelectorAll('[data-tree]')) tree.innerHTML = treeHtml(state);
+    for (const tree of els.root.querySelectorAll('[data-tree]')) redrawTree(tree, state);
     for (const search of els.root.querySelectorAll('[data-search]')) search.hidden = typeof Course.search !== 'function';
   }
 
@@ -231,7 +255,7 @@
     const chapter = chapters.find(item => item.number === route.chapter);
     const total = chapter.steps.length;
     const { back, next } = neighbours(chapters, route);
-    const nextLabel = next.view === 'home' ? 'К карте глав' : next.chapter === route.chapter ? 'Далее' : 'Следующая глава';
+    const nextLabel = next.view === 'home' ? 'К карте глав' : next.chapter === route.chapter ? 'Далее' : `К главе ${next.chapter}`;
     const backLabel = back.view === 'home' ? 'К карте глав' : 'Назад';
 
     const rail = chapter.steps.map((step, index) => {
@@ -260,11 +284,6 @@
         <a class="button button--large button--primary" href="${href(next)}" rel="next" data-next><span>${nextLabel}</span>${icon('next')}</a>
       </nav>
     </div>`;
-
-    // On a narrow screen the rail scrolls: keep the current step in sight.
-    const list = el.querySelector('.rail');
-    const current = list.children[route.step - 1];
-    list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
 
     const slot = name => el.querySelector(`[data-slot="${name}"]`);
     return { stage: slot('stage'), step: slot('step'), side: slot('side'), next: el.querySelector('[data-next]') };

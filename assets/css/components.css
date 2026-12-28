@@ -231,8 +231,7 @@ dialog::backdrop { background: var(--overlay); }
 .nav__link[aria-current] { background: var(--raised); color: var(--text); }
 
 /* Step rail */
-.rail { display: flex; overflow-x: auto; scrollbar-width: none; position: relative; }
-.rail::-webkit-scrollbar { display: none; }
+.rail { display: flex; }
 .rail__item { display: flex; align-items: center; flex: 1 0 auto; }
 .rail__item:last-child { flex-grow: 0; }
 .rail__item:not(:last-child)::after { content: ""; flex: 1; border-top: 1px solid var(--control-line); }

@@ -14,7 +14,7 @@
   }
 
   const store = Course.createStore(browserStorage());
-  const chapters = Course.chapters || [];
+  const chapters = [...(Course.chapters || [])].sort((a, b) => a.number - b.number);
   const ctx = {
     store,
     chapters,
