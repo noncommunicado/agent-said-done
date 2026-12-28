@@ -17,8 +17,15 @@ test('the task, the scene and the keys behave as described', t => {
   const run = audit('--inject', fixture('demo-chapter.js'), '--inject', fixture('demo-behaviour.js'), '--routes', '#/99/8', '--widths', '1280', '--themes', 'dark');
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  // 1 page, 3 variants with 7 states each, 16 checks
-  assert.match(run.stderr, /^0 violations, 38 views checked/);
+  // 1 page, 3 variants with 7 states each, 17 checks
+  assert.match(run.stderr, /^0 violations, 39 views checked/);
+});
+
+test('fades appear only where there is more, on a phone and on a desktop', t => {
+  const run = audit('--inject', fixture('demo-chapter.js'), '--inject', fixture('demo-behaviour.js'), '--routes', '#/99/1', '--widths', '320,375,1280', '--themes', 'dark');
+  if (run.status === 2) return t.skip(run.stderr.trim());
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stderr, /^0 violations, 6 views checked/);
 });
 
 test('the demo chapter has a clean layout on a phone and on a desktop', t => {

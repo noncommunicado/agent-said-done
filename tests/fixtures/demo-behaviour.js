@@ -218,6 +218,12 @@
         ok(document.activeElement === find('.scene button'), 'the focus on the same button');
       }
       ok(find('.scene').textContent.includes('узкая'), 'the narrow scene');
+      find('.scene a[data-term]').focus();
+      stage.style.width = '';
+      await pause();
+      ok(document.activeElement === find('.scene a[data-term]'), 'the focus on the same term');
+      stage.style.width = '300px';
+      await pause();
       find('.scene button').click();
       equal(find('[data-count]').textContent, '1', 'one handler after three changes of the width:');
       stage.style.width = '';
@@ -234,6 +240,21 @@
       ok(list.matches('[data-above]:not([data-below])'), 'a fade only at the top');
       await reopen(TASK, { step: 8, variant: 0 });
       ok(!find('.task__scroll').matches('[data-above], [data-below]'), 'no fade when everything is visible');
+    },
+    async 'the focus stays clear of the fades'() {
+      await reopen(TASK, { step: 8, variant: 2 });
+      const list = find('.task__scroll');
+      const controls = [...list.querySelectorAll('.choice, .segments')].map(row => [row.querySelector('input'), row]);
+      const fade = parseFloat(getComputedStyle(list).scrollPaddingTop);
+      ok(fade > 0, 'room at the edges');
+      for (const [input, row] of [...controls, ...[...controls].reverse()]) {
+        input.focus();
+        await pause(20);
+        const box = list.getBoundingClientRect();
+        const { top, bottom } = row.getBoundingClientRect();
+        ok(!list.matches('[data-above]') || top >= box.top + fade - 2, `${input.value} below the upper fade`);
+        ok(!list.matches('[data-below]') || bottom <= box.bottom - fade + 2, `${input.value} above the lower fade`);
+      }
     },
     async 'damaged answers'() {
       for (const junk of [null, 5, 'x', {}, [null], [{ a: 1 }], [[{}, 7, 'heavy']], [[['edge']], 1, 2]]) {
@@ -311,4 +332,29 @@
 
   Course.auditStates ||= [];
   for (const [name, run] of Object.entries(CHECKS)) Course.auditStates.push({ route: TASK, name: `check: ${name}`, run });
+
+  // Runs on a phone as well, and lets the entrance of the scene play to its end.
+  Course.auditStates.push({
+    route: '#/99/1',
+    name: 'check: no fade after the entrance',
+    async run() {
+      for (const step of [2, 3, 4, 1]) {
+        await go(`#/99/${step}`);
+        const { animationName, animationDuration } = getComputedStyle(find('.scene'));
+        ok(animationName !== 'none' && parseFloat(animationDuration) > 0, 'an entrance that is played');
+        await pause(parseFloat(animationDuration) * 1000 + 100);
+        ok(!find('.lesson__scroll').matches('[data-above], [data-below]'), `step ${step} without a fade`);
+      }
+      const scroll = find('.lesson__scroll');
+      const canScroll = getComputedStyle(scroll).overflowY === 'auto';
+      const tall = document.createElement('div');
+      tall.style.height = '2000px';
+      scroll.firstElementChild.replaceWith(tall);
+      await pause();
+      equal(scroll.matches('[data-below]'), canScroll, 'a fade over new contents that do not fit:');
+      tall.remove();
+      await pause();
+      ok(!scroll.matches('[data-below]'), 'no fade when they are gone');
+    }
+  });
 })(globalThis.Course);

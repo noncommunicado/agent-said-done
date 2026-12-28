@@ -187,6 +187,9 @@ textarea.field { resize: vertical; }
 .callout--accent { border-left: var(--border-strong) solid var(--accent-text); font-size: var(--size-md); }
 
 /* The fade at the edge of a scrolling box says that there is more (see showEdges in shell.js) */
+.edges { scroll-padding-block: var(--space-48); } /* a control with the focus stops before the fade */
+.edges .check { scroll-margin-block: var(--space-16); }
+.edges .segment .sr-only { scroll-margin-block: 0 var(--control); } /* the radio is a dot at the top of its button */
 .edges[data-below] { mask-image: linear-gradient(to top, transparent, black var(--space-48)); }
 .edges[data-above] { mask-image: linear-gradient(to bottom, transparent, black var(--space-48)); }
 .edges[data-above][data-below] {
@@ -388,7 +391,7 @@ dialog::backdrop { background: var(--overlay); }
 .scene > :not(.art) { max-width: var(--reading-width); margin-inline: auto; }
 .scene__failed { text-align: center; }
 .scene--enter { animation: scene-in var(--slow) ease-out; }
-@keyframes scene-in { from { opacity: 0; transform: translateY(var(--space-8)); } }
+@keyframes scene-in { from { opacity: 0; transform: translateY(calc(-1 * var(--space-8))); } } /* from above: from below it would stretch the scrolling box */
 
 /* Isometric drawings. Sizes of text are in units of the drawing. */
 .art { height: auto; fill: none; stroke-linejoin: round; stroke-linecap: round; }
