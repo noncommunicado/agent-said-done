@@ -5,7 +5,8 @@
 //                                                        why: for the explained solution; doubt: said when it is accepted by mistake
 //   evidence: [{ id, solution, why, … }]                 the lines of all solutions in the order to show, of two kinds:
 //     a row of results: { record, expected, fact }       record: HTML; expected and fact: plain words
-//     a change:         { file, code }                   code: lines of the diff, joined with \n
+//     a change:         { list, code }                   code: lines of a diff or of an output, joined with \n;
+//                                                        list: HTML, the heading over the changes that belong together
 // }
 // The answer is { accepted: solutionId, proof: { solutionId: evidenceId } }.
 (function (Course) {
@@ -57,7 +58,7 @@
 
   function panelHtml(part, solution, answer, { name, named, isOpen }) {
     const lines = linesOf(part, solution);
-    const files = [...new Set(lines.filter(({ code }) => code).map(({ file }) => file))];
+    const lists = [...new Set(lines.filter(({ code }) => code).map(({ list }) => list))];
     const isNamed = named === `accept/${solution.id}`;
     return `<section class="verdict__panel" role="tabpanel" id="${name}-panel-${solution.id}" aria-labelledby="${name}-tab-${solution.id}" data-panel="${solution.id}"${isOpen ? '' : ' hidden'}>
       <div class="choices"><div class="choice${isNamed ? ' is-wrong' : ''}">
@@ -68,8 +69,8 @@
         <h5 class="proofs__title">Результаты на примерах</h5>
         <p class="proofs__head" aria-hidden="true"><span>Запись</span><span>Ожидание</span><span>Факт</span></p>
         ${listHtml(lines.filter(({ code }) => !code), solution, answer, { name, named })}
-        ${files.map(file => `<h5 class="proofs__title">Правки в <code>${esc(file)}</code></h5>
-          ${listHtml(lines.filter(line => line.file === file), solution, answer, { name, named })}`).join('')}
+        ${lists.map(list => `<h5 class="proofs__title">${list}</h5>
+          ${listHtml(lines.filter(line => line.list === list), solution, answer, { name, named })}`).join('')}
       </div></section>`;
   }
 
@@ -112,7 +113,7 @@
       const isOpen = tab.dataset.tab === id;
       tab.setAttribute('aria-selected', isOpen);
       tab.tabIndex = isOpen ? 0 : -1;
-      if (isOpen && hasFocus) tab.focus();
+      if (isOpen && hasFocus) tab.focus({ preventScroll: true }); // the same place of the next solution stays on the screen
     }
     for (const panel of el.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== id;
   }

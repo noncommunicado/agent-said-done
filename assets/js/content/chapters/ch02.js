@@ -169,6 +169,7 @@
         id: 'session', tag: 'Сессия', title: 'Новый разговор, пустой стол',
         body: `<p>Один разговор с агентом называется сессией (<a data-term="session">session</a>). В новой сессии вчерашних объяснений нет. Иногда агент сохраняет заметки, но полагаться на них не стоит.</p>
           <p>Постоянные правила записывают в файл <a data-term="agents-md">AGENTS.md</a> в папке проекта. Агент читает его в начале сессии. У${NB}Claude Code такой файл обычно называется <code>CLAUDE.md</code>.</p>`,
+        facts: Course.agentSwitch.facts('rules-file'),
         scene: {
           type: 'context',
           props: { desk: 'Новая сессия', aside: 'Вчерашний разговор', sheets: [{ text: 'Правила', accent: true }], outside: [{ text: 'Вчера' }] }

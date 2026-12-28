@@ -59,6 +59,10 @@
       },
       more: {
         'tab 2': el => el.querySelectorAll('[data-tab]')[1].click(),
+        'tab 2, changes'(el) {
+          ANSWERS.verdict.more['tab 2'](el);
+          el.querySelector('[data-panel]:not([hidden]) .proofs__code').scrollIntoView({ block: 'center' });
+        },
         'tab 3, accepted'(el) {
           el.querySelectorAll('[data-tab]')[2].click();
           el.querySelectorAll('[data-accept]')[2].click();

@@ -488,10 +488,16 @@ function auditPage(width) {
     return items;
   }
 
+  // A sticky bar with a top edge stands in the text like everything else until the page has scrolled it to that edge.
+  function waitsInText(node) {
+    const { position, top, bottom } = style(node);
+    return position === 'sticky' && top !== 'auto' && bottom === 'auto' && node.getBoundingClientRect().top > parseFloat(top) + 1;
+  }
+
   // The nearest parent that stays in place while the page scrolls.
   function pinOf(el) {
     for (let node = el; node && node !== root && node !== page; node = node.parentElement) {
-      if (['sticky', 'fixed'].includes(style(node).position)) return node;
+      if (['sticky', 'fixed'].includes(style(node).position) && !waitsInText(node)) return node;
     }
     return null;
   }

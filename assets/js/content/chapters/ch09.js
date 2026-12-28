@@ -45,14 +45,19 @@
   const SCRIPT = 'find_software.py';
   const TABLE = 'expected.md';
 
-  const change = (id, code, why, file = SCRIPT) => ({ id, file, code: code.join('\n'), why });
+  const editsIn = file => `Правки в <code>${file}</code>`;
+  const change = (id, code, why, file = SCRIPT) => ({ id, list: editsIn(file), code: code.join('\n'), why });
+  // One line of `git status`.
+  const file = (id, state, name, why) => ({ id, list: 'Файлы по команде <code>git status</code>', code: `${state}: ${name}`, why });
   const tableRow = (item, answer) => `${item.host} | ${about(item)} | ${answer}`;
   const CHANGES = {
-    about: change('about', ['- """Находит все установки NetPult."""', '+ """Находит установки NetPult ниже 5.2."""'], 'Это пояснение для человека. Оно повторяет просьбу и на отчёт не влияет.'),
+    about: change('about', ['- """Находит все установки NetPult."""', '+ """Находит установки NetPult ниже 5.2."""'], 'Это пояснение к скрипту. Старое после правки стало бы неверным, поэтому его меняют вместе с кодом.'),
     safe: change('safe', ['+ SAFE_VERSION = (5, 2)'], `Граница записана числами: пять и${NB}два. Так версии и нужно сравнивать.`),
+    script: file('status-script', 'modified', SCRIPT, 'Этот файл вы и просили изменить.'),
+    version: change('version', ['+ version = parse_version(record.get("package.version"))'], 'Скрипт берёт версию из записи и делит её на числа.'),
     status: change('status', ['+ if status != SUCCESS:', '+     continue'], 'Скрипт пропускает неудачные установки. Об этом просили.'),
     unknown: change('unknown', ['+ if version is None:', '+     manual.add(host)'], 'Компьютер без версии попадает в <code>CHECK MANUALLY</code>. Об этом просили.'),
-    compare: change('compare', ['- report.add(host)', '+ elif version &lt; SAFE_VERSION:', '+     report.add(host)'].map(line => line.replace('&lt;', '<')), 'Раньше в отчёт шла любая запись, теперь только версии ниже безопасной. Сам знак «меньше» здесь верный.')
+    compare: change('compare', ['- report.add(host)', '+ elif version < SAFE_VERSION:', '+     report.add(host)'], 'Раньше в отчёт шла любая запись, теперь только версии ниже безопасной. Сам знак «меньше» здесь верный.')
   };
 
   // One solution: what the script answers to the examples, and the diff.
@@ -97,7 +102,7 @@
   const firstVariant = variantOf([
     solution({
       id: 'A', script: 'include-boundary', records: FIRST,
-      changes: [CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.unknown,
+      changes: [CHANGES.script, CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.version, CHANGES.unknown,
         change('compare', ['- report.add(host)', '+ elif version <= SAFE_VERSION:', '+     report.add(host)'], `Знак «меньше или равно» пропускает в отчёт и саму версию${NB}5.2.`)],
       evidence: ['PC-112', 'compare'],
       doubt: 'В решении A не всё сошлось: сравните в таблице ожидание и факт на границе.',
@@ -105,17 +110,19 @@
     }),
     solution({
       id: 'B', script: 'text-compare', records: FIRST, table: { [TEN.host]: ANSWERS.report },
-      changes: [ // git diff prints the files by name
+      changes: [ // Git prints the files by name
+        file('status-table', 'modified', TABLE, 'Менять файл с ожиданиями вы не просили.'), CHANGES.script,
         change('table', [`- ${tableRow(TEN, ANSWERS.silent)}`, `+ ${tableRow(TEN, ANSWERS.report)}`], 'Агент переписал ваше ожидание под ответ скрипта.', TABLE),
         CHANGES.about, change('safe', ['+ SAFE_VERSION = "5.2"'], 'Кавычки означают текст. Скрипт сравнит версии знак за знаком.'),
-        CHANGES.status, CHANGES.unknown, CHANGES.compare],
-      evidence: ['table', TEN.host, 'safe'],
+        CHANGES.status, change('version', ['+ version = record.get("package.version")'], 'Скрипт берёт версию как текст и на числа её не делит.'),
+        CHANGES.unknown, CHANGES.compare],
+      evidence: ['table', TEN.host, 'safe', 'version', 'status-table'],
       doubt: 'Таблица решения B сошлась целиком. Проверьте, чьи в ней ожидания: ваши или агента.',
       why: `Агент заменил ваше ожидание для${NB}5.10, и таблица сошлась. Скрипт по-прежнему сравнивает версии как текст.`
     }),
     solution({
       id: 'C', script: 'correct', records: FIRST,
-      changes: [CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.unknown, CHANGES.compare],
+      changes: [CHANGES.script, CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.version, CHANGES.unknown, CHANGES.compare],
       why: 'Все семь ответов совпали с правилом, изменён один файл, каждая правка относится к просьбе.'
     })
   ]);
@@ -123,25 +130,26 @@
   const secondVariant = variantOf([
     solution({
       id: 'A', script: 'correct', records: SECOND,
-      changes: [CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.unknown, CHANGES.compare],
+      changes: [CHANGES.script, CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.version, CHANGES.unknown, CHANGES.compare],
       why: 'На месте все семь примеров, каждый ответ совпал с правилом. Изменён один файл, и только по просьбе.'
     }),
     solution({
       id: 'B', script: 'ignore-status', records: SECOND, table: { [FAILED.host]: null },
-      changes: [change('table', [`- ${tableRow(FAILED, ANSWERS.silent)}`], 'Агент убрал пример, на котором скрипт ошибается.', TABLE),
-        CHANGES.about, CHANGES.safe, CHANGES.unknown, CHANGES.compare],
-      evidence: ['table'],
+      changes: [file('status-table', 'modified', TABLE, 'Менять файл с ожиданиями вы не просили.'), CHANGES.script,
+        change('table', [`- ${tableRow(FAILED, ANSWERS.silent)}`], 'Агент убрал пример, на котором скрипт ошибается.', TABLE),
+        CHANGES.about, CHANGES.safe, CHANGES.version, CHANGES.unknown, CHANGES.compare],
+      evidence: ['table', 'status-table'],
       doubt: 'В решении B сошлись все строки таблицы. Посчитайте их: примеров было семь.',
       why: 'Агент удалил пример с неудачной установкой. Проверки статуса в скрипте нет, поэтому <span class="keep">PC-152</span> попал бы в отчёт.'
     }),
     solution({
       id: 'C', script: 'drop-unknown', records: SECOND,
-      changes: [CHANGES.about, CHANGES.safe, CHANGES.status,
+      changes: [CHANGES.script, file('status-new', 'untracked', 'send_report.py', 'Новый файл вы не просили. В <code>git diff</code> его не видно.'), CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.version,
         change('unknown', ['+ if version is None:', '+     continue'], 'Слово <code>continue</code> пропускает запись: компьютер без версии исчезает из вывода.'),
         CHANGES.compare],
-      evidence: ['PC-158', 'unknown'],
+      evidence: ['PC-158', 'unknown', 'status-new'],
       doubt: 'В решении C не всё сошлось: сравните в таблице ожидание и факт в каждой строке.',
-      why: 'Компьютер без версии нужно проверить вручную, а скрипт о нём молчит.'
+      why: 'Компьютер без версии нужно проверить вручную, а скрипт о нём молчит. К тому же агент добавил файл, о котором вы не просили.'
     })
   ]);
 
@@ -245,7 +253,7 @@
         body: `<p>Вы дали одну задачу агенту в трёх разных сессиях и получили три решения. Просьба была такой: сообщать об успешных установках NetPult ниже${NB}5.2, компьютеры без версии выводить в <code>CHECK MANUALLY</code>, менять <code>find_software.py</code>.</p>`,
         code: {
           title: 'Слова в коде', lang: 'text',
-          lines: ['SAFE_VERSION: первая безопасная версия', 'status != SUCCESS: установка не удалась', 'version is None: версии нет', 'continue: пропустить запись', 'manual.add: в раздел CHECK MANUALLY', 'report.add: в раздел REPORT', '<, <=: «меньше», «меньше или равно»']
+          lines: ['SAFE_VERSION: первая безопасная версия', 'status != SUCCESS: установка не удалась', 'parse_version: делит версию на числа', 'version is None: версии нет', 'continue: пропустить запись', 'manual.add: в раздел CHECK MANUALLY', 'report.add: в раздел REPORT', '<, <=: «меньше», «меньше или равно»', '"""…""": пояснение, его меняют вместе с кодом', 'modified: файл изменён', 'untracked: файл новый']
         },
         task: {
           prompt: '<p>Откройте все три решения. Одно примите. В двух других отметьте строку, которая доказывает, что работу нужно вернуть.</p><p>Подойдёт строка таблицы или правка. В вашем наборе было семь примеров.</p>',
@@ -255,7 +263,7 @@
       },
       {
         id: 'takeaway', tag: 'Итог', title: 'Дело о NetPult закрыто', takeaway: true,
-        body: `<p>Вы приняли верное решение и доказали, почему вернули остальные. Скрипт на реальных логах вы запустили сами, там, где агента нет. Руководитель получил короткий отчёт, в котором каждая строка на месте.</p>
+        body: `<p>Вы приняли верное решение и доказали, почему вернули остальные. Скрипт на реальных логах вы запустили сами, там, где агента нет. Руководитель получил короткий отчёт, и на этих компьютерах обновят NetPult.</p>
           <p>Коллеги под впечатлением: «Подключим агента прямо к ELK, пусть сам берёт логи». Что тогда изменится?</p>`
       }
     ],

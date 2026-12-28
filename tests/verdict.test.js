@@ -53,7 +53,7 @@ test('ch09: in both variants a wrong proof of either solution fails', () => {
       const { evidence } = part.solutions.find(solution => solution.id === id);
       const lines = part.evidence.filter(({ solution }) => solution === id);
       assert.ok(lines.length >= 6);
-      assert.ok(evidence.length <= lines.length / 4, `${id}: ${evidence.length} of ${lines.length}`);
+      assert.ok(evidence.length <= lines.length / 3, `${id}: ${evidence.length} of ${lines.length}`);
       for (const { id: other } of lines) {
         const { ok } = submit({}, { parts: [part] }, [{ ...right, proof: { ...right.proof, [id]: other } }]);
         assert.equal(ok, evidence.includes(other), other);
@@ -86,6 +86,25 @@ test('ch09: the right solution matches in all seven rows and changes one file', 
     const { accepted } = rightAnswer(part);
     assert.equal(rowsOf(part, accepted).length, 7);
     assert.deepEqual(mismatches(part, accepted), []);
-    assert.deepEqual([...new Set(part.evidence.filter(({ solution, code }) => solution === accepted && code).map(({ file }) => file))], ['find_software.py']);
+    const changes = part.evidence.filter(({ solution, code }) => solution === accepted && code);
+    assert.deepEqual([...new Set(changes.map(({ list }) => list.match(/<code>(.*)<\/code>/)[1]))], ['git status', 'find_software.py']);
+    assert.deepEqual(changes.filter(({ list }) => list.includes('git status')).map(({ code }) => code), ['modified: find_software.py']);
+  }
+});
+
+test('ch09: in variant 2 a new file is seen in `git status` only', () => {
+  const file = parts[1].evidence.find(({ code }) => /^untracked: /.test(code));
+  assert.equal(file.solution, 'C');
+  const name = file.code.split(': ')[1];
+  assert.equal(parts[1].evidence.filter(({ code = '' }) => code.includes(name)).length, 1);
+});
+
+test('ch09: a version is taken from the record before it is compared, as text only by the script that compares text', () => {
+  for (const part of parts) {
+    for (const { id } of part.solutions) {
+      const code = part.evidence.filter(({ solution, list = '' }) => solution === id && list.includes('find_software.py')).map(item => item.code).join('\n');
+      assert.ok(code.indexOf('+ version = ') >= 0 && code.indexOf('+ version = ') < code.indexOf('if version is None'), id);
+      assert.equal(code.includes('parse_version('), !code.includes('SAFE_VERSION = "5.2"'), id);
+    }
   }
 });

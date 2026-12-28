@@ -6,6 +6,8 @@
 //     options: [{ id, text, correct, result, why }] }],   text: HTML, the words of the reader; result: the answer of the agent to them
 // }
 // message, agent and result: a text (HTML) or a message of the scene «chat» without `from`: { text, code, request }.
+// note, agent and result may also be functions of the answers so far, { forkId: optionId } (for a result with its own fork):
+// what the reader let pass at one fork has to show at the next ones.
 // Exactly one of three options is correct. A choice cannot be taken back: the reader sees what follows and goes on to the end.
 // The answer is { forkId: optionId }. Build the part with Course.dialogPart(): it lets the engine give every run its own order.
 (function (Course) {
@@ -20,6 +22,7 @@
     items: forks.flatMap(fork => fork.options.map(option => ({ id: keyOf(fork, option) })))
   });
 
+  const resolve = (value, answers) => (typeof value === 'function' ? value(answers) : value);
   const optionOf = (fork, id) => fork.options.find(option => option.id === id);
 
   Course.grading.register('dialog', (part, answer) => {
@@ -42,15 +45,17 @@
   const said = (from, value) => Course.chat.messageHtml({ ...(typeof value === 'string' ? { text: value } : value), from });
   const RESTART = '<button class="button" type="button" data-restart>Начать разговор заново</button>';
 
-  function forkHtml(fork, index, total) {
-    return `<li class="chat__event" tabindex="-1" data-turn="${index}"><p class="tag">Развилка ${index + 1} из ${total}. ${esc(fork.title)}</p>${fork.note ? `<p>${fork.note}</p>` : ''}</li>
-      ${said('agent', fork.agent)}`;
+  // before: the answers to the forks above this one
+  function forkHtml(fork, index, total, before) {
+    const note = resolve(fork.note, before);
+    return `<li class="chat__event" tabindex="-1" data-turn="${index}"><p class="tag">Развилка ${index + 1} из ${total}. ${esc(fork.title)}</p>${note ? `<p>${note}</p>` : ''}</li>
+      ${said('agent', resolve(fork.agent, before))}`;
   }
 
-  function choiceHtml(fork, option, isNamed) {
+  function choiceHtml(fork, option, before, isNamed) {
     const mark = isNamed ? `<p class="mark">${icon('cross')}<span>Начните с этого</span></p>` : '';
     return `<li class="talk__choice${isNamed ? ' is-wrong' : ''}" data-fork="${esc(fork.id)}" data-choice="${esc(option.id)}"><ul>${said('you', option.text)}</ul>${mark}</li>
-      ${said('agent', option.result)}`;
+      ${said('agent', resolve(option.result, { ...before, [fork.id]: option.id }))}`;
   }
 
   function fields(part, answer, { items, named }) {
@@ -60,8 +65,10 @@
     const place = option => items.findIndex(({ id }) => id === keyOf(current, option));
     const talk = [
       ...opening.map(({ from, ...message }) => said(from, message)),
-      ...forks.slice(0, done + 1).map((fork, index) => forkHtml(fork, index, forks.length)
-        + (index < done ? choiceHtml(fork, optionOf(fork, answer[fork.id]), named === fork.id) : ''))
+      ...forks.slice(0, done + 1).map((fork, index) => {
+        const before = Object.fromEntries(forks.slice(0, index).map(({ id }) => [id, answer[id]]));
+        return forkHtml(fork, index, forks.length, before) + (index < done ? choiceHtml(fork, optionOf(fork, answer[fork.id]), before, named === fork.id) : '');
+      })
     ].join('');
     const reply = current
       ? `<p class="tag" id="talk-reply">Что вы ответите?</p>
@@ -85,6 +92,18 @@
     el.scrollIntoView({ block: 'start' });
   }
 
+  // The reader comes back to a conversation that is not sent yet: the last words are on the screen, not the first ones.
+  // Only the box of the task scrolls. On a phone the page scrolls as a whole, and it opens with the text of the step.
+  function resume(box) {
+    const last = [...box.querySelectorAll('[data-choice]')].at(-1);
+    const scroll = box.closest('.task__scroll');
+    if (!last || !scroll || box.querySelector('[data-restart]') || box.closest('fieldset').disabled) return;
+    requestAnimationFrame(() => {
+      const { scrollPaddingTop } = getComputedStyle(scroll);
+      scroll.scrollTop += last.getBoundingClientRect().top - scroll.getBoundingClientRect().top - (parseFloat(scrollPaddingTop) || 0);
+    });
+  }
+
   Course.tasks.register('dialog', {
     fields,
     read: el => Object.fromEntries([...el.querySelectorAll('[data-choice]')].map(({ dataset }) => [dataset.fork, dataset.choice])),
@@ -101,6 +120,10 @@
     }).join(''),
     bind(el, part, change) {
       const box = el.parentElement; // el is replaced after every change
+      if (!('opened' in box.dataset)) {
+        box.dataset.opened = '';
+        resume(box);
+      }
       el.addEventListener('click', event => {
         const option = event.target.closest('[data-option]');
         if (option) {
