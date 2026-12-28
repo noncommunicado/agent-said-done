@@ -492,3 +492,24 @@ dialog::backdrop { background: var(--overlay); }
   .check { appearance: auto; }
   .segment :checked + span { outline: 2px solid; }
 }
+
+/* Scene «lines»: code or a log line by line, with the meaning of every line */
+.lines { border: 1px solid var(--control-line); border-radius: var(--radius-lg); background: var(--bg); overflow: hidden; container-type: inline-size; }
+.lines__title { padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); background: var(--raised); }
+.lines__row { display: grid; gap: var(--space-4) var(--space-24); align-items: baseline; padding: var(--space-12) var(--space-16); border-top: 1px solid var(--line); border-left: var(--border-strong) solid transparent; }
+.lines__row:first-child { border-top: 0; }
+.lines__row--accent { border-left-color: var(--accent-text); background: var(--card); }
+.lines__code { min-width: 0; font-size: var(--size-sm); white-space: pre-wrap; }
+.lines__text { min-width: 0; line-height: var(--leading-snug); }
+@container (min-width: 32rem) {
+  .lines__row { padding-block: var(--space-16); }
+  .lines--beside .lines__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lines--beside .lines__code { font-size: var(--size-md); }
+}
+
+/* Task of chapter 4: a line of a diff as an item */
+.diff-line { font-size: var(--size-sm); white-space: pre-wrap; }
+
+/* Task of chapter 5: a record beside the groups has half of the row, so its result goes under it */
+.sorting .record { grid-template-columns: auto minmax(0, 1fr); }
+.sorting .record__status { grid-column: 1 / -1; }
