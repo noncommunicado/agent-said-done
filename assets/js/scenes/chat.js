@@ -32,4 +32,6 @@
     <header class="chat__head"><p class="title title--small">Разговор с агентом</p><p class="chat__badge">Имитация</p></header>
     <ol class="chat__list">${messages.map(messageHtml).join('')}</ol>
   </section>`);
+
+  Course.chat = { messageHtml }; // also for the task kind `dialog`
 })(globalThis.Course = globalThis.Course || {});

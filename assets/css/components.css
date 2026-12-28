@@ -495,3 +495,74 @@ dialog::backdrop { background: var(--overlay); }
   .check { appearance: auto; }
   .segment :checked + span { outline: 2px solid; }
 }
+
+/* ---------- Chapters 8 and 9 ---------- */
+
+/* The chosen agent: every hint holds the texts for both, the attribute on <html> hides the other one */
+[data-agent="codex"] [data-for-agent="claude"], [data-agent="claude"] [data-for-agent="codex"] { display: none; }
+.agent-switch { grid-auto-columns: auto; }
+.agent-switch .segment span:last-child { padding-inline: var(--space-12); white-space: nowrap; }
+
+/* Scene «where»: the same five things in the chosen agent */
+.where, .sheet { border: 1px solid var(--control-line); border-radius: var(--radius-lg); background: var(--bg); overflow: hidden; container-type: inline-size; }
+.where__head, .sheet__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8) var(--space-12); padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); background: var(--raised); }
+.where__row { display: grid; gap: var(--space-8) var(--space-16); padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); font-size: var(--size-sm); line-height: var(--leading-snug); }
+.where__topic { font-size: var(--size-md); font-weight: var(--weight-strong); }
+.where__foot { padding: var(--space-12) var(--space-16); }
+@container (min-width: 32rem) {
+  .where__row { grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 5fr); }
+}
+
+/* A word about the whole box */
+.pill { flex: none; padding: 0 var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-full); font-size: var(--size-xs); font-weight: var(--weight-strong); }
+
+/* Scene «table» */
+.sheet .table-box { padding: var(--space-4) var(--space-8) var(--space-8); }
+.sheet .table { font-size: var(--size-md); }
+.sheet .table th { font-size: var(--size-sm); }
+.sheet .table :is(th, td) { padding: var(--space-12) var(--space-8); }
+.table__row--accent { background: var(--card); box-shadow: var(--mark-inset); }
+.sheet__row { display: grid; gap: var(--space-4); padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); border-left: var(--border-strong) solid transparent; }
+.sheet__row:last-child { border-bottom: 0; }
+.sheet__row--accent { border-left-color: var(--accent-text); background: var(--card); }
+.sheet__pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-8); font-size: var(--size-sm); }
+.sheet__pair dt { color: var(--muted); }
+
+/* Task «dialog»: the conversation, and three answers under it */
+.talk { display: grid; gap: var(--space-12); }
+.chat__event { display: grid; gap: var(--space-4); padding-top: var(--space-12); border-top: 1px solid var(--line); font-size: var(--size-sm); }
+.chat__event:first-child { padding-top: 0; border-top: 0; }
+.chat__event:focus, .talk__choice:focus, .talk__end:focus, .talk .chat:focus { outline: none; }
+.talk__choice.is-wrong > ul { padding-right: var(--space-12); border-right: var(--border-strong) solid var(--bad); }
+.talk__choice .mark { justify-content: flex-end; padding: var(--space-8) 0 0; }
+.talk__reply, .talk__options { display: grid; gap: var(--space-8); }
+.talk__option { width: 100%; min-height: var(--control-lg); padding: var(--space-12) var(--space-16); border: 1px solid var(--control-line); border-radius: var(--radius-md); background: var(--bg); line-height: var(--leading-snug); text-align: left; cursor: pointer; transition: background-color var(--fast), border-color var(--fast); }
+.talk__option:hover { border-color: var(--text); background: var(--raised); }
+.task__parts:disabled .talk__option { cursor: default; }
+
+/* Task «verdict»: one tab per solution, its lines are the evidence */
+.verdict, .verdict__panel { display: grid; gap: var(--space-12); }
+.verdict__tabs { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--space-4); }
+.verdict__tab { display: grid; justify-items: center; align-content: center; min-height: var(--control-lg); padding: var(--space-4); border: 1px solid var(--control-line); border-radius: var(--radius-sm); color: var(--muted); font-size: var(--size-xs); line-height: var(--leading-snug); text-align: center; cursor: pointer; }
+.verdict__tab:hover { color: var(--text); }
+.verdict__tab[aria-selected="true"] { border-color: var(--text); background: var(--raised); color: var(--text); }
+.verdict__name { font-size: var(--size-sm); font-weight: var(--weight-strong); }
+.check[type="radio"] { border-radius: var(--radius-full); }
+.proofs .check[disabled] { visibility: hidden; } /* the accepted solution needs no proof */
+.proofs { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); overflow: hidden; }
+.proofs__title { margin: 0; padding: var(--space-8) var(--space-12); border-bottom: 1px solid var(--line); background: var(--raised); font-size: var(--size-sm); font-weight: var(--weight-strong); }
+.proofs__head { display: none; }
+.proofs__item { border-bottom: 1px solid var(--line); }
+.proofs__list:last-child > :last-child { border-bottom: 0; }
+.proofs__line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-12); min-height: var(--control); padding: var(--space-8) var(--space-12); font-size: var(--size-sm); line-height: var(--leading-snug); cursor: pointer; }
+.proofs__line:hover, .proofs__line:has(:checked) { background: var(--raised); }
+.proofs__item.is-wrong { box-shadow: var(--mark-inset-bad); }
+.proofs__result { display: grid; }
+.proofs__label { color: var(--muted); }
+.proofs__code { display: grid; font-size: var(--size-xs); white-space: pre-wrap; }
+.proofs__code > span { padding-left: 2ch; text-indent: -2ch; } /* the rest of a long line stands under its text, not under the sign */
+@container (min-width: 32rem) {
+  .proofs__head, .proofs .proofs__result { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 5fr) minmax(0, 5fr); gap: var(--space-12); }
+  .proofs__head { padding: var(--space-8) var(--space-12) var(--space-8) calc(var(--icon) + var(--space-24)); border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--size-xs); font-weight: var(--weight-strong); }
+  .proofs .proofs__label { display: none; }
+}
