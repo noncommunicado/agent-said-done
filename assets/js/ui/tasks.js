@@ -67,8 +67,9 @@
 
   const isDraftSent = entry => Array.isArray(entry.lastAnswer) && (entry.draft === undefined || grading.isSame(entry.draft, entry.lastAnswer));
 
-  // Draws the task of a step into `el`. onSolved() is called when the chapter gets its credit or is solved again.
-  function mount(el, { chapter, task, store, onSolved = () => {} }) {
+  // Draws the task of a step into `el`. onSolved() is called when the chapter gets its credit or is solved again,
+  // onVariant(variant) every time a variant is drawn.
+  function mount(el, { chapter, task, store, onSolved = () => {}, onVariant = () => {} }) {
     const saved = store.get().chapters[chapter.id] || {};
     const count = task.variants.length;
     let entry = { ...saved, variant: (saved.variant || 0) % count, attempts: saved.attempts || 0 };
@@ -107,6 +108,7 @@
     }
 
     function drawHead(title) {
+      onVariant(task.variants[entry.variant]);
       find('title').textContent = title;
       find('variant').textContent = count > 1 ? `Вариант ${entry.variant + 1}` : '';
       find('pending').textContent = '';

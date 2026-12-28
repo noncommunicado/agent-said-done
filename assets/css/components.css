@@ -225,7 +225,7 @@ code { font-family: var(--font-code); overflow-wrap: anywhere; }
 
 /* Facts: pairs of a name and a value */
 .facts { font-size: var(--size-sm); font-variant-numeric: tabular-nums; }
-.facts__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12); padding: var(--space-8) 0; border-top: 1px solid var(--line); }
+.facts__row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-12); padding: var(--space-8) 0; border-top: 1px solid var(--line); }
 .facts__row:first-child { border-top: 0; }
 .facts dt { color: var(--muted); }
 

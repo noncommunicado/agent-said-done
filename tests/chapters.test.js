@@ -72,3 +72,23 @@ test('ch01: 5.10 and 5.12 are not named before the solution', () => {
   const before = JSON.stringify(steps.map(({ task, ...step }) => [step, task && task.prompt, task && task.hint]));
   assert.doesNotMatch(before, /5\.1\d/);
 });
+
+test('ch01: the logs beside the report show all six records and the one that is left out', () => {
+  for (const { facts, parts: [part] } of taskOf(chapter('ch01')).variants) {
+    assert.equal(facts.rows.length, 6);
+    assert.equal(facts.title, 'Записей в логах: 6, в отчёте: 5');
+    const left = facts.rows.filter(([host]) => !part.items.some(({ id }) => host.includes(id)));
+    assert.equal(left.length, 1);
+    assert.deepEqual(facts.rows.filter(([, value]) => /нет\sв\sотчёте/.test(value)), left);
+  }
+});
+
+// ---------- Scenes ----------
+
+test('gate: a wrong number of conditions or a wrong stop is an error that names the problem', () => {
+  const gate = (count, records) => () => Course.scene.draw({ type: 'gate', props: { conditions: Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` })), records } }, true);
+  assert.doesNotThrow(gate(3, [{ text: '5.1' }, { text: 'Zip', stop: 3 }]));
+  for (const count of [0, 4]) assert.throws(gate(count, [{ text: '5.1' }]), new RegExp(`gate: ${count} conditions, 1 to 3 are possible`));
+  for (const stop of [0, 3, 1.5, '1']) assert.throws(gate(2, [{ text: '5.1', stop }]), /gate: record "5\.1" has stop .*, 1 to 2 are possible/);
+  assert.throws(gate(1, []), /gate: no records/);
+});

@@ -110,6 +110,24 @@
       equal([...document.querySelectorAll('.choice input:checked')].map(input => input.value).sort(), ['heavy', 'small'], 'marks');
       ok(!find('.result'), 'no result for an answer that was not sent');
     },
+    async 'every variant shows its own facts, also while its solution is read'() {
+      const step = demo().steps.find(item => item.task);
+      step.facts = { title: 'Для всех', rows: [['а', '1']] };
+      step.task.variants[0].facts = { title: 'Только для первого', rows: [['б', '2']] };
+      const title = () => find('.lesson__extra .title').textContent;
+      await reopen(TASK);
+      equal(title(), 'Только для первого', 'facts of the first variant');
+      mark('edge');
+      send();
+      mark('small');
+      send();
+      mark('small', 'edge');
+      send();
+      find('[data-solution]').click();
+      equal(title(), 'Только для первого', 'facts beside the solution');
+      find('[data-actions] button').click();
+      equal(title(), 'Для всех', 'facts of a variant without its own');
+    },
     async 'credit'() {
       ok(!find('[data-next]').matches('.button--primary'), 'a quiet button «Далее» before the answer');
       mark('heavy', 'big');

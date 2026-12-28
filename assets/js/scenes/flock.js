@@ -3,7 +3,7 @@
 //   sheep:    [{ mark, black, wolf, number, out }]   up to 7 inside the pen and one outside (out: true)
 //   shepherd: true | false
 //   gate:     'open' | 'closed'
-//   captions: { shepherd, flock, out, mark }          labels; mark points at the first sheep with a mark
+//   captions: { shepherd, flock, out, mark }          labels; flock points at the pen, mark at the first sheep with a mark
 //   accent:   the caption to stress
 // }
 (function (Course) {
@@ -69,7 +69,6 @@
     const stray = outside && iso.sheep([...OUTSIDE, 0], { facing: 'right', ...outside, size });
     const person = hasShepherd && iso.sprite([1, 6.3, 0], { width: size * 0.95, height: size * 0.95 * SHEPHERD.height / SHEPHERD.width, draw: shepherd });
     const marked = inside.findIndex(item => item.mark);
-    const back = index => [...PLACES[index], size * 0.75];
     const label = (name, to, side) => captions[name] && iso.callout({ to, text: captions[name], side, accent: accent === name });
 
     return iso.drawing({
@@ -78,8 +77,8 @@
       items: [
         iso.box({ at: [0, 0, 0], size: [PEN, PEN, 0], tone: 'floor' }),
         fence(iso, gate), flock, stray, person,
-        label('flock', back(marked === 0 ? 1 : 0), 'top'),
-        marked >= 0 && label('mark', back(marked), 'top'),
+        label('flock', [0, 0, 0.95], 'top'),
+        marked >= 0 && label('mark', [...PLACES[marked], size * 0.75], 'top'),
         hasShepherd && label('shepherd', [1, 6.3, 0], 'bottom'),
         outside && label('out', [...OUTSIDE, 0], 'bottom')
       ]

@@ -111,7 +111,8 @@
     const isDone = Course.progress.status(store.get(), chapter.id) === 'done';
 
     slots.step.innerHTML = cardHtml(step, { chapter, isDone });
-    slots.side.innerHTML = sideHtml(step);
+    let side = sideHtml(step);
+    slots.side.innerHTML = side;
 
     // A task and the takeaway may have a scene above them.
     // A task without a scene scrolls its own list; everything else scrolls as a whole when it does not fit.
@@ -131,6 +132,12 @@
         chapter,
         task: step.task,
         store,
+        // The facts of a variant take the place of the facts of the step.
+        onVariant({ facts = step.facts }) {
+          const html = sideHtml({ ...step, facts });
+          if (html !== side) slots.side.innerHTML = html;
+          side = html;
+        },
         onSolved() {
           slots.next.classList.add('button--primary');
           Course.shell.sync();

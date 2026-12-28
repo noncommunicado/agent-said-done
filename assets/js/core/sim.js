@@ -1,5 +1,6 @@
 // Imitates find_software.py: the correct one, the original one and the ones with a known fault.
-// A record is { host, name, version, status }; version may be null, status is 0 after a successful installation.
+// A record is { host, name, version, status }; version may be null.
+// status is 0 after a successful installation; the text '0' means the same, as in the practice project.
 (function (Course) {
   'use strict';
 
@@ -44,9 +45,11 @@
     'agent-first': { checksStatus: false, isOld: byText, unknown: 'silent' }
   };
 
+  const isInstalled = status => String(status) === '0';
+
   function decide(script, { name, version, status }) {
     if (name !== PROGRAM) return 'silent';
-    if (script.checksStatus && status !== 0) return 'silent';
+    if (script.checksStatus && !isInstalled(status)) return 'silent';
     const isOld = script.isOld(version);
     if (isOld === null) return script.unknown;
     return isOld ? 'report' : 'silent';
@@ -60,5 +63,5 @@
     return { report, manual: hosts('manual').filter(host => !report.includes(host)) };
   }
 
-  Course.sim = { run };
+  Course.sim = { run, isInstalled };
 })(globalThis.Course = globalThis.Course || {});

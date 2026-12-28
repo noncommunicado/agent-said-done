@@ -24,35 +24,52 @@
 
   Course.links.push(
     {
-      id: 'claude-best-practices', title: 'Лучшие практики для Claude Code', url: 'https://code.claude.com/docs/ru/best-practices#give-claude-a-check-to-run', lang: 'ru', level: 'средний', chapter: 'ch01',
-      why: 'Откройте раздел «Дайте Claude проверку для запуска». Он о том же случае: агент сказал, что закончил, но проверить себя не мог.'
+      id: 'semver', title: 'Семантическое версионирование', url: 'https://semver.org/lang/ru/', lang: 'ru', level: 'начальный', chapter: 'ch01',
+      why: 'Прочитайте только пункт\u00a02 спецификации. В нём пример, как версии идут по порядку: 1.9.0, 1.10.0, 1.11.0.'
     },
     {
-      id: 'semver', title: 'Семантическое версионирование', url: 'https://semver.org/lang/ru/', lang: 'ru', level: 'средний', chapter: 'ch01',
-      why: 'Объясняет, что значат числа в номере версии и как их сравнивать.'
+      id: 'claude-best-practices', title: 'Лучшие практики для Claude Code', url: 'https://code.claude.com/docs/ru/best-practices#give-claude-a-check-to-run', lang: 'ru', level: 'средний', chapter: 'ch01',
+      why: 'Прочитайте раздел «Дайте Claude проверку для запуска». Он о том же случае: агент сказал, что закончил, но проверить себя не мог.'
     }
   );
 
-  // ---------- The task ----------
+  // ---------- The records ----------
 
-  const record = (host, version, status, why) => ({ host, name: 'NetPult', version, status, why });
+  const record = (host, version, status, why = '') => ({ host, name: 'NetPult', version, status, why });
+  const reportOf = (variant, records) => Course.sim.run(variant, records).report;
 
-  // The report of the first script of the agent. A row is extra when the correct script would not report it.
-  function reportOf(records) {
-    const inReport = Course.sim.run('agent-first', records).report;
-    const expected = Course.sim.run('correct', records).report;
+  // The example of step 5: the expected answer and what the script of the agent does.
+  const EXAMPLE = record('PC-001', '4.6', 0);
+  const isExpected = reportOf('correct', [EXAMPLE]).length > 0;
+  const isReported = reportOf('agent-first', [EXAMPLE]).length > 0;
+
+  // One variant of the task: the logs, and the report of the first script of the agent.
+  // A row is extra when the correct script would not report it.
+  function variantOf(records) {
+    const inReport = reportOf('agent-first', records);
+    const expected = reportOf('correct', records);
     return {
-      kind: 'select',
-      keepOrder: true,
-      items: records.filter(({ host }) => inReport.includes(host)).map(item => ({
-        id: item.host, text: Course.ui.recordHtml(item), correct: !expected.includes(item.host), why: item.why
-      }))
+      facts: {
+        title: `Записей в логах: ${records.length}, в отчёте: ${inReport.length}`,
+        rows: records.map(({ host, version, status }) => [
+          `<code>${host}</code>`,
+          `${version}, ${Course.sim.isInstalled(status) ? 'успешно' : `ошибка${NB}${status}`}${inReport.includes(host) ? '' : `, <strong>нет${NB}в${NB}отчёте</strong>`}`
+        ])
+      },
+      parts: [{
+        kind: 'select',
+        title: 'Отчёт скрипта',
+        keepOrder: true,
+        items: records.filter(({ host }) => inReport.includes(host)).map(item => ({
+          id: item.host, text: Course.ui.recordHtml(item), correct: !expected.includes(item.host), why: item.why
+        }))
+      }]
     };
   }
 
   const FIRST = [
     record('PC-011', '5.1', 0, '5.1 ниже 5.2, установка успешна. Строка на своём месте.'),
-    record('PC-012', '5.2', 0, '5.2 не ниже 5.2.'),
+    record('PC-012', '5.2', 0),
     record('PC-014', '5.10', 0, '5.10 новее 5.2: десять больше двух. Скрипт сравнил версии как текст: знак «1» идёт раньше «2».'),
     record('PC-016', '5.0', 0, '5.0 ниже 5.2, установка успешна. Строка на своём месте.'),
     record('PC-019', '4.9', 1603, 'Установка закончилась ошибкой, программы на компьютере нет. Скрипт не посмотрел на результат установки.'),
@@ -65,7 +82,7 @@
     record('PC-048', '5.1', 0, '5.1 ниже 5.2, установка успешна. Строка на своём месте.'),
     record('PC-053', '5.12', 0, '5.12 новее 5.2: двенадцать больше двух. Скрипт сравнил версии как текст: знак «1» идёт раньше «2».'),
     record('PC-057', '4.6', 0, '4.6 ниже 5.2: четыре меньше пяти. Установка успешна, строка на своём месте.'),
-    record('PC-061', '5.3', 0, '5.3 не ниже 5.2.')
+    record('PC-061', '5.3', 0)
   ];
 
   // ---------- The chapter ----------
@@ -79,7 +96,7 @@
       {
         id: 'case', tag: 'Дело', title: 'Уязвимость в NetPult',
         body: `<p>Вы работаете в отделе ИБ «Золотого руна». Компания разводит овец, а компьютерами на фермах управляет через NetPult, программу удалённого доступа. В версиях ниже${NB}5.2 нашли уязвимость.</p>
-          <p>Установки ищет <a data-term="script">скрипт</a> (script), небольшая программа для одной задачи. Он сообщает обо всех версиях NetPult подряд, и безопасные только мешают.</p>`,
+          <p>Установки ищет <a data-term="script">скрипт</a> (script), небольшая программа для одной задачи. Он читает логи. Одна строка лога называется записью. В отчёт идут все записи о${NB}NetPult, даже о${NB}безопасных версиях. Их слишком много.</p>`,
         scene: {
           type: 'gate',
           props: {
@@ -89,10 +106,10 @@
         }
       },
       {
-        id: 'rule', tag: 'Правило', title: 'В отчёте нужны только опасные версии',
-        body: `<p>Руководитель отдела просит: «Оставьте успешные установки версий ниже${NB}5.2». Значит, скрипту нужны ещё два условия.</p>
-          <p>Правку вы поручаете <span class="keep">ИИ-агенту</span> (<a data-term="agent">agent</a>). Это программа, которая по вашей просьбе сама читает файлы и меняет их. Посмотрим, что ответит агент.</p>`,
-        note: `Версии сравнивают по частям, как числа. 3.12 новее 3.9, потому что 12 больше 9.`,
+        id: 'rule', tag: 'Правило', title: 'Какие записи нужны в отчёте',
+        body: `<p>Руководитель отдела просит: «Оставьте только успешные установки версий ниже${NB}5.2». Значит, скрипту нужны ещё два условия.</p>
+          <p>Версии сравнивают по частям, как числа. Например, 3.12 новее 3.9, потому что 12 больше 9.</p>
+          <p>Кто добавит условия в скрипт?</p>`,
         scene: {
           type: 'gate',
           props: {
@@ -103,7 +120,9 @@
       },
       {
         id: 'done', tag: 'Ответ агента', title: 'Агент пишет «Готово»',
-        body: '<p>Ответ короткий и уверенный. Но какие записи проверил агент? Что должно было получиться? Что получилось? Об этом ни слова.</p><p>Отправите такой отчёт руководителю?</p>',
+        body: `<p>Правку вы поручаете <span class="keep">ИИ-агенту</span> (<a data-term="agent">agent</a>). Это программа, которая по вашей просьбе сама читает файлы и меняет их.</p>
+          <p>Агент ответил уверенно. Но какие записи он проверил и что получилось? Об этом ни слова.</p>
+          <p>Отправите отчёт руководителю, поверив этому ответу?</p>`,
         scene: {
           type: 'chat',
           props: {
@@ -117,52 +136,52 @@
       },
       {
         id: 'flock', tag: 'Пример', title: 'Овец никто не посчитал',
-        body: '<p>Вечером пастух спрашивает: «Все на месте?» Ему отвечают: «Да». Обмана тут нет: ответили, не посчитав.</p><p>С агентом так же. «Готово» значит, что он закончил работу. Верен ли результат, из этого слова не узнать. Как тогда проверить?</p>',
+        body: '<p>Вечером пастух спрашивает: «Все на месте?» Ему отвечают: «Да». Его не обманывали, но и овец никто не считал.</p><p>С агентом так же. «Готово» значит, что он закончил работу. По этому слову не понять, верен ли результат. Как тогда проверить?</p>',
         scene: {
           type: 'flock',
           props: {
             sheep: [{}, {}, {}, {}, {}, {}, { out: true }],
             shepherd: true,
             gate: 'open',
-            captions: { shepherd: '«Все на месте?»', flock: '«Да»', out: 'Седьмая ушла' },
+            captions: { shepherd: '«Все на месте?»', flock: 'Ответ: «Да»', out: 'Седьмая ушла' },
             accent: 'out'
           }
         }
       },
       {
         id: 'proof', tag: 'Доказательство', title: 'Пример с известным ответом',
-        body: `<p>Возьмите запись, для которой верный ответ знаете сами. NetPult${NB}4.6 установлен успешно, версия ниже${NB}5.2. Значит, запись должна попасть в отчёт. Это ожидание (<a data-term="expected-result">expected result</a>).</p>
+        body: `<p>Возьмите вымышленную запись, для которой верный ответ знаете сами. Например, NetPult${NB}4.6 установлен успешно. Версия ниже${NB}5.2, поэтому запись должна попасть в отчёт. Это ожидание (<a data-term="expected-result">expected result</a>).</p>
           <p>Скрипт её туда и отправил. Это факт. Ожидание и факт совпали, код читать не пришлось.</p><p>Но одного примера мало.</p>`,
         scene: {
           type: 'gate',
           props: {
-            input: '4.6',
-            expected: `Ожидание: в${NB}отчёт`,
+            input: EXAMPLE.version,
+            expected: `Ожидание: ${isExpected ? '' : 'не '}в${NB}отчёт`,
             conditions: [{ text: 'Скрипт агента' }],
-            records: [{ text: '4.6' }],
-            report: `Факт: в${NB}отчёте`
+            records: [{ text: EXAMPLE.version, stop: isReported ? undefined : 1 }],
+            report: isReported ? `Факт: в${NB}отчёте` : 'Отчёт',
+            aside: `Факт: не в${NB}отчёте`
           }
         }
       },
       {
         id: 'task', tag: 'Проверьте себя', title: 'Найдите лишние строки',
-        body: '<p>Скрипт агента запустили на вымышленных записях. Перед вами отчёт. Правило вы знаете, поэтому верный ответ для каждой строки назовёте сами.</p>',
-        facts: { title: 'Что вышло', rows: [['Записей в логах', '6'], ['Попали в отчёт', '5'], ['Не попала', '1, версия безопасна']] },
+        body: '<p>Перед вами вымышленные логи и отчёт скрипта по ним. Верить отчёту на слово не нужно: правило вы знаете.</p>',
         task: {
-          prompt: `Сверьте каждую строку отчёта с правилом: установка <strong>успешна</strong> и версия <strong>ниже${NB}5.2</strong>. Отметьте строки, которых в${NB}отчёте быть не должно.`,
+          prompt: `Сверьте каждую строку отчёта с правилом: установка <strong>успешна</strong> и версия <strong>ниже${NB}5.2</strong>. Отметьте лишние строки.`,
           hint: 'Проверьте условия по очереди. Сначала посмотрите, чем закончилась установка. Потом сравните версии по частям: после точки стоит целое число, а не отдельные цифры.',
-          variants: [{ parts: [reportOf(FIRST)] }, { parts: [reportOf(SECOND)] }]
+          variants: [variantOf(FIRST), variantOf(SECOND)]
         }
       },
       {
         id: 'takeaway', tag: 'Итог', title: 'Унесите с собой', takeaway: true,
-        body: '<p>Агент написал «Готово», а в отчёте остались лишние строки. Чтобы их найти, хватило правила и пяти примеров.</p><p>Почему же агент был так уверен? В следующей главе посмотрим на задачу его глазами.</p>'
+        body: '<p>Агент написал «Готово», а в отчёте остались лишние строки. Чтобы их найти, хватило правила и нескольких записей.</p><p>Про неудачные установки агенту никто не сказал. Почему же он был так уверен? В следующей главе посмотрим на задачу его глазами.</p>'
       }
     ],
     takeaway: {
       thought: '«Готово» ещё ничего не доказывает. Доказывают примеры с известным ответом.',
-      action: 'Вместо «Готово?» пишите агенту: «Покажи, что скрипт ответил на эти три записи». Верные ответы для них запишите заранее.',
-      links: ['claude-best-practices', 'semver']
+      action: 'Придумайте несколько записей и запишите верные ответы. Потом попросите агента: «Покажи, что скрипт ответил на эти вымышленные записи».',
+      links: ['semver', 'claude-best-practices']
     }
   });
 })(globalThis.Course = globalThis.Course || {});

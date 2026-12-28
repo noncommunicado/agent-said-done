@@ -50,6 +50,14 @@ test('a failed installation without a version is not checked by hand', () => {
   assert.equal(outcome('correct', rec(null, { status: 1603 })), 'silent');
 });
 
+test('0 and its text form are a successful installation, everything else is not', () => {
+  assert.equal(outcome('correct', rec('5.1', { status: '0' })), 'report');
+  for (const status of [null, undefined, false, '', 1603, '1603']) assert.equal(outcome('correct', rec('5.1', { status })), 'silent', String(status));
+  const { status, ...unfinished } = rec('5.1');
+  assert.equal(outcome('correct', unfinished), 'silent');
+  assert.equal(outcome('ignore-status', unfinished), 'report');
+});
+
 test('a computer is named once, and never in both sections', () => {
   const records = [rec(null), rec('5.1'), rec('4.0'), rec(null, { host: 'PC-901' }), rec('5.x', { host: 'PC-901' })];
   assert.deepEqual(sim.run('correct', records), { report: ['PC-900'], manual: ['PC-901'] });

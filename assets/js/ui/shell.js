@@ -84,8 +84,8 @@
 
   // One record of the log in a row of a task. A record is described in core/sim.js.
   function recordHtml({ host, name, version, status }) {
-    return `<span class="record"><code>${esc(host)}</code> <span>${esc(name)} ${version === null ? 'без версии' : esc(version)}</span>
-      <span class="record__status">${status === 0 ? 'установка: успешно' : `установка: ошибка, код\u00a0${esc(status)}`}</span></span>`;
+    return `<span class="record"><code>${esc(host)}</code> <span>${esc(name)}\u00a0${version === null ? 'без версии' : esc(version)}</span>
+      <span class="record__status">${Course.sim.isInstalled(status) ? 'установка: успешно' : `установка: ошибка, код\u00a0${esc(status)}`}</span></span>`;
   }
 
   // Native confirmation. Esc and «Отмена» change nothing; focus returns to the button that opened it.
