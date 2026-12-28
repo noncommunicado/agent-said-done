@@ -29,7 +29,7 @@
   }
 
   Course.scene.register('chat', ({ messages }) => `<section class="chat" aria-label="Имитация разговора с агентом">
-    <header class="chat__head"><p class="title title--small">Разговор с агентом</p><p class="chat__badge">Имитация</p></header>
+    <header class="chat__head"><p class="title title--small">Разговор с агентом</p><p class="pill">Имитация</p></header>
     <ol class="chat__list">${messages.map(messageHtml).join('')}</ol>
   </section>`);
 

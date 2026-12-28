@@ -102,7 +102,7 @@ a.tree__item:hover { background: var(--card); }
   padding: 0 var(--space-16);
   border-bottom: 1px solid var(--line);
 }
-.drawer__body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
+.drawer__body { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
 .drawer__body > * { flex: none; }
 .drawer .search { margin: var(--space-12) var(--space-16) 0; }
 .drawer__agent { display: grid; gap: var(--space-8); padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); }

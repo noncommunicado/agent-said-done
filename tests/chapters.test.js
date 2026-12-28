@@ -3,14 +3,14 @@
 // Rules for every chapter of the site. New chapters are covered as soon as they are in index.html.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { loadCourse } = require('./helpers/load.js');
 const { rightAnswer, carelessAnswers } = require('./helpers/answers.js');
 
 const Course = loadCourse();
 const ids = list => list.map(item => item.id);
 const known = { terms: ids(Course.glossary), links: ids(Course.links), scenes: Course.scene.types() };
-// Terms that chapters 2 to 7 explain; they are written at the same time as chapters 8 and 9. Drop this line when all branches are merged.
-known.terms = [...new Set([...known.terms, 'session', 'permission', 'output', 'diff', 'plan-mode', 'regression'])];
 const chapter = id => Course.chapters.find(item => item.id === id);
 const taskOf = ({ steps }) => steps.find(step => step.task).task;
 
@@ -85,7 +85,110 @@ test('ch01: the logs beside the report show all six records and the one that is 
   }
 });
 
+// ---------- Chapters 2 and 3 ----------
+
+// { id: bucket } of the only part of every variant
+const bucketsOf = id => taskOf(chapter(id)).variants.map(({ parts: [part] }) => rightAnswer(part));
+
+test('ch02: both variants have the six situations of the plan, each in its own words', () => {
+  const [first, second] = bucketsOf('ch02');
+  for (const variant of [first, second]) {
+    for (const id of ['open-file', 'command-output', 'agents-md']) assert.equal(variant[id], 'Знает', id);
+    for (const id of ['yesterday', 'elk-fields', 'border-reason']) assert.equal(variant[id], 'Догадывается', id);
+  }
+  const texts = taskOf(chapter('ch02')).variants.flatMap(({ parts: [part] }) => part.items.map(({ text }) => text));
+  assert.equal(new Set(texts).size, texts.length);
+});
+
+test('ch02: the output in the conversation shows the mistake it is about', () => {
+  const { scene } = chapter('ch02').steps.find(({ id }) => id === 'claim');
+  assert.deepEqual(scene.props.messages.at(-1).code.lines, ['REPORT', 'PC-014']);
+});
+
+test('ch03: real data and secrets stay, disputed things are asked about', () => {
+  for (const variant of bucketsOf('ch03')) {
+    for (const id of ['fake-log', 'retold-error']) assert.equal(variant[id], 'Можно', id);
+    for (const id of ['real-line', 'password', 'kibana']) assert.equal(variant[id], 'Нельзя', id);
+    for (const id of ['masked-log', 'elk-fields', 'work-script']) assert.equal(variant[id], 'Сначала спросить', id);
+  }
+});
+
+// ---------- Chapter 4 ----------
+
+const textOf = html => html.replaceAll('<wbr>', '').replace(/<[^>]*>/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+
+test('ch04: either part alone does not earn the credit', () => {
+  for (const { parts } of taskOf(chapter('ch04')).variants) {
+    const right = parts.map(rightAnswer);
+    assert.equal(parts.length, 2);
+    for (const [answers, ok] of [[right, true], [[right[0], []], false], [[[], right[1]], false]]) {
+      assert.equal(Course.grading.submit({}, { parts }, answers).ok, ok);
+    }
+  }
+});
+
+test('ch04: the extra change is the check of the program name, and it is not the only removed line', () => {
+  for (const { parts: [{ items }] } of taskOf(chapter('ch04')).variants) {
+    for (const { text, correct } of items) assert.equal(/^- *(?:if .*PROGRAM|name = .*package\.name)/.test(textOf(text)), correct, text);
+    assert.ok(items.some(({ text, correct }) => !correct && textOf(text).startsWith('-')));
+  }
+});
+
+test('ch04: the caption of the right snapshot is not the same in both variants', () => {
+  const captions = taskOf(chapter('ch04')).variants.map(({ parts: [, { items }] }) => textOf(items.find(({ correct }) => correct).text).match(/«.*?»/)[0]);
+  assert.equal(new Set(captions).size, captions.length);
+});
+
+test('ch04: the snapshot to go back to is the latest one whose output is the expected one', () => {
+  for (const { facts, parts: [, { items }] } of taskOf(chapter('ch04')).variants) {
+    const hosts = text => textOf(text).match(/PC-\d+/g).sort().join(', ');
+    const expected = hosts(facts.rows.at(-1)[1]);
+    const outputs = items.map(({ text }) => hosts(text.split('вывод: ')[1]));
+    assert.equal(items.length, 4);
+    assert.equal(items.findIndex(({ correct }) => correct), outputs.lastIndexOf(expected));
+    assert.ok(outputs.indexOf(expected) < outputs.lastIndexOf(expected), 'an earlier snapshot works too');
+  }
+});
+
+// ---------- Chapter 5 ----------
+
+test('ch05: the answers are those of the correct script', () => {
+  const parse = text => {
+    const [, host, name, version, status] = textOf(text).match(/^(\S+) (\S+) (без версии|\S+) установка: (успешно|ошибка, код \d+)$/);
+    return { host, name, version: version === 'без версии' ? null : version, status: status === 'успешно' ? 0 : Number(status.match(/\d+/)[0]) };
+  };
+  for (const { parts: [{ items }] } of taskOf(chapter('ch05')).variants) {
+    const { report, manual } = Course.sim.run('correct', items.map(({ text }) => parse(text)));
+    assert.equal(items.length, 5);
+    for (const { id, bucket } of items) assert.equal(bucket, report.includes(id) ? 'REPORT' : manual.includes(id) ? 'CHECK MANUALLY' : 'молчать', id);
+  }
+});
+
+test('ch05: every line of Python is a line of the practice script', () => {
+  const script = fs.readFileSync(path.join(__dirname, '..', 'practice', 'find_software.py'), 'utf8').split('\n').map(line => line.replace(/ {2}#.*/, '').trim());
+  const { steps } = chapter('ch05');
+  const quoted = steps.flatMap(({ code, scene }) => [
+    ...(code && code.lang === 'python' ? code.lines : []),
+    ...(scene && scene.props.lang === 'python' ? scene.props.rows.map(row => row.code) : [])
+  ]);
+  assert.ok(quoted.length > 10);
+  for (const line of quoted) assert.ok(script.includes(line.replace(/ {2}#.*/, '').trim()), line);
+});
+
 // ---------- Scenes ----------
+
+test('timeline: wrong numbers of snapshots are errors that name the problem', () => {
+  const timeline = props => () => Course.scene.draw({ type: 'timeline', props: { snapshots: [{ id: 'a' }, { id: 'b' }], ...props } }, true);
+  assert.doesNotThrow(timeline({ back: 1, branch: { from: 2, snapshots: [{ id: 'c' }] } }));
+  assert.throws(timeline({ snapshots: [{ id: 'a' }] }), /timeline: 1 snapshots, 2 to 4 are possible/);
+  assert.throws(timeline({ back: 2 }), /timeline: back is 2, 1 to 1 are possible/);
+  assert.throws(timeline({ branch: { from: 3, snapshots: [{ id: 'c' }] } }), /timeline: the branch starts from 3, 1 to 2 are possible/);
+});
+
+test('blocks: a link to a block that is not there names it', () => {
+  const props = { title: 'x', blocks: [{ id: 'a', at: [0, 0, 0], size: [1, 1, 1] }], links: [{ from: 'a', to: 'b' }] };
+  assert.throws(() => Course.scene.draw({ type: 'blocks', props }, true), /blocks: no block "b"/);
+});
 
 test('gate: a wrong number of conditions or a wrong stop is an error that names the problem', () => {
   const gate = (count, records) => () => Course.scene.draw({ type: 'gate', props: { conditions: Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` })), records } }, true);
@@ -93,4 +196,32 @@ test('gate: a wrong number of conditions or a wrong stop is an error that names 
   for (const count of [0, 4]) assert.throws(gate(count, [{ text: '5.1' }]), new RegExp(`gate: ${count} conditions, 1 to 3 are possible`));
   for (const stop of [0, 3, 1.5, '1']) assert.throws(gate(2, [{ text: '5.1', stop }]), /gate: record "5\.1" has stop .*, 1 to 2 are possible/);
   assert.throws(gate(1, []), /gate: no records/);
+});
+
+test('loop, context and tools: a wrong number of parts is an error that names the problem', () => {
+  const draw = (type, props) => () => Course.scene.draw({ type, props }, false);
+  const named = count => Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` }));
+  assert.throws(draw('loop', { steps: named(3) }), /loop: 3 steps, 4 are needed/);
+  assert.throws(draw('context', { sheets: named(5) }), /context: 5 sheets and 0 beside, at most 4 and 2 are possible/);
+  assert.throws(draw('context', { sheets: named(1), outside: named(3) }), /context: 1 sheets and 3 beside/);
+  for (const count of [1, 4]) assert.throws(draw('tools', { tools: named(count) }), new RegExp(`tools: ${count} tools, 2 or 3 are possible`));
+});
+
+test('route, zones and cards: a missing part is an error that names the problem', () => {
+  const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
+  assert.doesNotThrow(draw('route', { sent: 'Запрос' }));
+  assert.throws(draw('route', { sent: 'Запрос', accent: 'back' }), /route: accent "back"/);
+  assert.throws(draw('route', { sent: 'Запрос', accent: 'copy' }), /route: accent "copy" needs a file/);
+  assert.throws(draw('route', { file: 'Лог' }), /route: accent "sent" needs the caption sent/);
+
+  const zones = { inside: { text: 'А', caption: 'Здесь' }, sign: 'Просьба', wall: 'Стена', outside: { text: 'Б', caption: 'Там' } };
+  assert.doesNotThrow(draw('zones', zones));
+  for (const name of ['sign', 'wall']) assert.throws(draw('zones', { ...zones, [name]: undefined }), new RegExp(`zones: no ${name}`));
+  assert.throws(draw('zones', { ...zones, outside: { text: 'Б' } }), /zones: no outside\.caption/);
+
+  const card = { tag: 'host.name', code: 'PC-014' };
+  assert.doesNotThrow(draw('cards', { title: 'Запись', cards: [card] }));
+  assert.throws(draw('cards', { cards: [card] }), /cards: no title/);
+  assert.throws(draw('cards', { title: 'Запись', cards: [] }), /cards: no cards/);
+  assert.throws(draw('cards', { title: 'Запись', cards: [card, { tag: 'host.ip' }] }), /cards: card 2 has no code/);
 });

@@ -161,4 +161,105 @@
       }
     });
   }));
+
+  // ---------- Popover on a term, glossary and search ----------
+
+  const type = (field, text) => {
+    field.value = text;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  function tap(el) {
+    const { left, top } = el.getClientRects()[0];
+    const where = { bubbles: true, cancelable: true, pointerType: 'touch', clientX: left + 1, clientY: top + 1 };
+    el.dispatchEvent(new PointerEvent('pointerdown', where));
+    el.dispatchEvent(new PointerEvent('click', where));
+  }
+
+  function needPopover(term) {
+    const word = term.getBoundingClientRect();
+    const box = need('.popover:popover-open').getBoundingClientRect();
+    if (box.top < word.bottom && box.bottom > word.top) throw new Error('the popover covers its word');
+  }
+
+  // The term with the longest explanation, pinned to a corner of the window.
+  function pinTerm(corner) {
+    const { id, ru } = Course.glossary.toSorted((a, b) => b.text.length - a.text.length)[0];
+    const place = document.createElement('p');
+    place.dataset.overlapOk = 'a term at the edge of the window, only for this audit';
+    place.style.cssText = `position: fixed; z-index: 9; ${corner}`;
+    place.innerHTML = `<a data-term="${id}" href="#/glossary/${id}">${ru}</a>`;
+    document.body.append(place);
+    return place.firstElementChild;
+  }
+
+  for (const [name, corner] of Object.entries({
+    'at the bottom right': 'right: 0; bottom: 0',
+    'at the bottom left': 'left: 0; bottom: 0',
+    'at the top right': 'right: 0; top: 0',
+    'in the middle': 'left: 50%; top: 50%'
+  })) {
+    Course.auditStates.push({
+      route: '#/finish',
+      name: `term ${name}`,
+      run() {
+        const term = pinTerm(corner);
+        tap(term);
+        needPopover(term);
+      }
+    });
+  }
+
+  // One step with a term is enough: the popover is the same everywhere.
+  const hasTerm = ({ body, task }) => body.includes('data-term') && !task;
+  const explained = Course.chapters.find(({ steps }) => steps.some(hasTerm));
+  if (explained) {
+    const route = `#/${explained.number}/${explained.steps.findIndex(hasTerm) + 1}`;
+    for (const [name, open] of [['term focused', term => term.focus()], ['term tapped', tap]]) {
+      Course.auditStates.push({
+        route,
+        name,
+        run() {
+          const term = need('.lesson__side a[data-term]');
+          term.scrollIntoView({ block: 'center' });
+          open(term);
+          needPopover(term);
+        }
+      });
+    }
+  }
+
+  // From 1100 px the field is in the header, below that in the drawer.
+  function search(text) {
+    if (window.innerWidth < 1100) need('[data-menu]').click();
+    const field = [...document.querySelectorAll('[data-search] input')].find(input => input.checkVisibility());
+    field.focus();
+    type(field, text);
+    return field;
+  }
+
+  const busyPage = Course.chapters.length ? '#/1/2' : '#/'; // the list lies over a drawing, a text and buttons
+  Course.auditStates.push(
+    {
+      route: busyPage,
+      name: 'search',
+      run() {
+        const field = search('агент');
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+        need('[role=option][aria-selected=true]');
+      }
+    },
+    {
+      route: busyPage,
+      name: 'search without results',
+      run() {
+        search('оченьдлинноесловокоторогонигдевкурсенетинебудет');
+        if (![...document.querySelectorAll('[data-empty]')].some(item => item.checkVisibility())) throw new Error('no words about the empty result');
+      }
+    },
+    { route: '#/glossary/test', name: 'one term', run: () => need('.entry[aria-current]') },
+    { route: '#/glossary/no-such-term', name: 'unknown term', run: () => need('.glossary .callout') },
+    { route: '#/glossary', name: 'filtered', run() { type(need('[data-filter]'), 'mcp'); need('.entry'); } },
+    { route: '#/glossary', name: 'filtered to nothing', run() { type(need('[data-filter]'), 'оченьдлинноесловокоторогонигдевкурсенетинебудет'); need('.empty'); } }
+  );
 })(globalThis.Course);

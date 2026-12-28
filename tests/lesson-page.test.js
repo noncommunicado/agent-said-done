@@ -28,6 +28,13 @@ test('fades appear only where there is more, on a phone and on a desktop', t => 
   assert.match(run.stderr, /^0 violations, 6 views checked/);
 });
 
+test('the current chapter stays clear of the fades in the tree and in the drawer', t => {
+  const run = audit('--inject', fixture('demo-chapter.js'), '--inject', fixture('demo-course.js'), '--routes', '#/99/1', '--widths', '320,1280', '--themes', 'dark');
+  if (run.status === 2) return t.skip(run.stderr.trim());
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stderr, /^0 violations, 4 views checked/);
+});
+
 test('the demo chapter has a clean layout on a phone and on a desktop', t => {
   const steps = Array.from({ length: 9 }, (_, i) => `#/99/${i + 1}`).join(',');
   const run = audit('--inject', fixture('demo-chapter.js'), '--routes', steps, '--widths', '320,1024', '--themes', 'light');
