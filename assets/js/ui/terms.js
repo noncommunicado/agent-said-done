@@ -8,49 +8,78 @@
 
   // ---------- Words (no DOM) ----------
 
-  // Endings of nouns and adjectives, and the English plural.
-  const ENDINGS = /(?:иями|ями|ами|ыми|ими|ого|его|ому|ему|иях|иям|ием|ией|ов|ев|ей|ой|ий|ый|ая|яя|ое|ее|ые|ие|ия|ию|ую|юю|ом|ем|ым|им|ых|их|ам|ям|ах|ях|ы|и|а|я|о|е|у|ю|ь|й|s)$/;
-  const FLEETING = /[ое](?=[бвгджзклмнпрстфхцчшщ]$)/; // овец and овцы, снимок and снимки
-  const MIN_STEM = 3;
-
   const words = text => String(text).normalize('NFC').toLowerCase().replaceAll('ё', 'е').match(/\p{N}+(?:\.\p{N}+)*|\p{L}+/gu) || [];
   const plain = html => String(html || '').replace(/<[^>]*>|&\w+;/g, ' ');
 
-  function stem(word) {
-    const short = word.replace(ENDINGS, '');
-    return (short.length < MIN_STEM ? word : short).replace(FLEETING, '');
+  // Endings of nouns, with the English plural, and endings of adjectives, with the unfinished «ог» and «ег».
+  // An adjective ending needs a longer stem: «им» belongs to the word in «режим».
+  const NOUN = ['иями', 'ями', 'ами', 'иях', 'иям', 'ием', 'ией', 'ов', 'ев', 'ей', 'ой', 'ий', 'ии', 'ие', 'ия', 'ию', 'ью', 'ом', 'ем', 'ам', 'ям', 'ах', 'ях', 'ы', 'и', 'а', 'я', 'о', 'е', 'у', 'ю', 'ь', 'й', 's'];
+  const ADJECTIVE = ['ыми', 'ими', 'ого', 'его', 'ому', 'ему', 'ый', 'ая', 'яя', 'ое', 'ее', 'ые', 'ую', 'юю', 'ым', 'им', 'ых', 'их', 'ог', 'ег'];
+  const LETTER = '[бвгджзклмнпрстфхцчшщ]';
+  const FLEETING = new RegExp(`(?<=${LETTER})[ое](?=${LETTER}$)`); // снимок, овец
+  const CLUSTER = new RegExp(`(?<=${LETTER})(?=[кнц]$)`); // снимк-и, овц-ы
+
+  // The word itself and everything that is left when an ending is cut off.
+  function stems(word) {
+    const cut = (endings, min) => endings.filter(ending => word.endsWith(ending) && word.length - ending.length >= min).map(ending => word.slice(0, -ending.length));
+    return [word, ...cut(NOUN, 3), ...cut(ADJECTIVE, 4)];
   }
 
-  // How far a word of a text is from a word of the query: the same, begins with it, differs only in the ending.
+  // The words of the course do not change, so each of them is taken apart once.
+  const known = new Map();
+  function parts(word) {
+    if (!known.has(word)) {
+      const own = stems(word);
+      known.set(word, {
+        stems: new Set(word.length > 3 ? [...own, word.replace(FLEETING, '')] : own),
+        longer: own.filter(stem => CLUSTER.test(stem)).flatMap(stem => ['о', 'е'].map(vowel => stem.replace(CLUSTER, vowel))) // снимки: снимок
+      });
+    }
+    return known.get(word);
+  }
+
+  // How far a word of a text is from a word of the query: the same, begins with it, is another form of it.
   function distance(asked, word) {
     if (word === asked) return 0;
     if (word.startsWith(asked)) return 1;
-    return stem(word) === stem(asked) ? 2 : Infinity;
+    const { stems: own, longer } = parts(word);
+    return stems(asked).some(stem => own.has(stem)) || (asked.length > 2 && longer.some(form => form.startsWith(asked))) ? 2 : Infinity;
   }
 
   // ---------- Search (no DOM) ----------
 
   const MAX_RESULTS = 8;
   const IN_TEXT = 100; // any number of matches in names is better than one in a text
-  const MIN_IN_TEXT = 3; // letters; shorter words are looked for only in names
+  const SMALL = new Set(words('без где для если же или как какая какие какой когда ли на не об от по при про со такая такие такое такой чем что чтобы это the and for how what with'));
 
-  // The sum over the words of the query. Infinity: at least one of them is not in the entry.
-  function score(asked, { names, texts }) {
-    const nearest = (word, list) => Math.min(Infinity, ...words(list.join(' ')).map(other => distance(word, other)));
-    return asked.reduce((sum, word) => {
-      const inNames = nearest(word, names);
-      if (inNames < Infinity || word.length < MIN_IN_TEXT) return sum + inNames;
-      return sum + IN_TEXT + nearest(word, texts);
-    }, 0);
+  // The words that an entry should hold, and the small ones that only help to choose between equal entries.
+  function split(query) {
+    const all = [...new Set(words(query))];
+    const isLong = word => word.length > 2 || /\d/.test(word);
+    const needed = [all.filter(word => isLong(word) && !SMALL.has(word)), all.filter(word => !SMALL.has(word)), all].find(list => list.length) || [];
+    return { needed, extra: all.filter(word => !needed.includes(word)) };
   }
 
-  // Entries that hold every word of the query, the best first. Equal ones keep their order.
+  const nearest = (word, list) => Math.min(Infinity, ...list.map(other => distance(word, other)));
+
+  // How many of the needed words the entry lacks, and how good the others fit: less is better.
+  function rate({ names, texts }, needed, extra) {
+    const places = needed.map(word => {
+      const inNames = nearest(word, names);
+      return inNames < Infinity ? inNames : IN_TEXT + nearest(word, texts);
+    });
+    const found = places.filter(place => place < Infinity);
+    return { misses: places.length - found.length, score: found.reduce((sum, place) => sum + place, 0) + extra.filter(word => !names.includes(word)).length };
+  }
+
+  // The best entries first; equal ones keep their order. When no entry holds every word, those that hold the most are shown:
+  // the last word may be unfinished, and the result must not vanish while it is typed.
   function rank(entries, query) {
-    const asked = words(query);
-    if (!asked.length) return [];
-    return entries.map(entry => ({ entry, score: score(asked, entry) }))
-      .filter(item => item.score < Infinity)
-      .sort((a, b) => a.score - b.score);
+    const { needed, extra } = split(query);
+    const rated = entries.map(entry => ({ entry, ...rate({ names: words(entry.names.join(' ')), texts: words(entry.texts.join(' ')) }, needed, extra) }));
+    const misses = Math.min(...rated.map(item => item.misses));
+    if (misses >= needed.length) return [];
+    return rated.filter(item => item.misses === misses).sort((a, b) => a.score - b.score);
   }
 
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
@@ -198,6 +227,11 @@
       const next = termAt(target);
       if (next && next !== term) timer = setTimeout(() => open(next, 'mouse', clientY), OPEN_DELAY);
       else if (!next && term && by === 'mouse' && !box.contains(target)) timer = setTimeout(close, CLOSE_DELAY);
+    });
+    document.addEventListener('pointerout', ({ pointerType, relatedTarget }) => {
+      if (pointerType !== 'mouse' || relatedTarget) return;
+      clearTimeout(timer); // the mouse has left the window
+      if (by === 'mouse') close();
     });
     document.addEventListener('pointerdown', ({ target, pointerType }) => {
       pointer = pointerType;

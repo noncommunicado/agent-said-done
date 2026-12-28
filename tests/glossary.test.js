@@ -45,7 +45,11 @@ const term = (id, ru, en, aliases, chapter, text = 'Объяснение.') => (
 for (const item of [
   term('diff', 'разница', 'diff', ['дифф'], 'ch04', 'Что изменилось в файле: какие строки добавлены, какие удалены.'),
   term('commit', 'снимок', 'commit', ['коммит'], 'ch04'),
-  term('merge-request', 'запрос на слияние', 'merge request', ['мёрж-реквест'], 'ch04')
+  term('merge-request', 'запрос на слияние', 'merge request', ['мёрж-реквест'], 'ch04'),
+  term('git', 'Git', 'git', ['гит'], 'ch04', 'Программа, которая хранит снимки папки.'),
+  term('branch', 'ветка', 'branch', ['бранч'], 'ch04', 'Отдельная дорожка снимков в git.'),
+  term('repository', 'репозиторий', 'repository', ['репо'], 'ch04'),
+  term('condition', 'условие', 'condition', [], 'ch05')
 ]) if (!C.glossary.some(({ id }) => id === item.id)) C.glossary.push(item); // the real ones take their place after the merge
 
 const first = query => (C.search(query)[0] || {}).href;
@@ -61,9 +65,63 @@ test('ё and е are the same letter, also when it is written with a separate mar
   for (const query of ['мёрж', 'мерж', 'МЕРЖ-РЕКВЕСТ', 'ме\u0308рж']) assert.equal(first(query), '#/glossary/merge-request', query);
 });
 
-test('every word of the query has to be found', () => {
+// Every form is also typed letter by letter: on the way the term must not disappear.
+const FORMS = {
+  repository: ['репозитории', 'репозитория', 'репозиторием', 'репозиториях', 'репозиториями'],
+  session: ['сессии', 'сессию', 'сессией', 'сессиям', 'сессиях', 'сессиями'],
+  regression: ['регрессии', 'регрессию', 'регрессий'],
+  permission: ['разрешении', 'разрешения', 'разрешений', 'разрешениями'],
+  condition: ['условии', 'условия', 'условием', 'условиями'],
+  'plan-mode': ['режима', 'режиме', 'режимы', 'режимом', 'режимами', 'режимов'],
+  commit: ['снимки', 'снимка', 'снимков', 'снимками'],
+  test: ['проверки', 'проверок', 'проверкой', 'проверками'],
+  branch: ['ветки', 'веток', 'веткой'],
+  'synthetic-data': ['вымышленных', 'вымышленными', 'вымышленного', 'данным', 'данными'],
+  'edge-case': ['граничного случая', 'граничными случаями'],
+  diff: ['разницу', 'разницей', 'разницами', 'разниц'],
+  agent: ['агенты', 'агентов', 'агентами'],
+  secret: ['секреты', 'секретов', 'секретами'],
+  model: ['модели', 'моделью', 'моделями'],
+  tool: ['инструменты', 'инструментами', 'tools']
+};
+
+test('Russian forms of a name are found, also while they are being typed', () => {
+  for (const [id, forms] of Object.entries(FORMS)) {
+    for (const form of forms) {
+      assert.ok(C.search(form).some(({ href }) => href === `#/glossary/${id}`), `${id}: ${form}`);
+      for (let length = 3; length <= form.length; length += 1) assert.ok(ids(find(form.slice(0, length))).includes(id), `${id}: ${form.slice(0, length)}`);
+    }
+  }
+});
+
+test('words that only look alike are not mixed up', () => {
+  const pairs = { 'plan-mode': ['режу', 'режет', 'планета'], token: ['токарь', 'тока'], model: ['модем', 'модный'], condition: ['условный', 'услуга'], script: ['скрытый'], commit: ['снимать'], test: ['проверить', 'провод'], session: ['сессна'], agent: ['агенда'], branch: ['ветер', 'ветвь'] };
+  for (const [id, forms] of Object.entries(pairs)) for (const form of forms) assert.ok(!ids(find(form)).includes(id), `${id}: ${form}`);
+  for (const word of ['дома', 'сны', 'коты', 'леса', 'пары', 'тома']) assert.deepEqual(ids(find(word)), [], `a short stem fits nothing: ${word}`);
+});
+
+test('small words and question words do not empty the result', () => {
+  const pairs = { 'режим плана в': 'plan-mode', 'в репозитории': 'repository', 'что такое diff': 'diff', 'как сделать diff': 'diff', 'что такое ии': 'agent', 'что такое регрессия?': 'regression', 'разрешения для агента': 'permission' };
+  for (const [query, id] of Object.entries(pairs)) assert.ok(C.search(query).slice(0, 3).some(({ href }) => href === `#/glossary/${id}`), query);
+  assert.ok(ids(find('ветка в git')).includes('branch'));
+  assert.ok(ids(find('diff в git')).includes('diff'));
+  assert.equal(first('глава 2'), '#/2/1', 'a number is not a small word');
+  assert.equal(first('мсп сервер'), '#/glossary/mcp-server');
+  assert.equal(first('мсп-клиент'), '#/glossary/mcp-client');
+});
+
+test('entries with all words are shown; a word that does not fit is left out', () => {
   assert.equal(first('запрос слияние'), '#/glossary/merge-request');
-  assert.deepEqual(C.search('слияние абракадабра'), []);
+  assert.deepEqual(C.search('слияние абракадабра'), C.search('слияние'));
+  assert.deepEqual(C.search('абракадабра слияние'), C.search('слияние'));
+  assert.deepEqual(C.search('разрешение абракадабра').slice(0, 1), C.search('разрешение').slice(0, 1));
+  assert.deepEqual(C.search('абракадабра былиберда'), []);
+});
+
+test('the result is never empty while a phrase is being typed', () => {
+  for (const phrase of ['что такое diff', 'режим плана в', 'режим плана работает хорошо', 'ветка в git', 'как агент видит мир', 'уязвимость', 'пастуха', 'логи без реальных имён', 'разрешения и секреты']) {
+    for (let length = 1; length <= phrase.length; length += 1) assert.ok(C.search(phrase.slice(0, length)).length, `"${phrase.slice(0, length)}"`);
+  }
 });
 
 test('chapters and steps are found, a chapter without content is not', () => {
@@ -91,9 +149,10 @@ test('links and memos are found when they exist', () => {
   assert.deepEqual([link.type, link.label, link.href], ['link', 'Ссылка', 'https://semver.org/lang/ru/']);
   assert.deepEqual(C.search('ежедневник'), []);
   const { memos } = C;
-  C.memos = [{ id: 'git-daily', title: 'Git: ежедневник', html: '<p>Команды</p>' }];
+  C.memos = [{ id: 'git-daily', title: 'Git: ежедневник', html: '<p>Инструкция к\u00a0командам</p>' }];
   try {
     assert.deepEqual(C.search('ежедневник'), [{ type: 'memo', title: 'Git: ежедневник', label: 'Памятка', href: '#/memos/git-daily' }]);
+    for (const query of ['инструкции', 'инструкций', 'инструкциями']) assert.equal(first(query), '#/memos/git-daily', `a form of a word in a text: ${query}`);
   } finally {
     C.memos = memos;
   }

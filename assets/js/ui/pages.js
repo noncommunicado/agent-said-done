@@ -159,6 +159,7 @@
   }
 
   // An address with a term (#/glossary/diff) opens the page at this term.
+  // The filter is kept in the entry of the browser history, so Back returns to the same list.
   function glossary(el, ctx) {
     const { id } = ctx.route;
     const isUnknown = id && !Course.glossary.some(term => term.id === id);
@@ -180,10 +181,14 @@
         <h2 class="glossary__letter">${letter}</h2><ul class="glossary__terms">${group.map(term => termHtml(term, ctx)).join('')}</ul></section>`).join('')
         : noTermsHtml(filter.value.trim());
     }
+    const remember = () => window.history.replaceState({ filter: filter.value }, '');
+    filter.value = (window.history.state && window.history.state.filter) || '';
     filter.addEventListener('input', draw);
+    filter.addEventListener('change', remember); // before any click on the page, and once for a word
     list.addEventListener('click', event => {
       if (!event.target.closest('[data-all]')) return;
       filter.value = '';
+      remember();
       draw();
       filter.focus();
     });

@@ -62,6 +62,15 @@
     await pause(300);
     ok(!shown(), `${place}: it closes when the mouse leaves`);
 
+    send(term, 'pointerover', 'mouse');
+    await pause(250);
+    send(term, 'pointerout', 'mouse');
+    ok(!shown(), `${place}: it closes when the mouse leaves the window`);
+    send(term, 'pointerover', 'mouse');
+    send(term, 'pointerout', 'mouse');
+    await pause(250);
+    ok(!shown(), `${place}: it does not open after the mouse has left the window`);
+
     ok(!tap(term) && shown(), `${place}: the first tap opens it and does not follow the link`);
     ok(shown().querySelector('a').getAttribute('href') === '#/glossary/demo-term', `${place}: a button to the glossary`);
     send(find('h1'), 'pointerdown', 'touch');
@@ -99,6 +108,27 @@
       ok(shown(), 'open');
       await go('#/99/2');
       ok(!shown(), 'closed on another step');
+    },
+    async 'Back returns to the filtered glossary, a new visit starts without a filter'() {
+      const names = () => [...document.querySelectorAll('.entry h3')].map(item => item.textContent).join();
+      await go('#/glossary');
+      const all = names();
+      const filter = find('[data-filter]');
+      filter.focus();
+      filter.value = 'скрипт';
+      filter.dispatchEvent(new Event('input', { bubbles: true }));
+      filter.dispatchEvent(new Event('change', { bubbles: true })); // the browser sends it when the field loses the focus
+      const filtered = names();
+      ok(filtered !== all && filtered.includes('Скрипт'), 'a shorter list');
+      find('.entry a[href]').click();
+      await pause();
+      ok(find('.lesson'), 'the chapter');
+      window.history.back();
+      await pause(200);
+      ok(find('[data-filter]').value === 'скрипт' && names() === filtered, 'the same list after Back');
+      await go('#/99/9');
+      await go('#/glossary');
+      ok(find('[data-filter]').value === '' && names() === all, 'the whole list on a new visit');
     },
     async 'a page scrolled away closes it'() {
       await go('#/99/1');
