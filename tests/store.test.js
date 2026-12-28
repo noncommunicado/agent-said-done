@@ -161,3 +161,22 @@ test('a failing update changes nothing', () => {
   assert.throws(() => s.update(x => { x.agent = 'claude'; throw new Error('boom'); }), /boom/);
   assert.equal(s.get().agent, 'codex');
 });
+
+test('an update that would not load again is rejected', () => {
+  const m = memory(), s = C.createStore(m);
+  s.update(x => { x.chapters.ch01 = { done: true }; });
+  const saved = m.getItem(KEY);
+  const invalid = [
+    x => { x.last = { chapter: 'ch02', step: NaN }; },
+    x => { x.last = { chapter: 2, step: 1 }; },
+    x => { x.chapters.ch02 = { done: 'yes' }; },
+    x => { x.agent = 'other'; }
+  ];
+  for (const change of invalid) {
+    assert.throws(() => s.update(change), /invalid state/);
+  }
+  assert.equal(m.getItem(KEY), saved);
+  assert.deepEqual(s.get(), C.createStore(m).get());
+  assert.deepEqual(C.createStore(m).get().chapters, { ch01: { done: true } });
+  assert.equal(m.getItem(BROKEN), null);
+});

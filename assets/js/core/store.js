@@ -109,7 +109,10 @@
         refresh();
         const next = copy(state);
         change(next);
-        state = next;
+        // Never save what the next load would reject: that would hide all progress.
+        const checked = parse(JSON.stringify(next));
+        if (!checked) throw new Error('update produced an invalid state');
+        state = checked;
         save();
       },
       export() {
