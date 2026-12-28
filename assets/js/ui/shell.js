@@ -1,0 +1,275 @@
+// The frame around every page: header, course tree, drawer, warnings, and the three-zone lesson layout.
+(function (Course) {
+  'use strict';
+
+  const href = route => Course.router.href(route);
+
+  // ---------- Small building blocks shared by all pages ----------
+
+  const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, char => ENTITIES[char]);
+  }
+
+  // A title inside «…» takes „…“ for its own quotes.
+  function quote(title) {
+    return `«${title.replace(/«/g, '„').replace(/»/g, '“')}»`;
+  }
+
+  const ICONS = {
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    check: '<path d="m6 12.5 4 4 8-9"/>',
+    back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
+    next: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+    moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
+    // A speech bubble with a tick that nobody has checked yet: its line is broken.
+    logo: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="m8 10.5 1.5 1.5m1.8 1.2L16 8"/>'
+  };
+
+  function icon(name) {
+    return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+  }
+
+  function progressBar(sum) {
+    return `<progress class="progress" max="${sum.total}" value="${sum.done}" aria-label="Выполнено глав">${sum.percent} %</progress>`;
+  }
+
+  // Native confirmation. Esc and «Отмена» change nothing; focus returns to the button that opened it.
+  function confirm({ title, text, action }, onConfirm) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'dialog';
+    dialog.setAttribute('aria-labelledby', 'confirm-title');
+    dialog.innerHTML = `<form method="dialog" class="dialog__body">
+      <h2 class="title" id="confirm-title">${esc(title)}</h2>
+      <p>${esc(text)}</p>
+      <div class="actions actions--end">
+        <button class="button" value="cancel" autofocus>Отмена</button>
+        <button class="button button--primary" value="confirm">${esc(action)}</button>
+      </div>
+    </form>`;
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (dialog.returnValue === 'confirm') onConfirm();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  // ---------- Where the reader is (no DOM) ----------
+
+  const LABELS = { done: 'выполнена', started: 'задание ждёт', skipped: 'пропущена', new: 'не начата', soon: 'готовится' };
+
+  function savedStep(state, id) {
+    const saved = state.chapters[id];
+    return Math.max(1, (saved && !saved.done && saved.step) || 1);
+  }
+
+  // One row per chapter of the outline. A row without content has no href.
+  function rows(state, chapters) {
+    const statuses = Course.outline.map(item => Course.progress.status(state, item.id));
+    const lastTouched = statuses.findLastIndex(status => status !== 'new');
+    return Course.outline.map((item, index) => {
+      const ready = chapters.some(chapter => chapter.id === item.id && chapter.steps.length);
+      let status = statuses[index];
+      if (status === 'new' && index < lastTouched) status = 'skipped';
+      if (!ready) status = 'soon';
+      return {
+        ...item,
+        status,
+        label: LABELS[status],
+        href: ready ? href({ view: 'step', chapter: item.number, step: savedStep(state, item.id) }) : null
+      };
+    });
+  }
+
+  function courseSummary(state) {
+    return Course.progress.summary(state, Course.outline.map(item => item.id));
+  }
+
+  // The main button of the home page, or null when there is nothing ready to open.
+  function primaryAction(state, chapters) {
+    const sum = courseSummary(state);
+    if (sum.done === sum.total) return { label: 'К итогам курса', href: href({ view: 'finish' }) };
+    const ready = rows(state, chapters).filter(row => row.href);
+    const id = Course.progress.next(state, ready.map(row => row.id));
+    if (!id) return null;
+    const row = ready.find(item => item.id === id);
+    const isFresh = !state.last && !Object.keys(state.chapters).length;
+    if (isFresh) return { label: 'Начать', href: row.href };
+    return { label: `Продолжить: глава ${row.number},`, title: quote(row.title), href: row.href };
+  }
+
+  function neighbours(chapters, route) {
+    const index = chapters.findIndex(chapter => chapter.number === route.chapter);
+    const at = (chapter, step) => ({ view: 'step', chapter: chapter.number, step });
+    const chapter = chapters[index];
+    const previous = chapters[index - 1];
+    const following = chapters[index + 1];
+    const home = { view: 'home' };
+    return {
+      back: route.step > 1 ? at(chapter, route.step - 1) : previous ? at(previous, previous.steps.length) : home,
+      next: route.step < chapter.steps.length ? at(chapter, route.step + 1) : following ? at(following, 1) : home
+    };
+  }
+
+  // ---------- Header, tree and drawer ----------
+
+  const NAV = [['home', 'Учиться'], ['memos', 'Памятки'], ['glossary', 'Словарь'], ['links', 'Ссылки']];
+
+  let ctx;
+  let els;
+
+  function navHtml(view) {
+    const current = item => (item === view ? ' aria-current="page"' : item === 'home' && view === 'step' ? ' aria-current="true"' : '');
+    return NAV.map(([item, label]) => `<li><a class="nav__link" href="${href({ view: item })}"${current(item)}>${label}</a></li>`).join('');
+  }
+
+  function badge(row) {
+    return `<span class="badge badge--${row.status}" aria-hidden="true">${row.status === 'done' ? icon('check') : row.number}</span>`;
+  }
+
+  function treeHtml(state) {
+    const items = rows(state, ctx.chapters).map(row => {
+      const inner = `${badge(row)}<span class="tree__title">${esc(row.title)}</span><span class="sr-only">Глава ${row.number}, ${row.label}</span>`;
+      const isCurrent = ctx.route.view === 'step' && ctx.route.chapter === row.number;
+      return `<li>${row.href
+        ? `<a class="tree__item" href="${row.href}"${isCurrent ? ' aria-current="true"' : ''}>${inner}</a>`
+        : `<span class="tree__item">${inner}</span>`}</li>`;
+    });
+    const sum = courseSummary(state);
+    return `<nav class="tree__nav" aria-label="Главы курса"><ol class="tree__list">${items.join('')}</ol></nav>
+      <div class="tree__total">
+        <p class="split"><span>${sum.done} из ${sum.total} глав</span><span>${sum.percent} %</span></p>
+        ${progressBar(sum)}
+      </div>`;
+  }
+
+  // Hidden until task 7 registers Course.search.
+  function searchHtml() {
+    return `<form class="search" role="search" data-search hidden>
+      ${icon('search')}
+      <input class="field" type="search" name="q" aria-label="Поиск по курсу" placeholder="Поиск" autocomplete="off">
+    </form>`;
+  }
+
+  function mount(root, context) {
+    ctx = context;
+    root.innerHTML = `<div class="app">
+      <a class="skip-link" href="#main" data-skip>К содержанию</a>
+      <header class="header">
+        <a class="brand" href="#/">${icon('logo')}<span>Агент сказал «Готово»</span></a>
+        <nav class="header__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
+        <div class="header__tools">
+          ${searchHtml()}
+          <button class="button button--icon" type="button" data-theme-toggle></button>
+          <button class="button button--icon header__menu" type="button" data-menu aria-haspopup="dialog" aria-label="Открыть содержание">${icon('menu')}</button>
+        </div>
+      </header>
+      <p class="notice" role="status" data-notice></p>
+      <div class="workspace">
+        <aside class="sidebar tree" aria-label="Содержание" data-tree></aside>
+        <main class="main" id="main" tabindex="-1"></main>
+      </div>
+      <dialog class="drawer" aria-label="Содержание" data-drawer>
+        <div class="drawer__head">
+          <p class="title">Содержание</p>
+          <button class="button button--icon" type="button" data-close aria-label="Закрыть содержание">${icon('close')}</button>
+        </div>
+        ${searchHtml()}
+        <nav class="drawer__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
+        <div class="tree" data-tree></div>
+      </dialog>
+    </div>`;
+
+    const find = selector => root.querySelector(selector);
+    els = { root, main: find('#main'), notice: find('[data-notice]'), theme: find('[data-theme-toggle]'), drawer: find('[data-drawer]') };
+
+    find('[data-skip]').addEventListener('click', event => {
+      event.preventDefault(); // the address belongs to the router
+      els.main.focus();
+    });
+    els.theme.addEventListener('click', () => {
+      ctx.store.update(state => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; });
+      sync();
+    });
+    find('[data-menu]').addEventListener('click', () => els.drawer.showModal());
+    els.drawer.addEventListener('click', event => {
+      if (event.target === els.drawer || event.target.closest('a, [data-close]')) els.drawer.close();
+    });
+    window.matchMedia('(min-width: 1100px)').addEventListener('change', event => {
+      if (event.matches) els.drawer.close();
+    });
+    return els.main;
+  }
+
+  // Repaints everything around the page from the store and the current route.
+  // Call it after a change of progress; the page itself is not touched.
+  function sync() {
+    const state = ctx.store.get();
+    const page = document.documentElement;
+    page.dataset.theme = state.theme;
+    page.dataset.view = ctx.route.view;
+    page.toggleAttribute('data-unsaved', !ctx.store.persistent);
+
+    els.notice.textContent = ctx.store.persistent ? '' : 'Браузер не хранит прогресс: он пропадёт вместе с вкладкой. Перед уходом сохраните его в файл на странице «Учиться».';
+    els.theme.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
+    els.theme.setAttribute('aria-label', state.theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
+    for (const nav of els.root.querySelectorAll('[data-nav]')) nav.innerHTML = navHtml(ctx.route.view);
+    for (const tree of els.root.querySelectorAll('[data-tree]')) tree.innerHTML = treeHtml(state);
+    for (const search of els.root.querySelectorAll('[data-search]')) search.hidden = typeof Course.search !== 'function';
+  }
+
+  // ---------- Lesson layout ----------
+
+  // Draws the chapter title, the step rail and Back/Next, and returns empty slots for the rest:
+  // stage (the drawing), step (the step card), side (code or log; the card hides while it is empty).
+  function lesson(el, { chapters, route }) {
+    const chapter = chapters.find(item => item.number === route.chapter);
+    const total = chapter.steps.length;
+    const { back, next } = neighbours(chapters, route);
+    const nextLabel = next.view === 'home' ? 'К карте глав' : next.chapter === route.chapter ? 'Далее' : 'Следующая глава';
+    const backLabel = back.view === 'home' ? 'К карте глав' : 'Назад';
+
+    const rail = chapter.steps.map((step, index) => {
+      const number = index + 1;
+      const state = number === route.step ? ' aria-current="step"' : number < route.step ? ' data-passed' : '';
+      return `<li class="rail__item"><a class="rail__link" href="${href({ ...route, step: number })}"${state}>
+        <span class="rail__dot" aria-hidden="true">${number}</span><span class="sr-only">Шаг ${number}: ${esc(step.title)}</span></a></li>`;
+    });
+
+    el.innerHTML = `<div class="lesson">
+      <header class="lesson__head">
+        <h1 class="title title--page">${esc(chapter.title)}</h1>
+        <p class="muted">Глава ${chapter.number}</p>
+      </header>
+      <section class="lesson__stage card" aria-label="Схема" data-slot="stage"></section>
+      <nav class="lesson__rail" aria-label="Шаги главы"><ol class="rail">${rail.join('')}</ol></nav>
+      <div class="lesson__side">
+        <article class="card">
+          <p class="tag">Шаг ${route.step} из ${total}</p>
+          <div class="flow" data-slot="step"></div>
+        </article>
+        <section class="card lesson__extra" aria-label="Лог или код" data-slot="side"></section>
+      </div>
+      <nav class="lesson__move" aria-label="Соседние шаги">
+        <a class="button button--large" href="${href(back)}" rel="prev">${icon('back')}<span>${backLabel}</span></a>
+        <a class="button button--large button--primary" href="${href(next)}" rel="next" data-next><span>${nextLabel}</span>${icon('next')}</a>
+      </nav>
+    </div>`;
+
+    // On a narrow screen the rail scrolls: keep the current step in sight.
+    const list = el.querySelector('.rail');
+    const current = list.children[route.step - 1];
+    list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+
+    const slot = name => el.querySelector(`[data-slot="${name}"]`);
+    return { stage: slot('stage'), step: slot('step'), side: slot('side'), next: el.querySelector('[data-next]') };
+  }
+
+  Course.ui = { esc, quote, icon, badge, progressBar, confirm };
+  Course.shell = { mount, sync, lesson, rows, courseSummary, primaryAction, neighbours };
+})(globalThis.Course = globalThis.Course || {});

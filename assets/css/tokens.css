@@ -1,0 +1,138 @@
+/* The only place for colours, sizes, spacing, radii, shadows and durations. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces and text */
+  --bg: #0c0d10;
+  --card: #15171b;
+  --raised: #1e2126;
+  --line: #272a30;
+  --control-line: #6d717a;
+  --text: #f1efe9;
+  --muted: #9a978f;
+
+  /* The single accent. --accent is a fill, --accent-text is for text, icons and thin shapes. */
+  --accent: #e46f52;
+  --accent-hover: #ec8369;
+  --accent-text: #e97c61;
+  --on-accent: #1c0d09;
+  --focus: #f2a48f;
+
+  /* Results of checks */
+  --ok: #8fc3a0;
+  --bad: #f0988a;
+
+  /* Fills for isometric drawings: top, left and right faces of a block */
+  --art-paper: #ece7db;
+  --art-paper-side: #c9c3b5;
+  --art-paper-shade: #a19b8e;
+  --art-ink: #17181b;
+  --art-accent: #e46f52;
+  --art-accent-side: #bf5439;
+  --art-accent-shade: #99402a;
+  --art-hatch: #7d786d;
+  --art-floor: #1e2126;
+  --art-line: #6d717a;
+
+  --overlay: rgb(5 6 8 / 0.72);
+  --shadow-panel: 0 16px 48px rgb(0 0 0 / 0.4);
+
+  /* Text */
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-code: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+  --size-xs: 0.8125rem;
+  --size-sm: 0.875rem;
+  --size-md: 1rem;
+  --size-lg: 1.125rem;
+  --size-xl: 1.375rem;
+  --size-2xl: 1.75rem;
+  --size-3xl: 2.25rem;
+  --leading-tight: 1.2;
+  --leading-snug: 1.4;
+  --leading-text: 1.55;
+  --weight-text: 400;
+  --weight-strong: 600;
+
+  /* Spacing */
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Sizes */
+  --control: 2.5rem;
+  --control-lg: 3rem;
+  --badge: 1.625rem;
+  --icon: 1.25rem;
+  --bar: 0.375rem;
+  --tree-row: 2.75rem; /* two lines, so a long title does not make its row taller */
+  --stage-min: 16rem;
+  --lesson-min: 36rem;
+  --header-height: 3.5rem;
+  --notice-height: 2.5rem;
+  --tree-width: 16.5rem;
+  --side-width: 21rem;
+  --search-width: 14rem;
+  --drawer-width: 20rem;
+  --dialog-width: 28rem;
+  --page-width: 70rem;
+  --reading-width: 42rem;
+
+  /* Motion */
+  --fast: 120ms;
+  --slow: 240ms;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f6f3ec;
+  --card: #fffdf8;
+  --raised: #eee9de;
+  --line: #ddd7ca;
+  --control-line: #85817a;
+  --text: #25262a;
+  --muted: #625f58;
+
+  --accent-hover: #dc6547;
+  --accent-text: #a63f20;
+  --focus: #a63f20;
+
+  --ok: #2c6b43;
+  --bad: #a3301f;
+
+  --art-paper: #fffdf8;
+  --art-paper-side: #e6dfd0;
+  --art-paper-shade: #cdc5b4;
+  --art-ink: #25262a;
+  --art-accent: #e8795d;
+  --art-accent-side: #c95c40;
+  --art-accent-shade: #a5482f;
+  --art-hatch: #a39c8d;
+  --art-floor: #eee9de;
+  --art-line: #85817a;
+
+  --overlay: rgb(37 38 42 / 0.48);
+  --shadow-panel: 0 16px 48px rgb(37 38 42 / 0.18);
+}
+
+@media (min-width: 1280px) {
+  :root { --side-width: 24rem; }
+}
+
+@media (min-width: 1440px) {
+  :root { --side-width: 25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 0s; --slow: 0s; }
+}
