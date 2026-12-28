@@ -7,6 +7,7 @@
   const PROBE_KEY = 'agent-said-done:probe';
   const AGENTS = ['codex', 'claude'];
   const THEMES = ['dark', 'light'];
+  const MAX_NOTE = 5000; // characters
 
   function defaults() {
     return { version: 1, agent: 'codex', theme: 'dark', last: null, chapters: {} };
@@ -27,7 +28,20 @@
   function isChapter(entry) {
     return isObject(entry)
       && (entry.done === undefined || typeof entry.done === 'boolean')
-      && ['step', 'attempts', 'variant'].every(key => entry[key] === undefined || isCount(entry[key]));
+      && ['step', 'attempts', 'variant', 'best'].every(key => entry[key] === undefined || isCount(entry[key]));
+  }
+
+  // Notes are the reader's own texts: { chapterId: { text, checks: [ids of ticked items] } }. The field is optional,
+  // and nothing depends on it, so a damaged note is dropped instead of rejecting the whole progress.
+  function cleanNotes(value) {
+    if (!isObject(value)) return null;
+    const notes = Object.entries(value)
+      .filter(([, note]) => isObject(note) && typeof note.text === 'string')
+      .map(([id, { text, checks }]) => [id, {
+        text: text.slice(0, MAX_NOTE),
+        checks: Array.isArray(checks) ? checks.filter(item => typeof item === 'string') : []
+      }]);
+    return notes.length ? Object.fromEntries(notes) : null;
   }
 
   // Returns the state stored in `text`, or null when any part of it is invalid.
@@ -47,6 +61,9 @@
     const lastIsValid = last === null
       || (isObject(last) && typeof last.chapter === 'string' && isCount(last.step));
     if (!AGENTS.includes(state.agent) || !THEMES.includes(state.theme) || !lastIsValid) return null;
+    delete state.notes;
+    const notes = cleanNotes(data.notes);
+    if (notes) state.notes = notes;
     return state;
   }
 

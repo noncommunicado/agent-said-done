@@ -103,6 +103,14 @@
 
   // ---------- The page ----------
 
+  // The text a reader writes in a scene of this chapter. It has nothing to do with the credit.
+  function notesOf(store, id) {
+    return {
+      get: () => (store.get().notes || {})[id] || null,
+      set: note => store.update(state => { state.notes = { ...state.notes, [id]: note }; })
+    };
+  }
+
   function page(el, ctx) {
     const { chapters, route, store } = ctx;
     const chapter = chapters.find(item => item.number === route.chapter);
@@ -122,7 +130,7 @@
       slots.stage.innerHTML = `<div class="lesson__scroll">${step.scene && isShared ? '<div class="lesson__scene"></div>' : ''}${isShared ? '<div class="lesson__work"></div>' : ''}</div>`;
       const scroll = slots.stage.firstElementChild;
       place = scroll.lastElementChild;
-      if (step.scene) Course.scene.render(scroll.firstElementChild || scroll, step.scene);
+      if (step.scene) Course.scene.render(scroll.firstElementChild || scroll, step.scene, { notes: notesOf(store, chapter.id) });
     }
     if (step.takeaway) place.innerHTML = takeawayHtml(chapter.takeaway);
     if (step.task) {

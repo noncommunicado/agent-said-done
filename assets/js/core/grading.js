@@ -9,6 +9,8 @@
   const kinds = new Map();
 
   // check(part, answer) returns { ok, wrong: [{ id, why }], …anything the kind needs }.
+  // progress is one such thing: a whole number, how far the answer has got. The first answer that gets further than all
+  // the previous ones in this variant is not an error.
   // clean(value, part) turns any JSON value, also a damaged one, into a valid answer.
   function register(kind, check, { clean = value => value } = {}) {
     kinds.set(kind, { check, clean });
@@ -83,10 +85,12 @@
     const results = variant.parts.map((part, index) => check(part, cleaned[index]));
     const ok = results.every(result => result.ok);
     const before = chapterState.attempts || 0;
+    const progress = results.reduce((sum, result) => sum + (result.progress || 0), 0);
+    const isStep = progress > (Number.isInteger(chapterState.best) ? chapterState.best : 0);
     // Pressing the button again without a change is not a new error.
-    const attempts = ok || isSame(chapterState.lastAnswer, cleaned) ? before : before + 1;
+    const attempts = ok || isStep || isSame(chapterState.lastAnswer, cleaned) ? before : before + 1;
     return {
-      state: { ...chapterState, done: chapterState.done === true || ok, attempts, lastAnswer: cleaned, draft: cleaned },
+      state: { ...chapterState, done: chapterState.done === true || ok, attempts, lastAnswer: cleaned, draft: cleaned, ...(isStep ? { best: progress } : {}) },
       ok,
       wrong: results.flatMap((result, part) => result.wrong.map(item => ({ part, ...item }))),
       results,
@@ -96,7 +100,7 @@
 
   // The reader has seen the solution: the next variant starts from zero attempts.
   function afterSolution(chapterState, variantCount) {
-    const { lastAnswer, draft, ...rest } = chapterState;
+    const { lastAnswer, draft, best, ...rest } = chapterState;
     return { ...rest, attempts: 0, variant: ((chapterState.variant || 0) + 1) % variantCount };
   }
 
