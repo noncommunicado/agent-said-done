@@ -1,0 +1,3 @@
+# The same bytes on every system: the archive is built from these files and tests compare them.
+* text=auto eol=lf
+*.zip binary
