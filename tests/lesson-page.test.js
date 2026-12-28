@@ -17,8 +17,8 @@ test('the task, the scene and the keys behave as described', t => {
   const run = audit('--inject', fixture('demo-chapter.js'), '--inject', fixture('demo-behaviour.js'), '--routes', '#/99/8', '--widths', '1280', '--themes', 'dark');
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  // 1 page, 3 variants with 7 states each, 9 checks
-  assert.match(run.stderr, /^0 violations, 31 views checked/);
+  // 1 page, 3 variants with 7 states each, 15 checks
+  assert.match(run.stderr, /^0 violations, 37 views checked/);
 });
 
 test('the demo chapter has a clean layout on a phone and on a desktop', t => {

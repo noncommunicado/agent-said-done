@@ -20,7 +20,7 @@
 
   /* Results of checks */
   --ok: #8fc3a0;
-  --bad: #f0988a;
+  --bad: #f493ac; /* pinker than the accent, or an error looks like a highlight */
 
   /* Fills for isometric drawings: top, left and right faces of a block */
   --art-paper: #ece7db;
@@ -74,6 +74,7 @@
   --space-48: 3rem;
 
   /* Shape */
+  --border-strong: 3px; /* one side of a box that wants attention */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -100,6 +101,18 @@
   --page-width: 70rem;
   --reading-width: 42rem;
 
+  /* Lines of icons */
+  --icon-stroke: 1.75;
+  --icon-stroke-bold: 2.5;
+
+  /* Lines of drawings, in units of the drawing */
+  --art-stroke: 1;
+  --art-stroke-strong: 1.5;
+  --art-stroke-path: 2;
+  --art-dash-ghost: 5 4;
+  --art-dash-path: 6 5;
+  --art-shadow-opacity: 0.28;
+
   /* Motion */
   --fast: 120ms;
   --slow: 240ms;
@@ -121,7 +134,7 @@
   --focus: #a63f20;
 
   --ok: #2c6b43;
-  --bad: #a3301f;
+  --bad: #a01c4c;
 
   --art-paper: #fffdf8;
   --art-paper-side: #e6dfd0;

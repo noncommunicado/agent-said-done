@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadCourse } = require('./helpers/load.js');
 
-const { check, clean, submit, afterSolution, shuffle, register } = loadCourse().grading;
+const { check, clean, submit, afterSolution, shuffle, register, firstWrong, isClosed } = loadCourse().grading;
 
 const part = { kind: 'select', items: [
   { id: 'a', correct: true, why: 'A' }, { id: 'b', correct: false, why: 'B' }] };
@@ -98,4 +98,47 @@ test('new kinds can be registered; an unknown one is an error of the author', ()
   register('exact', (item, answer) => ({ ok: answer === item.value, wrong: [] }));
   assert.equal(submit({}, { parts: [{ kind: 'exact', value: 7 }] }, [7]).ok, true);
   assert.throws(() => check({ kind: 'no-such-kind' }, []), /no-such-kind/);
+});
+
+// ---------- A task cannot be passed by following the marks ----------
+
+const many = { kind: 'select', items: ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, correct: i < 2, why: id })) };
+const threeBuckets = { kind: 'assign', buckets: ['1', '2', '3'], items: ['1', '1', '2', '2', '3'].map((bucket, i) => ({ id: `i${i}`, bucket, why: bucket })) };
+
+test('the feedback names one wrong item: the first one over all parts', () => {
+  const { results } = submit({}, { parts: [many, threeBuckets] }, [['a', 'b'], { i0: '1', i1: '3', i2: '3', i3: '2', i4: '3' }]);
+  assert.deepEqual(firstWrong(results), { part: 1, id: 'i1', why: '1' });
+  assert.deepEqual(firstWrong(results), firstWrong(results));
+  assert.equal(firstWrong([check(many, ['a'])]), null); // a missed item is never named
+});
+
+test('after three errors a variant is closed if there is another one', () => {
+  assert.deepEqual([0, 2, 3, 4].map(attempts => isClosed(attempts, 2)), [false, false, true, true]);
+  assert.equal(isClosed(9, 1), false);
+});
+
+// Changes only what the feedback names, until the variant closes.
+function followMarks(variant, answers, repair) {
+  let state = {};
+  for (let press = 1; press <= 20 && !isClosed(state.attempts || 0, 2); press += 1) {
+    const result = submit(state, variant, answers);
+    state = result.state;
+    if (result.ok) return `credit on press ${press}`;
+    const named = firstWrong(result.results);
+    if (named) repair(answers, named, press);
+  }
+  return `closed after ${state.attempts} errors`;
+}
+
+test('marking everything and unmarking what is named gives no credit', () => {
+  const unmark = (answers, { part, id }) => { answers[part] = answers[part].filter(item => item !== id); };
+  assert.equal(followMarks({ parts: [many] }, [many.items.map(item => item.id)], unmark), 'closed after 3 errors');
+});
+
+test('one bucket for everything and moving what is named gives no credit, even with perfect guesses', () => {
+  for (const bucket of threeBuckets.buckets) {
+    const everywhere = Object.fromEntries(threeBuckets.items.map(item => [item.id, bucket]));
+    const move = (answers, { part, id }) => { answers[part][id] = threeBuckets.items.find(item => item.id === id).bucket; };
+    assert.equal(followMarks({ parts: [threeBuckets] }, [everywhere], move), 'closed after 3 errors');
+  }
 });

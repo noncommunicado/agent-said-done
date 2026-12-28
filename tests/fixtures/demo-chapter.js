@@ -45,17 +45,17 @@
     ]
   }));
 
-  Course.scene.register('demo-flock', (props, { iso, narrow }) => iso.drawing({
+  Course.scene.register('demo-flock', (props, { iso }) => iso.drawing({
     title: 'Стадо в загоне',
     desc: 'Белая овца, овца с меткой, чёрная овца с номером 11 и волк под овечьей шкурой',
     items: [
-      iso.box({ at: [0, 0, 0], size: [5, 5, 0], tone: 'floor' }),
-      iso.sheep([1.1, 2.6, 0], { size: narrow ? 1.9 : 1.7 }),
-      iso.sheep([2.4, 1.1, 0], { size: narrow ? 1.9 : 1.7, mark: true, facing: 'left' }),
-      iso.sheep([4.1, 2.2, 0], { size: narrow ? 1.9 : 1.7, black: true, number: 11, facing: 'left' }),
-      iso.sheep([2.6, 4.1, 0], { size: narrow ? 1.9 : 1.7, wolf: true }),
-      iso.callout({ to: [2.4, 1.1, 1.1], text: 'С меткой', accent: true }),
-      iso.callout({ to: [2.6, 4.1, 0.2], text: 'Кто это?' })
+      iso.box({ at: [0, 0, 0], size: [3.2, 3.2, 0], tone: 'floor' }),
+      iso.sheep([0.7, 1.7, 0], { size: 1.5, facing: 'left' }),
+      iso.sheep([1.7, 0.7, 0], { size: 1.5, mark: true, facing: 'left' }),
+      iso.sheep([2.7, 1.6, 0], { size: 1.5, black: true, number: 11 }),
+      iso.sheep([1.6, 2.7, 0], { size: 1.5, wolf: true, facing: 'left' }),
+      iso.callout({ to: [1.7, 0.7, 1.1], text: 'С меткой', accent: true }),
+      iso.callout({ to: [1.6, 2.7, 0.2], text: 'Кто это?' })
     ]
   }));
 
@@ -129,12 +129,12 @@
         id: 'task', tag: 'Проверьте себя', title: 'Разложите посылки',
         body: 'Весы сломались, и решать придётся вам.',
         task: {
-          prompt: 'Отметьте или разложите посылки по правилу: на склад едут посылки <strong>тяжелее 5 кг</strong>.',
-          hint: 'Сравните вес с границей. Ровно 5 кг не тяжелее пяти.',
+          prompt: 'Отметьте или разложите посылки по правилу: на склад едут посылки <strong>тяжелее 5\u00a0кг</strong>.',
+          hint: 'Сравните вес с границей из <a data-term="demo-term">условия</a>. Ровно 5\u00a0кг не тяжелее пяти.',
           variants: [
             { parts: [select([
               ['heavy', '<code>BOX-01</code>, 7 кг, Вологда', true, 'Семь больше пяти.'],
-              ['edge', '<code>BOX-02</code>, 5 кг, Кострома', false, 'Пять не больше пяти: это граница.'],
+              ['edge', '<code>BOX-02</code>, 5 кг, Кострома', false, 'Пять не больше пяти: это граница <a data-term="demo-term">условия</a>.'],
               ['big', '<code>BOX-03</code>, 12 кг, Тверь, хрупкое, доставить до пятницы', true, 'Двенадцать больше пяти.'],
               ['small', '<code>BOX-04</code>, 1 кг, Псков', false, 'Один килограмм меньше пяти.'],
               ['almost', '<code>BOX-05</code>, 4,9 кг, Тула', false, 'Четыре и девять десятых меньше пяти.']
@@ -151,11 +151,16 @@
               select([
                 ['l1', '<code>if weight &gt; 5:</code>', true, 'Так записано правило.'],
                 ['l2', '<code>if weight &gt;= 5:</code>', false, 'Здесь граница попадает на склад.'],
-                ['l3', '<code>if weight &lt; 5:</code>', false, 'Это правило для лёгких посылок.']
+                ['l3', '<code>if weight &lt; 5:</code>', false, 'Это правило для лёгких посылок.'],
+                ['l4', '<code>if weight == 5:</code>', false, 'Это правило только для границы.']
               ], { title: 'Какая строка верна', keepOrder: true }),
               assign(['да', 'нет'], [
                 ['x', '6 кг едет на склад', 'да', 'Шесть больше пяти.'],
-                ['y', '5 кг едет на склад', 'нет', 'Пять не больше пяти.']
+                ['y', '5 кг едет на склад', 'нет', 'Пять не больше пяти.'],
+                ['z', '12 кг едет на склад', 'да', 'Двенадцать больше пяти.'],
+                ['u', '1 кг едет на склад', 'нет', 'Один меньше пяти.'],
+                ['v', '5,1 кг едет на склад', 'да', 'Пять и одна десятая больше пяти.'],
+                ['w', '4,9 кг едет на склад', 'нет', 'Четыре и девять десятых меньше пяти.']
               ], { title: 'Верно ли это' })
             ] }
           ]

@@ -157,7 +157,7 @@ a.map__item:hover { background: var(--raised); }
 .lesson__move [data-next] { flex: 1; }
 .lesson__scene { display: grid; justify-items: center; width: 100%; }
 .lesson__work { display: grid; justify-items: center; width: 100%; }
-.lesson__stage:has(> .lesson__scene) { gap: var(--space-16); }
+.lesson__scroll { display: grid; align-content: safe center; justify-items: center; gap: var(--space-16); width: 100%; }
 .lesson--task .lesson__stage { align-items: start; }
 
 @media (max-width: 899.98px) {
@@ -222,9 +222,12 @@ a.map__item:hover { background: var(--raised); }
     gap: var(--space-12) var(--space-16);
   }
   .lesson__head { grid-area: head; }
-  .lesson__stage { grid-area: stage; min-height: 0; overflow-y: auto; }
-  .lesson__stage > .scene { display: grid; place-items: center; height: 100%; min-height: 0; }
-  .lesson__stage > .scene > .art { height: 100%; min-height: 0; }
+  .lesson__stage { grid-area: stage; min-height: 0; }
+  .lesson__scroll { width: calc(100% + var(--space-8)); height: 100%; min-height: 0; padding-inline: var(--space-4); overflow-y: auto; } /* room for the focus ring */
+  .lesson__scroll:has(> .scene) { align-content: stretch; }
+  .lesson__scroll > .scene { display: grid; place-items: center; min-height: 0; }
+  .lesson__scroll > .scene:has(> .art) { height: 100%; }
+  .lesson__scroll > .scene > .art { height: 100%; min-height: 0; }
 
   /* The list of a task scrolls between its heading and its button. */
   .lesson__stage > .task { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }

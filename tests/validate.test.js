@@ -10,13 +10,15 @@ const known = { terms: ['diff'], links: ['git-book'] };
 function select() {
   return { kind: 'select', items: [
     { id: 'a', text: 'Первая', correct: true, why: 'Причина' },
-    { id: 'b', text: 'Вторая', correct: false, why: 'Причина' }] };
+    { id: 'b', text: 'Вторая', correct: false, why: 'Причина' },
+    { id: 'c', text: 'Третья', correct: false, why: 'Причина' },
+    { id: 'd', text: 'Четвёртая', correct: false, why: 'Причина' }] };
 }
 
 function assign() {
   return { kind: 'assign', buckets: ['да', 'нет'], items: [
-    { id: 'x', text: 'Одно', bucket: 'да', why: 'Причина' },
-    { id: 'y', text: 'Другое', bucket: 'нет', why: 'Причина' }] };
+    ...['x1', 'x2', 'x3'].map(id => ({ id, text: 'Одно', bucket: 'да', why: 'Причина' })),
+    ...['y1', 'y2', 'y3'].map(id => ({ id, text: 'Другое', bucket: 'нет', why: 'Причина' }))] };
 }
 
 // A correct chapter; every test breaks one thing in it.
@@ -94,11 +96,25 @@ test('at least two variants; only chapter 11 may have one', () => {
   finds(/variants/, item => { item.number = 11; task(item).variants = []; });
 });
 
-test('a task cannot be passed by marking everything or putting everything in one bucket', () => {
-  finds(/correct/, item => { task(item).variants[0].parts[0].items[1].correct = true; });
-  finds(/correct/, item => { task(item).variants[0].parts[0].items[0].correct = false; });
-  finds(/bucket/, item => { task(item).variants[1].parts[0].items[1].bucket = 'да'; });
-  finds(/bucket/, item => { task(item).variants[1].parts[0].items[1].bucket = 'другое'; });
+test('marking everything or one bucket for everything leaves at least three errors', () => {
+  finds(/2 incorrect items, at least 3/, item => { task(item).variants[0].parts[0].items[1].correct = true; });
+  finds(/no correct items/, item => { task(item).variants[0].parts[0].items[0].correct = false; });
+  finds(/"да" for everything leaves 2 errors, at least 3/, item => { task(item).variants[1].parts[0].items.pop(); });
+  finds(/unknown bucket/, item => { task(item).variants[1].parts[0].items[1].bucket = 'другое'; });
+});
+
+test('two or three buckets with short names', () => {
+  const rename = (item, names) => {
+    const part = task(item).variants[1].parts[0];
+    part.items.forEach((card, i) => { card.bucket = names[i % names.length]; });
+    part.buckets = names;
+  };
+  assert.deepEqual(errors(item => rename(item, ['знает', 'догадывается'])), []);
+  for (const names of [['можно', 'нельзя', 'сначала спросить'], ['REPORT', 'CHECK MANUALLY', 'молчать']]) assert.deepEqual(errors(item => rename(item, names)), []);
+  finds(/two or three different buckets/, item => rename(item, ['а', 'б', 'в', 'г']));
+  finds(/two or three different buckets/, item => rename(item, ['а']));
+  finds(/bucket "сначала спросить коллегу" is too long/, item => rename(item, ['да', 'сначала спросить коллегу']));
+  finds(/bucket "догадывается" is too long/, item => rename(item, ['да', 'нет', 'догадывается']));
 });
 
 test('ids are filled in and do not repeat; required texts are present', () => {

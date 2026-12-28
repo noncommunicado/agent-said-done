@@ -36,6 +36,48 @@
     return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
   }
 
+  const BLOCKS = /<(p|pre|ul|ol|dl|div|table|section|article|aside|figure|blockquote|details|h[1-6]|hr)\b/i;
+
+  // A text without blocks is one paragraph.
+  const paragraphs = html => (BLOCKS.test(html) ? html : `<p>${html}</p>`);
+
+  const CONTROLS = ['button', 'input', 'select', 'textarea'].map(name => `${name}:not(:disabled)`).join() + ', a[href], [tabindex]';
+  const keyOf = el => el.dataset.key || el.id || (el.name && `${el.name} ${el.matches('[type=radio], [type=checkbox]') ? el.value : ''}`);
+
+  // Replaces a part of the page and gives the focus back to the same control. redraw() returns the new part.
+  // A control is recognised by data-key, id or name; if it is gone, the focus moves to the one in its place.
+  function keepFocus(before, redraw) {
+    const active = before && before.contains(document.activeElement) ? document.activeElement : null;
+    if (!active) return redraw();
+    const key = keyOf(active);
+    const place = [...before.querySelectorAll(CONTROLS)].indexOf(active);
+    const caret = active.matches('input, textarea') ? [active.selectionStart, active.selectionEnd] : [null];
+    const after = redraw();
+    const controls = [...after.querySelectorAll(CONTROLS)];
+    const target = (key && controls.find(el => keyOf(el) === key)) || controls[Math.min(Math.max(place, 0), controls.length - 1)];
+    if (target) {
+      target.focus({ preventScroll: true });
+      if (caret[0] !== null && target.matches('input, textarea') && target.selectionStart !== null) target.setSelectionRange(...caret);
+    }
+    return after;
+  }
+
+  // Fades the edge of a scrolling box behind which there is more. The look is in components.css.
+  function showEdges(box) {
+    box.classList.add('edges');
+    const update = () => {
+      box.toggleAttribute('data-above', box.scrollTop > 1);
+      box.toggleAttribute('data-below', box.scrollTop + box.clientHeight < box.scrollHeight - 1);
+    };
+    box.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(() => {
+      if (box.isConnected) update();
+      else observer.disconnect();
+    });
+    for (const el of [box, ...box.children]) observer.observe(el);
+    update();
+  }
+
   function progressBar(sum) {
     return `<progress class="progress" max="${sum.total}" value="${sum.done}" aria-label="Выполнено глав">${sum.percent} %</progress>`;
   }
@@ -299,6 +341,6 @@
     return { stage: slot('stage'), step: slot('step'), side: slot('side'), next: el.querySelector('[data-next]') };
   }
 
-  Course.ui = { esc, quote, icon, badge, progressBar, confirm };
+  Course.ui = { esc, quote, icon, badge, paragraphs, keepFocus, showEdges, progressBar, confirm };
   Course.shell = { mount, sync, lesson, rows, courseSummary, primaryAction, neighbours };
 })(globalThis.Course = globalThis.Course || {});

@@ -60,6 +60,15 @@ test('shadows and durations come from tokens', () => {
   }
 });
 
+test('strokes, dashes, opacity and weights come from tokens', () => {
+  for (const name of styles) {
+    for (const [key, value] of declarations(read(name))) {
+      if (/^(stroke-width|stroke-dasharray|font-weight)$/.test(key)) assert.match(value, /^(none|var\(--[\w-]+\))$/, `${name}: ${key}: ${value}`);
+      if (/opacity$/.test(key)) assert.match(value, /^([01]|var\(--[\w-]+\))$/, `${name}: ${key}: ${value}`);
+    }
+  }
+});
+
 test('every variable that is used is defined in tokens.css', () => {
   const tokens = fs.readFileSync(path.join(root, 'assets/css/tokens.css'), 'utf8');
   const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));

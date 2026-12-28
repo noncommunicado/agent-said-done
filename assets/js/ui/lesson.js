@@ -2,11 +2,8 @@
 (function (Course) {
   'use strict';
 
-  const { esc } = Course.ui;
+  const { esc, paragraphs, showEdges } = Course.ui;
   const href = route => Course.router.href(route);
-
-  // A text without tags is one paragraph.
-  const paragraphs = html => (/^\s*<(p|ul|ol|div|table)\b/i.test(html) ? html : `<p>${html}</p>`);
 
   // ---------- Code ----------
 
@@ -97,6 +94,15 @@
 
   // ---------- The page ----------
 
+  // Terms get their addresses here. Tasks and scenes draw themselves again, so the page is watched while it exists.
+  function linkTerms(root) {
+    const link = () => {
+      for (const term of root.querySelectorAll('a[data-term]:not([href])')) term.href = href({ view: 'glossary', id: term.dataset.term });
+    };
+    link();
+    new MutationObserver(link).observe(root, { childList: true, subtree: true });
+  }
+
   function page(el, ctx) {
     const { chapters, route, store } = ctx;
     const chapter = chapters.find(item => item.number === route.chapter);
@@ -108,13 +114,14 @@
     slots.side.innerHTML = sideHtml(step);
 
     // A task and the takeaway may have a scene above them.
+    // A task without a scene scrolls its own list; everything else scrolls as a whole when it does not fit.
     let place = slots.stage;
-    if (step.scene) {
-      if (step.task || step.takeaway) {
-        slots.stage.innerHTML = '<div class="lesson__scene"></div><div class="lesson__work"></div>';
-        place = slots.stage.lastElementChild;
-      }
-      Course.scene.render(slots.stage.firstElementChild || slots.stage, step.scene);
+    if (step.scene || step.takeaway) {
+      const isShared = step.task || step.takeaway;
+      slots.stage.innerHTML = `<div class="lesson__scroll">${step.scene && isShared ? '<div class="lesson__scene"></div>' : ''}${isShared ? '<div class="lesson__work"></div>' : ''}</div>`;
+      const scroll = slots.stage.firstElementChild;
+      place = scroll.lastElementChild;
+      if (step.scene) Course.scene.render(scroll.firstElementChild || scroll, step.scene);
     }
     if (step.takeaway) place.innerHTML = takeawayHtml(chapter.takeaway);
     if (step.task) {
@@ -131,7 +138,8 @@
       });
     }
 
-    for (const term of el.querySelectorAll('a[data-term]')) term.href = href({ view: 'glossary', id: term.dataset.term });
+    linkTerms(el.firstElementChild);
+    for (const box of el.querySelectorAll('.lesson__scroll, .task__scroll, .lesson__side')) showEdges(box);
   }
 
   // The step an arrow key leads to, or null. Arrows inside fields, dialogs and scrolling code keep their own meaning.

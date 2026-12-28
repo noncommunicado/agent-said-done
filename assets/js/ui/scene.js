@@ -11,7 +11,7 @@
   // One drawing is 640 units wide, or 300 on a narrow stage. The text never gets smaller than 12 px on the screen there.
   // unit: the longest one block may be on the screen; art: the largest height of the picture without its labels.
   const FRAMES = {
-    wide: { width: 640, art: 390, unit: 76, text: '--art-text', columns: 2, plate: 230 },
+    wide: { width: 640, art: 390, unit: 92, text: '--art-text', columns: 2, plate: 230 },
     narrow: { width: 300, art: 250, unit: 56, text: '--art-text-narrow', columns: 1, plate: 280 }
   };
   const NARROW_BELOW = 440; // px of the place, not of the window
@@ -39,7 +39,7 @@
   function textWidth(text, size, { code = false, strong = false } = {}) {
     if (typeof document === 'undefined') return [...text].length * size * 0.62;
     brush ||= document.createElement('canvas').getContext('2d');
-    const font = `${strong ? 600 : 400} %px ${token(code ? '--font-code' : '--font-text')}`;
+    const font = `${token(strong ? '--weight-strong' : '--weight-text')} %px ${token(code ? '--font-code' : '--font-text')}`;
     return Math.max(...[12, size].map(px => {
       brush.font = font.replace('%', px);
       return brush.measureText(text).width * size / px;
@@ -393,40 +393,67 @@
 
   const types = new Map();
 
-  // draw(props, { iso, narrow }) returns HTML or SVG. mount(el, props, { narrow }) is optional and may add behaviour.
+  // draw(props, { iso, narrow, state }) returns HTML or SVG.
+  // mount(el, props, { narrow, state }) is optional and may add behaviour. It is called after every draw with a new
+  // element: listeners go on `el` or inside it. What the reader has entered is kept in `state`,
+  // one object for the whole life of the scene on the page.
   function register(type, draw, { mount = null } = {}) {
     types.set(type, { draw, mount });
   }
 
   // Draws a scene into an element. A broken scene leaves a note: the text of the step explains the same.
   function render(el, { type, props = {} }) {
-    const box = document.createElement('div');
-    box.className = 'scene scene--enter';
-    el.replaceChildren(box);
+    const state = {};
+    let box = null;
     let narrow = null;
 
-    function draw() {
-      const { width } = box.getBoundingClientRect();
-      const isNarrow = width < NARROW_BELOW;
-      if (!width || isNarrow === narrow) return;
-      if (narrow !== null) box.classList.remove('scene--enter'); // the entrance is played once
-      narrow = isNarrow;
+    function fresh(isFirst) {
+      const next = document.createElement('div');
+      next.className = `scene${isFirst ? ' scene--enter' : ''}`; // the entrance is played once
+      return next;
+    }
+
+    function fill() {
       try {
         const scene = types.get(type);
         if (!scene) throw new Error(`unknown scene: ${type}`);
-        box.innerHTML = scene.draw(props, { iso: kit(narrow), narrow });
-        if (scene.mount) scene.mount(box, props, { narrow });
+        box.innerHTML = scene.draw(props, { iso: kit(narrow), narrow, state });
+        if (scene.mount) scene.mount(box, props, { narrow, state });
       } catch (error) {
         console.error(error);
         box.innerHTML = '<p class="muted scene__failed">Схема не открылась. Всё нужное есть в тексте шага.</p>';
       }
     }
 
-    draw();
+    function draw() {
+      const { width } = box.getBoundingClientRect();
+      const isNarrow = width < NARROW_BELOW;
+      if (!width || isNarrow === narrow) return;
+      const isFirst = narrow === null;
+      narrow = isNarrow;
+      if (isFirst) {
+        fill();
+        return;
+      }
+      // Listeners of the old drawing go away with its element.
+      const old = box;
+      observer.unobserve(old);
+      Course.ui.keepFocus(old, () => {
+        box = fresh(false);
+        old.replaceWith(box);
+        fill();
+        return box;
+      });
+      observer.observe(box);
+    }
+
     const observer = new ResizeObserver(() => {
       if (box.isConnected) draw();
       else observer.disconnect();
     });
+    box = fresh(true);
+    el.replaceChildren(box);
+    draw();
     observer.observe(box);
   }
 

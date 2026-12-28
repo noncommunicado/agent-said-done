@@ -2,7 +2,7 @@
 (function (Course) {
   'use strict';
 
-  const { esc, icon } = Course.ui;
+  const { esc, icon, paragraphs, keepFocus } = Course.ui;
   const grading = Course.grading;
 
   // ---------- Kinds of tasks ----------
@@ -10,18 +10,21 @@
   const kinds = new Map();
 
   // How a kind of task looks. All functions return HTML or text and get cleaned answers:
-  //   fields(part, answer, { name, items, wrong })  the controls; name is unique for the part, items are in the order to show,
-  //                                                 wrong is a Map from item id to its why, empty before the first check
+  //   fields(part, answer, { name, items, named })  the controls; name is unique for the part, items are in the order to show,
+  //                                                 named is the id of the wrong item to point at, or null
   //   read(el, part)          the answer that is in the controls now
   //   pending(part, answer)   why the answer is not complete yet, or ''
-  //   summary(result, part)   one sentence about a wrong answer, without the solution
+  //   summary(result, part)   how many errors there are, without naming them
   //   review(part, answer, items)   the explained solution
-  //   bind(el, part, change)  optional: adds behaviour; change(answer) saves a new answer and draws the part again
+  //   label(part, id)         optional: the text of a wrong item for the result; by default the text of the item
+  //   bind(el, part, change)  optional: adds behaviour. It is called after every draw with a new element, so listeners go
+  //                           on `el` or inside it, never outside. change(answer) saves an answer and draws the part again;
+  //                           the focus returns to the control with the same data-key, id or name
   function register(kind, view) {
     kinds.set(kind, view);
   }
 
-  const why = text => `<p class="why">${icon('cross')}<span>${text}</span></p>`;
+  const START_HERE = `<p class="mark">${icon('cross')}<span>Начните с этого</span></p>`;
 
   function reviewRow(text, verdict, reason, isGood = true) {
     return `<li class="review__item"><div class="review__text">${text}</div>
@@ -30,33 +33,33 @@
   }
 
   register('select', {
-    fields: (part, answer, { name, items, wrong }) => `<ul class="choices">${items.map(item => `<li class="choice${wrong.has(item.id) ? ' is-wrong' : ''}" data-item>
+    fields: (part, answer, { name, items, named }) => `<ul class="choices">${items.map(item => `<li class="choice${named === item.id ? ' is-wrong' : ''}" data-item>
       <label class="choice__label"><input class="check" type="checkbox" name="${name}" value="${esc(item.id)}"${answer.includes(item.id) ? ' checked' : ''}>
-        <span>${item.text}</span></label>${wrong.has(item.id) ? why(wrong.get(item.id)) : ''}</li>`).join('')}</ul>`,
+        <span>${item.text}</span></label>${named === item.id ? START_HERE : ''}</li>`).join('')}</ul>`,
     read: el => [...el.querySelectorAll('input:checked')].map(input => input.value),
     pending: (part, answer) => (answer.length ? '' : 'Отметьте хотя бы одну строку'),
     summary: ({ wrong, missed }) => [
-      wrong.length ? `Лишних отметок: ${wrong.length}, пояснения под ними.` : 'Лишних отметок нет.',
-      missed ? `Не хватает отметок: ${missed}.` : 'Остальное отмечено верно.'
-    ].join(' '),
+      wrong.length ? `Лишних отметок:\u00a0${wrong.length}.` : 'Лишних отметок нет.',
+      missed ? `Не хватает отметок:\u00a0${missed}.` : ''
+    ].join(' ').trim(),
     review: (part, answer, items) => items.map(item => reviewRow(item.text, item.correct ? 'Нужно отметить' : 'Отмечать не нужно', item.why, item.correct)).join('')
   });
 
   register('assign', {
-    fields: (part, answer, { name, items, wrong }) => `<ul class="sorting">${items.map((item, index) => {
+    fields: (part, answer, { name, items, named }) => `<ul class="sorting">${items.map((item, index) => {
       const id = `${name}-${index}`;
-      return `<li class="sorting__item${wrong.has(item.id) ? ' is-wrong' : ''}" data-item data-id="${esc(item.id)}">
+      return `<li class="sorting__item${named === item.id ? ' is-wrong' : ''}" data-item data-id="${esc(item.id)}">
         <div class="sorting__row" role="radiogroup" aria-labelledby="${id}">
           <p class="sorting__text" id="${id}">${item.text}</p>
           <div class="segments">${part.buckets.map(bucket => `<label class="segment"><input class="sr-only" type="radio" name="${id}" value="${esc(bucket)}"${answer[item.id] === bucket ? ' checked' : ''}><span>${esc(bucket)}</span></label>`).join('')}</div>
-        </div>${wrong.has(item.id) ? why(wrong.get(item.id)) : ''}</li>`;
+        </div>${named === item.id ? START_HERE : ''}</li>`;
     }).join('')}</ul>`,
     read: el => Object.fromEntries([...el.querySelectorAll('input:checked')].map(input => [input.closest('[data-id]').dataset.id, input.value])),
     pending(part, answer) {
       const left = part.items.length - Object.keys(answer).length;
-      return left ? `Ответьте на все пункты: осталось ${left}` : '';
+      return left ? `Ответьте на все пункты: осталось\u00a0${left}` : '';
     },
-    summary: ({ wrong }, part) => `Не на своём месте: ${wrong.length} из ${part.items.length}. Пояснения под карточками.`,
+    summary: ({ wrong }, part) => `Неверных ответов:\u00a0${wrong.length} из\u00a0${part.items.length}.`,
     review: (part, answer, items) => items.map(item => reviewRow(item.text, esc(item.bucket), item.why)).join('')
   });
 
@@ -71,10 +74,10 @@
     let entry = { ...saved, variant: (saved.variant || 0) % count, attempts: saved.attempts || 0 };
 
     el.innerHTML = `<form class="task" novalidate>
-      <header class="task__head"><h3 class="title" tabindex="-1" data-title></h3><p class="muted" data-variant></p></header>
+      <header class="task__head"><h3 class="title" id="task-title" tabindex="-1" data-title></h3><p class="muted" data-variant></p></header>
       <div class="task__scroll">
         <div class="task__result" aria-live="polite" data-result></div>
-        <div class="task__parts" data-parts></div>
+        <fieldset class="task__parts" aria-labelledby="task-title" data-parts></fieldset>
       </div>
       <footer class="task__foot"><p class="message message--bad" role="status" data-pending></p><div class="actions" data-actions></div></footer>
     </form>`;
@@ -93,12 +96,14 @@
 
     const parts = () => task.variants[entry.variant].parts;
     const answerTo = (part, index, list) => grading.clean(part, Array.isArray(list) ? list[index] : undefined);
-    const partEl = index => find('parts').querySelector(`[data-part="${index}"]`);
-    const readAll = () => parts().map((part, index) => grading.clean(part, kinds.get(part.kind).read(partEl(index), part)));
+    const fieldsOf = index => find('parts').querySelector(`[data-part="${index}"] > [data-fields]`);
+    const isClosed = () => grading.isClosed(entry.attempts, count);
+    const readAll = () => parts().map((part, index) => grading.clean(part, kinds.get(part.kind).read(fieldsOf(index), part)));
     const itemsOf = (part, index) => (!part.items || part.keepOrder ? part.items || [] : grading.shuffle(part.items, `${chapter.id}/${entry.variant}/${entry.attempts}/${index}`));
 
     function partHtml(part, index, content) {
-      return `<section class="task__part" data-part="${index}">${part.title ? `<h4 class="task__part-title">${part.title}</h4>` : ''}${content}</section>`;
+      const title = part.title ? `<h4 class="task__part-title" id="part-title-${index}">${part.title}</h4>` : '';
+      return `<section class="task__part" data-part="${index}"${title ? ` role="group" aria-labelledby="part-title-${index}"` : ''}>${title}<div data-fields>${content}</div></section>`;
     }
 
     function drawHead(title) {
@@ -108,68 +113,85 @@
     }
 
     // Without `run` the button sends the answer.
-    function drawAction({ label, isMain = false, run = null }) {
-      find('actions').innerHTML = `<button class="button${isMain ? ' button--primary' : ''}" type="${run ? 'button' : 'submit'}">${label}</button>`;
+    function drawAction({ label, isMain = false, run = null, name = 'main' }) {
+      find('actions').innerHTML = `<button class="button${isMain ? ' button--primary' : ''}" type="${run ? 'button' : 'submit'}" data-${name}>${label}</button>`;
       if (run) find('actions').firstElementChild.addEventListener('click', run);
     }
 
-    function resultHtml(kind, title, text, more = '') {
+    function resultHtml(kind, title, content = '') {
       return `<div class="result result--${kind}" tabindex="-1" data-focus-here>
-        <p class="result__title">${icon({ ok: 'check', bad: 'cross', note: 'info' }[kind])}<span>${title}</span></p>${text ? `<p>${text}</p>` : ''}</div>${more}`;
+        <p class="result__title">${icon({ ok: 'check', bad: 'cross', note: 'info' }[kind])}<span>${title}</span></p>${content}</div>`;
     }
 
     // ---------- The three looks of a task ----------
 
     function draw() {
-      const results = isDraftSent(entry) ? parts().map((part, index) => grading.check(part, answerTo(part, index, entry.lastAnswer))) : null;
+      const isGraded = Array.isArray(entry.lastAnswer) && (isDraftSent(entry) || isClosed());
+      const results = isGraded ? parts().map((part, index) => grading.check(part, answerTo(part, index, entry.lastAnswer))) : null;
       if (results && results.every(result => result.ok)) drawSolved();
       else drawForm(results);
     }
 
     function drawForm(results) {
-      const list = entry.draft === undefined ? entry.lastAnswer : entry.draft;
+      const closed = isClosed();
+      const list = closed || entry.draft === undefined ? entry.lastAnswer : entry.draft;
+      const named = results && !closed ? grading.firstWrong(results) : null;
       drawHead('Ваш ответ');
+      find('parts').disabled = closed;
       find('parts').innerHTML = parts().map((part, index) => partHtml(part, index, '')).join('');
-      parts().forEach((part, index) => drawPart(part, index, answerTo(part, index, list), results && results[index]));
-
-      const help = grading.helpFor(entry.attempts);
-      const sentences = (results || []).map((result, index) => {
-        const { title, kind } = parts()[index];
-        const text = result.ok ? 'Верно.' : kinds.get(kind).summary(result, parts()[index]);
-        return results.length > 1 ? `<span class="result__part"><strong>${title || `Часть ${index + 1}`}.</strong> ${text}</span>` : text;
-      });
-      const buttons = [
-        help !== 'none' ? '<button class="button" type="button" data-hint aria-expanded="false">Показать подсказку</button>' : '',
-        help === 'solution' ? '<button class="button" type="button" data-solution>Показать разбор</button>' : ''
-      ].join('');
-      const more = buttons ? `<div class="actions" data-help>${buttons}</div>` : '';
-      find('result').innerHTML = results ? resultHtml('bad', 'Пока не сходится', sentences.join(' '), more) : more;
-      if (find('hint')) find('hint').addEventListener('click', showHint);
-      if (find('solution')) find('solution').addEventListener('click', showSolution);
-      drawAction({ label: 'Проверить', isMain: true });
+      parts().forEach((part, index) => drawPart(part, index, answerTo(part, index, list), named && named.part === index ? named.id : null));
+      drawResult(results, named, closed);
+      if (closed) drawAction({ label: 'Показать разбор', isMain: true, run: showSolution, name: 'solution' });
+      else drawAction({ label: 'Проверить', isMain: true });
     }
 
-    function drawPart(part, index, answer, result = null) {
+    function drawResult(results, named, closed) {
+      const help = grading.helpFor(entry.attempts);
+      const buttons = closed ? '' : [
+        help !== 'none' ? '<button class="button" type="button" data-hint>Показать подсказку</button>' : '',
+        help === 'solution' ? '<button class="button" type="button" data-solution>Показать разбор</button>' : ''
+      ].join('');
+      const actions = buttons ? `<div class="actions" data-help>${buttons}</div>` : '';
+      const counts = (results || []).map((result, index) => {
+        const { title, kind } = parts()[index];
+        const text = result.ok ? 'Верно.' : kinds.get(kind).summary(result, parts()[index]);
+        return `<p>${results.length > 1 ? `<strong>${title || `Часть ${index + 1}`}.</strong> ` : ''}${text}</p>`;
+      });
+      if (named) counts.push(namedHtml(named));
+      if (closed) counts.push('<p>Посмотрите разбор, затем решите похожий вариант.</p>');
+      find('result').innerHTML = (results || closed ? resultHtml('bad', 'Пока не сходится', counts.join('')) : '') + actions;
+      if (find('hint')) find('hint').addEventListener('click', showHint);
+      if (find('solution')) find('solution').addEventListener('click', showSolution);
+    }
+
+    // One wrong item with its reason. The others are only counted.
+    function namedHtml({ part: index, id, why }) {
+      const part = parts()[index];
+      const { label } = kinds.get(part.kind);
+      const text = label ? label(part, id) : part.items.find(item => item.id === id).text;
+      return `<div class="result__named"><p>Начните с этого:</p><div><strong>${text}</strong></div><p>${why}</p></div>`;
+    }
+
+    // The controls get a new element every time, so listeners of the previous ones go away with them.
+    function drawPart(part, index, answer, named = null) {
       const kind = kinds.get(part.kind);
-      const box = partEl(index);
-      const name = `part-${index}`;
-      const wrong = new Map((result ? result.wrong : []).map(item => [item.id, item.why]));
-      const title = box.querySelector('.task__part-title');
-      box.innerHTML = kind.fields(part, answer, { name, items: itemsOf(part, index), wrong });
-      if (title) box.prepend(title);
-      if (title) {
-        box.setAttribute('role', 'group');
-        box.setAttribute('aria-label', title.textContent);
-      }
-      if (kind.bind) {
-        kind.bind(box, part, next => {
-          saveDraft(index, next);
-          drawPart(part, index, grading.clean(part, next));
-        });
-      }
+      keepFocus(fieldsOf(index), () => {
+        const fresh = document.createElement('div');
+        fresh.dataset.fields = '';
+        fresh.innerHTML = kind.fields(part, answer, { name: `part-${index}`, items: itemsOf(part, index), named });
+        fieldsOf(index).replaceWith(fresh);
+        if (kind.bind) {
+          kind.bind(fresh, part, next => {
+            saveDraft(index, next);
+            drawPart(part, index, answerTo(part, index, entry.draft));
+          });
+        }
+        return fresh;
+      });
     }
 
     function saveDraft(index, answer) {
+      if (isClosed()) return;
       const draft = readAll();
       if (answer !== undefined) draft[index] = grading.clean(parts()[index], answer);
       save({ ...entry, draft });
@@ -183,15 +205,19 @@
 
     function drawSolved() {
       drawHead('Ответ принят');
-      find('result').innerHTML = resultHtml('ok', 'Верно, глава зачтена', '');
+      find('result').innerHTML = resultHtml('ok', 'Верно, глава зачтена');
       find('parts').innerHTML = reviewHtml(entry.lastAnswer);
       drawAction({ label: 'Решить ещё раз', run: startNext });
     }
 
     // The next variant is saved at once: reopening the page must not bring back a task whose solution has been read.
     function showSolution() {
+      const next = count > 1 ? 'похожий вариант' : 'задание ещё раз';
+      const isDone = Course.progress.status(store.get(), chapter.id) === 'done';
       drawHead('Разбор');
-      find('result').innerHTML = resultHtml('note', 'Верные ответы и причины', 'Прочитайте и решите похожий вариант: за него глава и засчитается.');
+      find('result').innerHTML = resultHtml('note', 'Верные ответы и причины', `<p>${isDone
+        ? `Глава уже зачтена. Если хотите, решите ${next}.`
+        : `Прочитайте их и решите ${next}, чтобы глава засчиталась.`}</p>`);
       find('parts').innerHTML = reviewHtml(entry.lastAnswer);
       save(grading.afterSolution(entry, count));
       drawAction({ label: count > 1 ? 'Решить похожий вариант' : 'Решить ещё раз', isMain: true, run: startAnew });
@@ -209,10 +235,8 @@
     }
 
     function showHint() {
-      const button = find('hint');
-      button.setAttribute('aria-expanded', 'true');
-      button.hidden = true;
-      find('help').insertAdjacentHTML('beforebegin', `<div class="callout" tabindex="-1" data-hint-text><p class="tag">Подсказка</p><p>${task.hint}</p></div>`);
+      find('hint').remove();
+      find('help').insertAdjacentHTML('beforebegin', `<div class="callout" tabindex="-1" data-hint-text><p class="tag">Подсказка</p>${paragraphs(task.hint)}</div>`);
       if (!find('solution')) find('help').remove();
       moveTo(find('hint-text'));
     }
@@ -224,6 +248,7 @@
     }
 
     function submit() {
+      if (isClosed()) return; // Enter in a field
       const answers = readAll();
       const messages = parts().map((part, index) => kinds.get(part.kind).pending(part, answers[index]));
       const first = messages.findIndex(Boolean);
@@ -244,11 +269,11 @@
       submit();
     });
     form.addEventListener('input', event => {
-      // The explanation belongs to the answer that has just been changed.
+      // The mark belongs to the answer that has just been changed.
       const item = event.target.closest('.is-wrong');
       if (item) {
         item.classList.remove('is-wrong');
-        item.querySelector('.why').remove();
+        item.querySelector('.mark').remove();
       }
       saveDraft();
     });

@@ -34,6 +34,12 @@ test('program text is coloured but never changed', () => {
   assert.match(paint('{"a": "b"}', 'json'), /code__key">&quot;a&quot;<\/span>: <span class="code__string">&quot;b&quot;/);
 });
 
+test('a text without blocks becomes a paragraph, blocks are left alone', () => {
+  const { paragraphs } = Course.ui;
+  assert.equal(paragraphs('Это <a data-term="diff">diff</a>.'), '<p>Это <a data-term="diff">diff</a>.</p>');
+  for (const html of ['<p>а</p>', '<pre>x</pre>', '<section>а</section>', ' <dl></dl>', 'Список: <ul><li>а</li></ul>', '<blockquote>а</blockquote>']) assert.equal(paragraphs(html), html);
+});
+
 test('code: marked lines, a diff, and a logs block that wraps', () => {
   const python = codeHtml({ lang: 'python', lines: ['a', 'b'], highlight: [2] });
   assert.equal((python.match(/code__line--marked/g) || []).length, 1);

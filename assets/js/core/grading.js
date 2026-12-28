@@ -66,6 +66,18 @@
     return attempts >= HINT_AFTER ? 'hint' : 'none';
   }
 
+  // The one wrong item the reader is told about. Naming all of them would lead to the answer without thinking.
+  function firstWrong(results) {
+    for (const [part, { wrong }] of results.entries()) if (wrong.length) return { part, ...wrong[0] };
+    return null;
+  }
+
+  // After three errors the variant takes no more answers: the solution and a similar variant follow.
+  // The only variant of the final chapter stays open.
+  function isClosed(attempts, variantCount) {
+    return variantCount > 1 && helpFor(attempts) === 'solution';
+  }
+
   function submit(chapterState, variant, answers) {
     const cleaned = variant.parts.map((part, index) => clean(part, Array.isArray(answers) ? answers[index] : undefined));
     const results = variant.parts.map((part, index) => check(part, cleaned[index]));
@@ -106,5 +118,5 @@
     return result;
   }
 
-  Course.grading = { register, kinds: () => [...kinds.keys()], clean, check, isSame, helpFor, submit, afterSolution, shuffle };
+  Course.grading = { register, kinds: () => [...kinds.keys()], clean, check, isSame, helpFor, firstWrong, isClosed, submit, afterSolution, shuffle };
 })(globalThis.Course = globalThis.Course || {});

@@ -73,7 +73,7 @@
       FLEECE,
       leg(-31, 0), leg(5, 0),
       wolf ? WOLF_HEAD : SHEEP_HEAD,
-      mark && !label ? path('sheep__tag', 'M56-74h10v12l-5 4-5-4Z') : ''
+      mark && !label ? path('sheep__tag', 'M58-74.5h3v4.5h3v9l-4.5 3.5-4.5-3.5v-9h3Z') : ''
     ].join('');
     return `<g class="${names}"><g transform="translate(${num(x)} ${num(y)}) scale(${num(scale * side)} ${num(scale)})">${body}</g>${
       label ? tag(x + side * 55 * scale, y - 70 * scale, side, label, mark) : ''}</g>`;

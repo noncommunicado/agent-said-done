@@ -5,6 +5,8 @@
   const STEPS = { min: 6, max: 9 };
   const MAX_WORDS = 60;
   const FINAL_CHAPTER = 11; // its task has one variant
+  const MIN_ERRORS = 3; // marking everything must not be repaired before the variant closes
+  const MAX_LETTERS = { 2: 12, 3: 9 }; // in a word of a bucket name, for two and for three buckets in a row on a phone
 
   Course.chapters = [];
 
@@ -47,13 +49,19 @@
     }
     if (part.kind === 'select') {
       const correct = items.filter(item => item.correct === true).length;
-      if (!correct || correct === items.length) fail(`${where}: some items have to be correct and some not`);
+      if (!correct) fail(`${where}: no correct items`);
+      if (items.length - correct < MIN_ERRORS) fail(`${where}: ${items.length - correct} incorrect items, at least ${MIN_ERRORS} needed`);
       return;
     }
     const buckets = listOf(part.buckets);
-    if (buckets.length < 2 || !buckets.every(isFilled) || hasRepeats(buckets)) fail(`${where}: at least two different buckets are needed`);
+    if (!MAX_LETTERS[buckets.length] || !buckets.every(isFilled) || hasRepeats(buckets)) fail(`${where}: two or three different buckets are needed`);
+    for (const bucket of buckets.filter(isFilled)) {
+      const words = bucket.trim().split(/\s+/);
+      if (words.length > 2 || words.some(word => word.length > MAX_LETTERS[buckets.length])) fail(`${where}: the bucket "${bucket}" is too long`);
+      const left = items.filter(item => item.bucket !== bucket).length;
+      if (left < MIN_ERRORS) fail(`${where}: "${bucket}" for everything leaves ${left} errors, at least ${MIN_ERRORS} needed`);
+    }
     for (const item of items) if (!buckets.includes(item.bucket)) fail(`${where}, ${item.id}: unknown bucket "${item.bucket}"`);
-    if (new Set(items.map(item => item.bucket)).size < 2) fail(`${where}: all items lie in one bucket`);
   }
 
   function checkTask(task, chapter, where, fail) {

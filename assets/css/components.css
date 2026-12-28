@@ -12,7 +12,7 @@ html {
   text-size-adjust: 100%;
 }
 
-body, h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre { margin: 0; }
+body, h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre, fieldset { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--accent-text); text-underline-offset: var(--space-4); }
@@ -74,7 +74,7 @@ svg { display: block; }
   height: var(--icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -137,7 +137,7 @@ svg { display: block; }
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
-.badge .icon { width: var(--space-16); height: var(--space-16); stroke-width: 2.5; }
+.badge .icon { width: var(--space-16); height: var(--space-16); stroke-width: var(--icon-stroke-bold); }
 .badge--done { border-color: var(--raised); background: var(--raised); }
 .badge--started { border: 2px solid var(--accent-text); color: var(--accent-text); }
 .badge--skipped { border-style: dashed; }
@@ -184,7 +184,14 @@ textarea.field { resize: vertical; }
   font-size: var(--size-sm);
 }
 .callout > * + * { margin-top: var(--space-4); }
-.callout--accent { background: transparent; border: 1px solid var(--accent-text); font-size: var(--size-md); }
+.callout--accent { border-left: var(--border-strong) solid var(--accent-text); font-size: var(--size-md); }
+
+/* The fade at the edge of a scrolling box says that there is more (see showEdges in shell.js) */
+.edges[data-below] { mask-image: linear-gradient(to top, transparent, black var(--space-48)); }
+.edges[data-above] { mask-image: linear-gradient(to bottom, transparent, black var(--space-48)); }
+.edges[data-above][data-below] {
+  mask-image: linear-gradient(to bottom, transparent, black var(--space-48), black calc(100% - var(--space-48)), transparent);
+}
 
 /* Table and code: long content scrolls inside its own box */
 .table-box { overflow-x: auto; }
@@ -289,7 +296,7 @@ dialog::backdrop { background: var(--overlay); }
 .task__head .title:focus { outline: none; }
 .task__result { display: grid; gap: var(--space-12); }
 .task__result:not(:empty) { margin-bottom: var(--space-12); }
-.task__parts { display: grid; gap: var(--space-24); }
+.task__parts { display: grid; gap: var(--space-24); min-width: 0; padding: 0; border: 0; }
 .task__part-title { margin-bottom: var(--space-8); font-size: var(--size-md); font-weight: var(--weight-strong); }
 .task__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-8) var(--space-16); }
 .task__foot .message { flex: 1 1 auto; }
@@ -300,6 +307,8 @@ dialog::backdrop { background: var(--overlay); }
 .choice:hover, .choice:has(:checked) { border-color: var(--control-line); }
 .choice:has(:checked) { background: var(--raised); }
 .choices > .is-wrong, .choices > .is-wrong:hover, .sorting > .is-wrong { border-color: var(--bad); }
+/* A thick left edge that does not move the contents of the row */
+.choices > .is-wrong, .sorting > .is-wrong { background-image: linear-gradient(var(--bad), var(--bad)); background-size: var(--border-strong) 100%; background-repeat: no-repeat; }
 
 .check {
   display: grid;
@@ -335,8 +344,13 @@ dialog::backdrop { background: var(--overlay); }
   transition: background-color var(--fast), border-color var(--fast);
 }
 .segment:hover span:last-child { color: var(--text); }
-.segment :checked + span { border-color: var(--accent-text); background: var(--raised); color: var(--text); }
+.segment :checked + span { border-color: var(--text); background: var(--raised); color: var(--text); }
 .segment :focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* A closed variant: the answer can be read but not changed. */
+.task__parts:disabled :is(.choice__label, .check, .segment) { cursor: default; }
+.task__parts:disabled .segment:hover span:last-child { color: var(--muted); }
+.task__parts:disabled .segment :checked + span { color: var(--text); }
 
 @container (max-width: 18rem) {
   /* Three groups in a row are too narrow for their words here. */
@@ -346,17 +360,15 @@ dialog::backdrop { background: var(--overlay); }
   .sorting__row { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); }
 }
 
-.why { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-8); padding: 0 var(--space-12) var(--space-12); font-size: var(--size-sm); }
-.why .icon { color: var(--bad); }
+.mark { display: flex; align-items: center; gap: var(--space-12); padding: 0 var(--space-12) var(--space-12); color: var(--bad); font-size: var(--size-sm); font-weight: var(--weight-strong); }
 
 .result { display: grid; gap: var(--space-4); padding: var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-md); font-size: var(--size-sm); }
 .result:focus, .callout:focus { outline: none; }
 .result__title { display: flex; align-items: center; gap: var(--space-8); font-size: var(--size-md); font-weight: var(--weight-strong); }
-.result__part { display: block; }
-.result__part + .result__part { margin-top: var(--space-4); }
-.result--ok { border-color: var(--ok); }
+.result__named { display: grid; gap: var(--space-4); margin-top: var(--space-4); padding-top: var(--space-8); border-top: 1px solid var(--line); }
+.result--ok { border-color: var(--ok); border-left-width: var(--border-strong); }
 .result--ok .icon { color: var(--ok); }
-.result--bad { border-color: var(--bad); }
+.result--bad { border-color: var(--bad); border-left-width: var(--border-strong); }
 .result--bad .icon { color: var(--bad); }
 
 .review__item { display: grid; gap: var(--space-4); padding: var(--space-12); }
@@ -387,7 +399,7 @@ dialog::backdrop { background: var(--overlay); }
 .art__plate { fill: var(--raised); stroke: var(--control-line); }
 .art__plate--accent { stroke: var(--accent-text); }
 .art__leader { stroke: var(--control-line); }
-.art__dot { fill: var(--accent); stroke: var(--card); stroke-width: 1.5; }
+.art__dot { fill: var(--accent); stroke: var(--card); stroke-width: var(--art-stroke-strong); }
 .art__number { fill: var(--raised); stroke: var(--control-line); }
 .art__number--accent { fill: var(--accent); stroke: var(--accent); }
 .art .art__digit, .art .iso__label, .art .sheep__number { font-weight: var(--weight-strong); }
@@ -409,25 +421,26 @@ dialog::backdrop { background: var(--overlay); }
 .art .iso--dark .iso__label { fill: var(--art-paper); }
 .iso--floor .iso__top, .iso--floor .iso__left, .iso--floor .iso__right { fill: var(--art-floor); }
 .iso--floor path { stroke: var(--line); }
-.iso--ghost path { fill: none; stroke: var(--art-line); stroke-dasharray: 5 4; }
+.iso--ghost path { fill: none; stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
 .art .iso--floor .iso__label, .art .iso--ghost .iso__label { fill: var(--text); }
-.iso.iso__path path { stroke: var(--art-line); stroke-width: 2; }
+.iso.iso__path path { stroke: var(--art-line); stroke-width: var(--art-stroke-path); }
 .iso.iso__path--accent path { stroke: var(--accent-text); }
-.iso .iso__dashed { stroke-dasharray: 6 5; }
+.iso .iso__dashed { stroke-dasharray: var(--art-dash-path); }
 
 /* The sheep */
-.sheep path, .sheep ellipse, .sheep rect { stroke: var(--art-ink); stroke-width: 1.5; }
-.sheep .sheep__shadow { fill: var(--art-hatch); fill-opacity: 0.28; stroke: none; }
+.sheep path, .sheep ellipse, .sheep rect { stroke: var(--art-ink); stroke-width: var(--art-stroke-strong); }
+.sheep .sheep__shadow { fill: var(--art-hatch); fill-opacity: var(--art-shadow-opacity); stroke: none; }
 .sheep__fleece { fill: var(--art-paper); }
 .sheep__fleece-low { fill: var(--art-paper-shade); }
 .sheep .sheep__curl, .sheep .sheep__hatch { stroke: var(--art-hatch); }
 .sheep__face, .sheep__ear, .sheep__leg { fill: var(--art-dark); }
 .sheep__eye { fill: var(--art-paper); }
-.sheep .sheep__eye { stroke-width: 1; }
+.sheep .sheep__eye { stroke-width: var(--art-stroke); }
 .sheep .sheep__pupil { fill: var(--art-ink); stroke: none; }
 .sheep .sheep__mouth { stroke: var(--art-paper); }
 .sheep__tag { fill: var(--art-accent); }
-.sheep .sheep__plate { fill: var(--art-paper); stroke-width: 1; }
+.sheep .sheep__tag { stroke-width: var(--art-stroke); }
+.sheep .sheep__plate { fill: var(--art-paper); stroke-width: var(--art-stroke); }
 .sheep .sheep__plate--mark { fill: var(--art-accent); }
 .art .sheep__number { fill: var(--art-ink); }
 .sheep--black .sheep__fleece { fill: var(--art-dark); }
