@@ -73,7 +73,7 @@
 
   // Fades the edge of a scrolling box behind which there is more. The look is in components.css.
   // The height of the contents has no event of its own, so everything that can change it is watched:
-  // the size of the box and of its children, new children, and the end of an animation that moves them.
+  // the size of the box and of its children, new contents at any depth, and the end of an animation that moves them.
   function showEdges(box) {
     box.classList.add('edges');
     const update = () => {
@@ -87,7 +87,11 @@
       else sizes.disconnect();
     });
     const watch = () => { for (const el of [box, ...box.children]) sizes.observe(el); };
-    new MutationObserver(watch).observe(box, { childList: true }); // observe() reports the size at once, so update() follows
+    // A scene can grow inside itself without a change of its own size, and an observed element is not reported again.
+    new MutationObserver(() => {
+      watch();
+      update();
+    }).observe(box, { childList: true, subtree: true });
     watch();
     update();
   }

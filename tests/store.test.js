@@ -35,7 +35,7 @@ function quota(initial) {
 test('fresh store has the default state', () => {
   const s = C.createStore(memory());
   assert.equal(s.persistent, true);
-  assert.deepEqual(s.get(), { version: 1, agent: 'codex', theme: 'dark', last: null, chapters: {} });
+  assert.deepEqual(s.get(), { version: 1, agent: 'codex', theme: 'dark', os: 'windows', prepared: [], last: null, chapters: {} });
 });
 
 test('state survives reload', () => {
@@ -204,4 +204,21 @@ test('damaged notes are dropped and the progress stays', () => {
   assert.deepEqual(load({ ch06: { text: 'a', checks: [1, 'goal', null], more: 1 }, ch07: [] }), { ch06: { text: 'a', checks: ['goal'] } });
   assert.deepEqual(load({ ch06: { text: 'a', checks: 'goal' } }), { ch06: { text: 'a', checks: [] } });
   assert.equal(load({ ch06: { text: 'я'.repeat(100000), checks: [] } }).ch06.text.length, 5000);
+});
+
+test('the computer and the ticks of the preparation page are kept, and an old file without them opens', () => {
+  const m = memory({ [KEY]: '{"version":1,"chapters":{"ch01":{"done":true}}}' });
+  assert.deepEqual([C.createStore(m).get().os, C.createStore(m).get().prepared], ['windows', []]);
+  C.createStore(m).update(state => { state.os = 'macos'; state.prepared.push('tools'); });
+  assert.deepEqual([C.createStore(m).get().os, C.createStore(m).get().prepared], ['macos', ['tools']]);
+  assert.equal(C.createStore(m).get().chapters.ch01.done, true);
+});
+
+test('junk in the computer and in the ticks is replaced and does not cost the progress', () => {
+  for (const [os, prepared, clean] of [['linux', 'tools', []], [null, { 0: 'tools' }, []], [{}, [1, null, 'tools', 'tools', ['run']], ['tools']]]) {
+    const m = memory({ [KEY]: JSON.stringify({ version: 1, os, prepared, chapters: { ch01: { done: true } } }) });
+    const state = C.createStore(m).get();
+    assert.deepEqual([state.os, state.prepared, state.chapters.ch01.done], ['windows', clean, true]);
+    assert.equal(m.getItem(BROKEN), null);
+  }
 });

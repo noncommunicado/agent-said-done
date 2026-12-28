@@ -8,9 +8,10 @@
   const AGENTS = ['codex', 'claude'];
   const THEMES = ['dark', 'light'];
   const MAX_NOTE = 5000; // characters
+  const SYSTEMS = ['windows', 'macos'];
 
   function defaults() {
-    return { version: 1, agent: 'codex', theme: 'dark', last: null, chapters: {} };
+    return { version: 1, agent: 'codex', theme: 'dark', os: 'windows', prepared: [], last: null, chapters: {} };
   }
 
   function isObject(value) {
@@ -45,7 +46,8 @@
   }
 
   // Returns the state stored in `text`, or null when any part of it is invalid.
-  // Missing agent, theme and last take their default values.
+  // Missing agent, theme and last take their default values. Junk in os and prepared (the page «Подготовка») is only
+  // cleaned: it is not worth the progress.
   function parse(text) {
     let data;
     try {
@@ -64,6 +66,8 @@
     delete state.notes;
     const notes = cleanNotes(data.notes);
     if (notes) state.notes = notes;
+    if (!SYSTEMS.includes(state.os)) state.os = defaults().os;
+    state.prepared = Array.isArray(state.prepared) ? [...new Set(state.prepared.filter(id => typeof id === 'string'))] : [];
     return state;
   }
 

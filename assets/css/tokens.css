@@ -107,6 +107,8 @@
   --scene-width: 52rem;
   --scene-narrow-width: 24rem;
   --empty-art-width: 8rem;
+  --outcome-min: 8.5rem; /* the words under it: room for the longest answer, so the drawing stays in its place */
+  --scene-small-width: 28rem; /* a drawing with controls under it */
   --page-width: 70rem;
   --reading-width: 42rem;
 
