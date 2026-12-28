@@ -64,28 +64,30 @@
   // The edit of the agent: versions are compared as text, and the name of the program is not checked any more.
   const afterAgent = records => outputOf('agent-first', records.map(item => ({ ...item, name: 'NetPult' }))).sort();
 
+  const host = name => `<span class="keep">${name}</span>`; // a name of a computer is not split between lines
+
   // Lines are shown without their indentation: on a phone it takes half of the row.
   const diffLine = (id, code, why, correct = false) => ({
-    id, correct, why, text: `<code class="diff-line code__line--${code[0] === '+' ? 'added' : 'removed'}">${Course.ui.esc(code)}</code>`
+    id, correct, why, text: `<code class="diff-line code__line--${code[0] === '+' ? 'added' : 'removed'}">${Course.lesson.lineHtml(code, 'diff')}</code>`
   });
   const snapshot = (id, message, output, why, correct = false) => ({
     id, correct, why,
-    text: `<span class="record"><code>${id}</code> <span>«${message}»</span> <span class="record__status">вывод: ${output.join(', ')}</span></span>`
+    text: `<span class="record"><code>${id}</code> <span>«${message}»</span> <span class="record__status">вывод: ${output.map(host).join(', ')}</span></span>`
   });
 
   function variantOf(records, lines, snapshots) {
-    const expected = outputOf('original', records).sort().join(', ');
+    const expected = outputOf('original', records).sort();
     return {
       facts: {
         title: 'Вымышленные записи',
         rows: [
           ...records.map(({ host, name, version }) => [`<code>${host}</code>`, `${name}${NB}${version}`]),
-          ['Ожидание', `<strong>${expected}</strong>`]
+          ['Ожидание', `<strong>${expected.map(host).join(', ')}</strong>`]
         ]
       },
       parts: [
         { kind: 'select', title: '1. Что в diff лишнее', keepOrder: true, items: lines },
-        { kind: 'select', title: `2. Какой снимок вернуть, если ожидание: ${expected}`, keepOrder: true, items: snapshots }
+        { kind: 'select', title: `2. Какой снимок вернуть, если ожидание: ${expected.join(', ').replaceAll('-', '\u2011')}`, keepOrder: true, items: snapshots }
       ]
     };
   }
@@ -103,8 +105,8 @@
   ], [
     snapshot('7b20', 'первая версия', outputOf('original', FIRST).reverse(), 'Компьютеры верные, снимок рабочий. Но после него есть ещё один рабочий снимок.'),
     snapshot('c94e', 'имена по алфавиту', outputOf('original', FIRST), 'Вывод совпал с ожиданием, а в следующих снимках появился лишний компьютер.', true),
-    snapshot('1fd8', 'только версии ниже 5.2', afterAgent(FIRST), 'В выводе есть PC-021, а на нём Zip. Ожидание не сошлось.'),
-    snapshot('a6b3', 'готово, всё проверено', afterAgent(FIRST), 'Подпись уверенная, но в выводе остался PC-021 с программой Zip.')
+    snapshot('1fd8', 'только версии ниже\u00a05.2', afterAgent(FIRST), `В выводе есть ${host('PC-021')}, а на нём Zip. Ожидание не сошлось.`),
+    snapshot('a6b3', 'готово, всё проверено', afterAgent(FIRST), `Подпись уверенная, но в выводе остался ${host('PC-021')} с программой Zip.`)
   ]);
 
   const secondVariant = variantOf(SECOND, [
@@ -116,10 +118,10 @@
     diffLine('version', '+ version = str(record.get("package.version"))', 'Скрипт берёт из записи версию. Чтобы отбирать по версии, её нужно прочитать.'),
     diffLine('compare', '+ if version >= SAFE_VERSION:', 'Это и есть условие о версии, о нём просили. Версии здесь сравниваются как текст, эту ошибку исправим позже.')
   ], [
-    snapshot('e07b', 'первая версия', outputOf('original', SECOND.slice(0, 2)), 'В выводе нет PC-052, хотя NetPult на нём есть. Ожидание не сошлось.'),
-    snapshot('35ac', 'читать файл до конца', outputOf('original', SECOND).reverse(), 'Компьютеры верные, снимок рабочий. Но после него есть ещё один рабочий снимок.'),
-    snapshot('d218', 'имена по алфавиту', outputOf('original', SECOND).sort(), 'Вывод совпал с ожиданием, а в следующем снимке появился лишний компьютер.', true),
-    snapshot('60f9', 'только версии ниже 5.2', afterAgent(SECOND), 'В выводе есть PC-058, а на нём Zip. Ожидание не сошлось.')
+    snapshot('e07b', 'первая версия', outputOf('original', SECOND.slice(0, 2)), `В выводе нет ${host('PC-052')}, хотя NetPult на нём есть. Ожидание не сошлось.`),
+    snapshot('35ac', 'читать файл до конца', outputOf('original', SECOND), 'Компьютеры верные, снимок рабочий. Но после него есть ещё один рабочий снимок.'),
+    snapshot('d218', 'убрать лишние пробелы', outputOf('original', SECOND), 'Вывод совпал с ожиданием, а в следующем снимке появился лишний компьютер.', true),
+    snapshot('60f9', 'только версии ниже\u00a05.2', afterAgent(SECOND), `В выводе есть ${host('PC-058')}, а на нём Zip. Ожидание не сошлось.`)
   ]);
 
   // ---------- The chapter ----------
@@ -173,7 +175,7 @@
       },
       {
         id: 'diff', tag: 'Разница', title: 'Что именно изменилось',
-        body: `<p>Перечитывать весь файл не нужно. Команда <code>git diff</code> покажет <a data-term="diff">разницу</a> (diff): красным строки, которые убрали, зелёным те, что добавили. Исправленная строка видна дважды, старая и новая.</p>
+        body: `<p>Перечитывать весь файл не нужно. Команда <code>git diff</code> покажет <a data-term="diff">разницу</a> (diff): красным и со\u00a0знаком\u00a0<code>-</code> строки, которые убрали, зелёным и со\u00a0знаком\u00a0<code>+</code> те, что добавили. Исправленная строка видна дважды, старая и новая.</p>
           <p>О каждой строке спросите: «Просили ли об этом?» Лишняя правка может сломать то, что работало.</p>`,
         scene: {
           type: 'lines',
@@ -191,8 +193,8 @@
       },
       {
         id: 'before', tag: 'До агента', title: 'Сначала снимок, потом агент',
-        body: `<p>Снимок делаете вы, и делаете до начала работы агента. Тогда <code>git diff</code> покажет только его правки, а вам будет куда вернуться.</p>
-          <p>Хватит трёх команд. То же самое можно сделать кнопками в VS Code, в разделе Source Control.</p>`,
+        body: `<p>Снимок делаете вы, и делаете до начала работы агента. Тогда <code>git status</code> покажет, какие файлы он изменил или добавил, а <code>git diff</code> покажет правки в прежних файлах. И вам будет куда вернуться.</p>
+          <p>Если история в папке уже ведётся, хватит трёх команд. То же самое можно сделать кнопками в VS Code, в разделе Source Control.</p>`,
         note: 'Перед второй командой прочитайте список файлов. Паролей и реальных логов в снимке быть не должно.',
         scene: {
           type: 'lines',
@@ -209,7 +211,7 @@
       {
         id: 'back', tag: 'Возврат', title: 'Вернуть файл из снимка',
         body: `<p><a data-term="restore">Верните</a> (restore) файл из снимка и запустите скрипт на вымышленных записях. Вывод совпал с ожиданием? Снимок рабочий. Не совпал? Берите снимок постарше.</p>
-          <p>Потом сделайте новый снимок. Он встанет в конец ленты, а история останется целой.</p>`,
+          <p>Если вы взяли файл из старого снимка, сделайте новый. Он встанет в конец ленты, а история останется целой.</p>`,
         note: 'Правки, которых нет ни в одном снимке, после возврата пропадут насовсем. Сначала посмотрите <code>git diff</code>.',
         code: {
           title: 'Две команды возврата', lang: 'text',
@@ -240,14 +242,14 @@
       },
       {
         id: 'task', tag: 'Проверьте себя', title: 'Найдите лишнюю правку',
-        body: '<p>Правка агента уже попала в снимки. Прочитайте его diff и найдите, куда вернуть скрипт. Записи для проверки вымышленные.</p>',
+        body: '<p>Правка агента уже попала в снимки. В задании показана разница между снимками до и после неё. Прочитайте её и найдите, куда вернуть скрипт. Записи для проверки вымышленные.</p>',
         code: {
           title: 'Слова в коде', lang: 'text',
-          lines: ['package.name: название программы', 'package.version: её версия', 'PROGRAM: программа, которую ищем', 'SAFE_VERSION: первая безопасная версия', '==, !=: «равно», «не равно»', '<, >=: «ниже», «не ниже»']
+          lines: ['package.name: название программы', 'package.version: её версия', 'PROGRAM: программа, которую ищем', 'SAFE_VERSION: первая безопасная версия', '==, !=: «равно», «не равно»', '<, >=: «ниже», «не ниже»', '"""…""": пояснение, его меняют вместе с кодом']
         },
         task: {
           prompt: `<p>Агента просили: «В отчёте должны остаться только версии NetPult ниже${NB}5.2».</p>
-            <p>1. Отметьте в diff изменения, о которых <strong>не просили</strong>.</p>
+            <p>1. Отметьте в diff изменения, которые <strong>для этой просьбы не нужны</strong>.</p>
             <p>2. Отметьте <strong>последний рабочий</strong> снимок: в его выводе ровно те компьютеры, что в ожидании.</p>`,
           hint: 'В diff прочитайте красные строки: что скрипт делал раньше и должен ли делать это сейчас? У снимков смотрите на вывод, а не на подпись. Из тех, что сошлись с ожиданием, нужен самый поздний.',
           variants: [firstVariant, secondVariant]
@@ -260,7 +262,7 @@
     ],
     takeaway: {
       thought: 'Если снимок сделан до работы агента, испорченный файл можно вернуть одной командой.',
-      action: 'Перед работой агента сделайте снимок. После неё откройте <code>git diff</code> и о каждой строке спросите: «Просили ли об этом?»',
+      action: 'Перед работой агента сделайте снимок. После неё посмотрите в <code>git status</code>, нет ли новых файлов. Затем откройте <code>git diff</code> и о каждой строке спросите: «Просили ли об этом?»',
       links: ['pro-git-about', 'pro-git-undo', 'vscode-commits']
     }
   });

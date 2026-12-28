@@ -87,7 +87,7 @@ test('ch01: the logs beside the report show all six records and the one that is 
 
 // ---------- Chapter 4 ----------
 
-const textOf = html => html.replace(/<[^>]*>/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+const textOf = html => html.replaceAll('<wbr>', '').replace(/<[^>]*>/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 
 test('ch04: either part alone does not earn the credit', () => {
   for (const { parts } of taskOf(chapter('ch04')).variants) {
@@ -106,10 +106,16 @@ test('ch04: the extra change is the check of the program name, and it is not the
   }
 });
 
+test('ch04: the caption of the right snapshot is not the same in both variants', () => {
+  const captions = taskOf(chapter('ch04')).variants.map(({ parts: [, { items }] }) => textOf(items.find(({ correct }) => correct).text).match(/«.*?»/)[0]);
+  assert.equal(new Set(captions).size, captions.length);
+});
+
 test('ch04: the snapshot to go back to is the latest one whose output is the expected one', () => {
   for (const { facts, parts: [, { items }] } of taskOf(chapter('ch04')).variants) {
-    const expected = textOf(facts.rows.at(-1)[1]);
-    const outputs = items.map(({ text }) => textOf(text).split('вывод: ')[1].split(', ').sort().join(', '));
+    const hosts = text => textOf(text).match(/PC-\d+/g).sort().join(', ');
+    const expected = hosts(facts.rows.at(-1)[1]);
+    const outputs = items.map(({ text }) => hosts(text.split('вывод: ')[1]));
     assert.equal(items.length, 4);
     assert.equal(items.findIndex(({ correct }) => correct), outputs.lastIndexOf(expected));
     assert.ok(outputs.indexOf(expected) < outputs.lastIndexOf(expected), 'an earlier snapshot works too');

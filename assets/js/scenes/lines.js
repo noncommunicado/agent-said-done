@@ -9,11 +9,12 @@
   const { esc } = Course.ui;
   const SHORT = 32; // characters that still leave room for the meaning at the right
   const DIFF = { '+': 'added', '-': 'removed' };
+  const PROGRAM_TEXT = ['python', 'diff'];
 
   function rowHtml({ code, text = '', accent = false }, lang) {
     const change = lang === 'diff' && DIFF[code[0]];
     return `<li class="lines__row${accent ? ' lines__row--accent' : ''}">
-      <code class="lines__code${change ? ` code__line--${change}` : ''}">${Course.lesson.paint(code, lang).replaceAll(').', ')<wbr>.')}</code>
+      <code class="lines__code${PROGRAM_TEXT.includes(lang) ? ' lines__code--program' : ''}${change ? ` code__line--${change}` : ''}">${Course.lesson.lineHtml(code, lang)}</code>
       ${text ? `<p class="lines__text">${text}</p>` : ''}</li>`;
   }
 

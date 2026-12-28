@@ -32,20 +32,29 @@
   }
 
   const DIFF = { '+': 'added', '-': 'removed' };
+  const PROGRAM_TEXT = ['python', 'diff'];
+
+  // One line of code as HTML that wraps in good places: program text after a bracket or before a call,
+  // plain text around options (--input) and names of computers (PC-021), not inside them.
+  function lineHtml(text, lang) {
+    const html = paint(text, lang);
+    if (PROGRAM_TEXT.includes(lang)) return html.replaceAll('(', '(<wbr>').replaceAll(').', ')<wbr>.');
+    return lang === 'text' ? html.replace(/--[\w-]+(?:=\w+)?|\b[A-Z]{2,}-\d+/g, '<span class="keep">$&</span>') : html;
+  }
 
   // code: { title, lang: 'python' | 'json' | 'text' | 'diff', lines, highlight: [numbers from 1], explain }
   function codeHtml({ title = '', lang = 'text', lines, highlight = [], explain = '' }) {
     const list = Array.isArray(lines) ? lines : String(lines).split('\n');
+    const isProgram = PROGRAM_TEXT.includes(lang); // a line that does not fit goes on under itself, a bit to the right
     const rows = list.map((text, index) => {
       const names = ['code__line'];
       if (highlight.includes(index + 1)) names.push('code__line--marked');
       if (lang === 'diff' && DIFF[text[0]]) names.push(`code__line--${DIFF[text[0]]}`);
-      return `<span class="${names.join(' ')}">${paint(text, lang) || ' '}</span>`;
+      const indent = isProgram && text.trim() ? text.search(/\S/) : 0;
+      return `<span class="${names.join(' ')}"${indent ? ` style="--code-indent: ${indent}"` : ''}>${lineHtml(text, lang) || ' '}</span>`;
     });
-    // Program text keeps its lines and may scroll; logs wrap.
-    const scrolls = ['python', 'diff'].includes(lang);
     return `<div class="flow">${title ? `<h3 class="title title--small">${esc(title)}</h3>` : ''}
-      <pre class="code${scrolls ? '' : ' code--wrap'}"${scrolls ? ` tabindex="0" role="region" aria-label="${esc(title || 'Код')}"` : ''}><code>${rows.join('')}</code></pre>
+      <pre class="code code--wrap${isProgram ? ' code--program' : ''}"><code>${rows.join('')}</code></pre>
       ${explain ? `<p class="muted">${explain}</p>` : ''}</div>`;
   }
 
@@ -155,5 +164,5 @@
   }
 
   Course.pages.step = page;
-  Course.lesson = { turn, paint, codeHtml, factsHtml, takeawayHtml };
+  Course.lesson = { turn, paint, lineHtml, codeHtml, factsHtml, takeawayHtml };
 })(globalThis.Course = globalThis.Course || {});

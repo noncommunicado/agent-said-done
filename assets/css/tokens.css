@@ -80,6 +80,10 @@
   --radius-lg: 16px;
   --radius-full: 999px;
 
+  /* A line of program text that wraps */
+  --code-indent: 0; /* spaces before the line; the line sets its own number */
+  --code-hang: 2ch; /* the rest of the line starts this much farther */
+
   /* Sizes */
   --control: 2.5rem;
   --control-lg: 3rem;

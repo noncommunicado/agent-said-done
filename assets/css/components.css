@@ -197,7 +197,7 @@ textarea.field { resize: vertical; }
   mask-image: linear-gradient(to bottom, transparent, black var(--space-48), black calc(100% - var(--space-48)), transparent);
 }
 
-/* Table and code: long content scrolls inside its own box */
+/* Table and code: a wide table scrolls inside its own box, code wraps */
 .table-box { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: var(--size-sm); font-variant-numeric: tabular-nums; }
 .table th, .table td { padding: var(--space-8); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -226,6 +226,7 @@ code { font-family: var(--font-code); overflow-wrap: anywhere; }
 .code__comment { color: var(--code-comment); }
 .code--wrap { white-space: pre-wrap; }
 .code--wrap > code { width: auto; overflow-wrap: anywhere; }
+.code--program .code__line { padding-left: calc(var(--space-12) + var(--code-indent) * 1ch + var(--code-hang)); text-indent: calc(-1ch * var(--code-indent) - var(--code-hang)); }
 
 /* Facts: pairs of a name and a value */
 .facts { font-size: var(--size-sm); font-variant-numeric: tabular-nums; }
@@ -504,6 +505,7 @@ dialog::backdrop { background: var(--overlay); }
 .lines__row:first-child { border-top: 0; }
 .lines__row--accent { border-left-color: var(--accent-text); background: var(--card); }
 .lines__code { min-width: 0; font-size: var(--size-sm); white-space: pre-wrap; }
+.lines__code--program { padding-left: var(--code-hang); text-indent: calc(-1 * var(--code-hang)); }
 .lines__text { min-width: 0; line-height: var(--leading-snug); }
 @container (min-width: 32rem) {
   .lines__row { padding-block: var(--space-16); }
@@ -512,7 +514,7 @@ dialog::backdrop { background: var(--overlay); }
 }
 
 /* Task of chapter 4: a line of a diff as an item */
-.diff-line { font-size: var(--size-sm); white-space: pre-wrap; }
+.diff-line { display: block; padding-left: var(--code-hang); text-indent: calc(-1 * var(--code-hang)); font-size: var(--size-sm); white-space: pre-wrap; }
 
 /* Task of chapter 5: a record beside the groups has half of the row, so its result goes under it */
 .sorting .record { grid-template-columns: auto minmax(0, 1fr); }
