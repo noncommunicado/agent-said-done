@@ -13,6 +13,7 @@
   'use strict';
 
   const { esc, icon } = Course.ui;
+  const { START_HERE } = Course.tasks;
   const linesOf = (part, solution) => part.evidence.filter(line => line.solution === solution.id);
   const isProof = ({ evidence = [] }, id) => [evidence].flat().includes(id);
   const lineOf = (part, id) => part.evidence.find(line => line.id === id);
@@ -43,7 +44,6 @@
   // ---------- Look ----------
 
   const DIFF = { '+': 'added', '-': 'removed' };
-  const MARK = `<p class="mark">${icon('cross')}<span>Начните с этого</span></p>`;
 
   const codeHtml = code => `<code class="proofs__code">${code.split('\n').map(line => `<span class="code__line--${DIFF[line[0]] || 'same'}">${esc(line)}</span>`).join('')}</code>`;
   const resultHtml = ({ record, expected, fact }) => `<span class="proofs__result"><span>${record}</span>
@@ -53,7 +53,7 @@
   function listHtml(lines, solution, answer, { name, named }) {
     return `<ul class="proofs__list">${lines.map(line => `<li class="proofs__item${named === line.id ? ' is-wrong' : ''}">
       <label class="proofs__line"><input class="check" type="radio" name="${name}-proof-${solution.id}" value="${esc(line.id)}" data-proof${answer.proof[solution.id] === line.id ? ' checked' : ''}>
-        ${lineHtml(line)}</label>${named === line.id ? MARK : ''}</li>`).join('')}</ul>`;
+        ${lineHtml(line)}</label>${named === line.id ? START_HERE : ''}</li>`).join('')}</ul>`;
   }
 
   function panelHtml(part, solution, answer, { name, named, isOpen }) {
@@ -63,7 +63,7 @@
     return `<section class="verdict__panel" role="tabpanel" id="${name}-panel-${solution.id}" aria-labelledby="${name}-tab-${solution.id}" data-panel="${solution.id}"${isOpen ? '' : ' hidden'}>
       <div class="choices"><div class="choice${isNamed ? ' is-wrong' : ''}">
         <label class="choice__label"><input class="check" type="radio" name="${name}-accepted" value="${solution.id}" data-accept${answer.accepted === solution.id ? ' checked' : ''}>
-          <span>Принять решение ${esc(solution.id)}</span></label>${isNamed ? MARK : ''}</div></div>
+          <span>Принять решение ${esc(solution.id)}</span></label>${isNamed ? START_HERE : ''}</div></div>
       <p class="muted" data-advice></p>
       <div class="proofs">
         <h5 class="proofs__title">Результаты на примерах</h5>

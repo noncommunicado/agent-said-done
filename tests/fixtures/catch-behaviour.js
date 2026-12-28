@@ -79,9 +79,9 @@
     press('add');
     equal(marked(), [1], 'after adding');
     press('remove-0');
-    equal([marked(), find('.is-wrong [data-field="version"]').value], [[0], '5.10'], 'after removing the row above');
+    equal([marked(), find('.is-wrong [data-field="version"]').value, count('.result__named')], [[0], '5.10', 1], 'after removing the row above');
     press('remove-0');
-    equal([marked(), count('.mark')], [[], 0], 'after removing the marked row');
+    equal([marked(), count('.mark'), count('.result__named'), count('.result--bad')], [[], 0, 0, 1], 'after removing the marked row');
   });
 
   check(TASK, 'three steps forward are not three errors', () => {

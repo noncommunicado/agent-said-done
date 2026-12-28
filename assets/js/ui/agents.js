@@ -31,7 +31,7 @@
     return {
       title: 'Где это',
       rows: [
-        ['Агент', both(agent => `<strong>${esc(agent.name)}</strong>`)],
+        ['Агент', both(agent => `<strong>${esc(agent.name)}</strong>. Сменить можно в шапке или в меню.`)],
         ...Object.entries(PLACES).map(([place, label]) => [label, both(agent => itemOf(agent, topic).where[place])]),
         ['Проверено', both(agent => `${agent.checkedOn}, ${pageLink(itemOf(agent, topic).url, 'документация')}`)]
       ]

@@ -68,11 +68,11 @@ test('the template that is copied is the one on the page, with its five parts an
   const { copy, html } = memo('request');
   const shown = html.match(/<pre[^>]*data-template[^>]*>([\s\S]*?)<\/pre>/)[1].split('</span>').join('').replace(/<span class="code__line">/g, '\n').replace(/<[^>]*>/g, '');
   assert.equal(shown.trim().replace(/ +\n/g, '\n').replace(/\n +/g, '\n'), copy);
-  for (const name of ['Цель:', 'Критерии:', 'Примеры, записи вымышленные:', 'Границы:', 'Доказательство:']) assert.ok(copy.split('\n').includes(name), name);
+  for (const name of ['Цель:', 'Критерии:', 'Примеры, записи вымышленные:', 'Файлы:', 'Доказательство:']) assert.ok(copy.split('\n').includes(name), name);
   assert.ok(copy.match(/\[[^\]]+\]/g).length >= 10);
 });
 
-// [memo, chapter, phrase]: a rule that stands in both has the same words. Chapters that are not on the site yet are left out.
+// [memo, chapter, phrase]: a rule that stands in both has the same words.
 const SAME = [
   ['git', 'ch04', 'Показать, какие файлы изменились или появились'],
   ['git', 'ch04', 'Отобрать в снимок все изменения в папке'],
@@ -88,7 +88,7 @@ const SAME = [
   ['request', 'ch06', 'Уязвимы версии ниже 5.2. Сравнивай их как числа: 5.10 новее 5.2.'],
   ['request', 'ch06', 'Если версии нет, выводи компьютер в раздел CHECK MANUALLY.'],
   ['request', 'ch06', 'В версиях NetPult ниже 5.2 нашли уязвимость. По отчёту мы обновим программу.'],
-  ['request', 'ch06', 'Ожидания и проверки не трогай.'],
+  ['request', 'ch06', 'Меняй только find_software.py. Ожидания и проверки не трогай.'],
   ['request', 'ch06', 'Запусти скрипт на файле example.jsonl с вымышленными записями, другие логи не открывай. Покажи команду и её полный вывод.'],
   ['request', 'ch06', 'Не вставляйте реальные данные: строки логов, имена компьютеров и людей, адреса, пароли.'],
   ['request', 'ch06', 'Покажите запрос коллеге, который не знает задачи. Каждый вопрос укажет место, где агент стал бы гадать.'],
@@ -115,7 +115,7 @@ test('a rule that a memo repeats has the words of the chapter', () => {
   for (const [id, chapterId, phrase] of SAME) {
     assert.ok(plain(memo(id).html).toLowerCase().includes(phrase.toLowerCase()), `memo ${id}: ${phrase}`);
     const chapter = Course.chapters.find(item => item.id === chapterId);
-    if (chapter) assert.ok(textOf(chapter).toLowerCase().includes(phrase.toLowerCase()), `${chapterId}: ${phrase}`);
+    assert.ok(textOf(chapter).toLowerCase().includes(phrase.toLowerCase()), `${chapterId}: ${phrase}`);
   }
 });
 
@@ -132,6 +132,12 @@ test('the memo about Git covers a new folder, the pager, and an agent that made 
 test('the memo about data says what the binding rules say', () => {
   const text = plain(memo('data').html);
   for (const phrase of ['Можно', 'Нельзя', 'Сначала спросить', 'Кого спросить', 'Реальный лог, даже одну строку']) assert.ok(text.includes(phrase), phrase);
+});
+
+test('the template has the parts of the request in chapter 6, under the same names', () => {
+  const { request } = Course.chapters.find(({ id }) => id === 'ch06').steps.find(({ id }) => id === 'goal').scene.props;
+  assert.deepEqual(memo('request').copy.match(/^[А-Я][^:\n]*(?=:$)/gm).map(name => name.split(',')[0]), request.map(({ title }) => title));
+  for (const { title } of request) assert.ok(plain(memo('request').about).toLowerCase().includes(title.toLowerCase()), title);
 });
 
 test('memos and general links are found by the search and lead to their pages', () => {

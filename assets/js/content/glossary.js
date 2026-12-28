@@ -1,5 +1,5 @@
 // Terms: { id, ru, en, text, example, aliases, chapter }. Every chapter adds its own with Course.glossary.push(…).
-// The terms of chapters 6 to 10 are already here.
+// The terms of chapters 6 to 10 are here.
 (function (Course) {
   'use strict';
 
@@ -15,7 +15,7 @@
       example: 'Успешная установка NetPult\u00a05.1 попадает в\u00a0отчёт, а NetPult\u00a05.2 не попадает.'
     },
     {
-      id: 'edge-case', ru: 'граничный случай', en: 'edge case', aliases: ['граница', 'пограничный случай', 'крайний случай'], chapter: 'ch07',
+      id: 'edge-case', ru: 'граничный случай', en: 'edge case', aliases: ['граница', 'пограничный случай', 'крайний случай'], chapter: 'ch06',
       text: 'Пример на самой границе правила: последнее значение, которое подходит, или первое, которое уже не подходит. По таким примерам видно, точно ли скрипт выполняет правило.',
       example: 'Правило: версия ниже\u00a05.2. Граничный случай: ровно 5.2. Такая запись в\u00a0отчёт не попадает.'
     },

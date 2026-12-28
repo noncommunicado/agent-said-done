@@ -171,7 +171,7 @@
         id: 'new', tag: 'Проверка 1', title: 'Новые примеры',
         body: `<p>Начните с записей, ради которых меняли скрипт: граница, неудачная установка, запись без версии. Рядом поставьте ожидание и факт.</p>
           <p>Три строки сошлись, одна нет? Работу пора возвращать. Скрипт, который ошибается в одном случае, на реальных логах ошибётся много раз.</p>`,
-        scene: { type: 'table', props: { title: 'Ожидание и факт', badge: 'Вымышленные записи', columns: ['Запись', 'Ожидание', 'Факт'], rows: resultRows('ignore-status', [CASES.border, CASES.failed, CASES.unknown, CASES.ten]) } }
+        scene: { type: 'table', props: { title: 'Ожидание и факт', badge: 'Вымышленный пример', columns: ['Запись', 'Ожидание', 'Факт'], rows: resultRows('ignore-status', [CASES.border, CASES.failed, CASES.unknown, CASES.ten]) } }
       },
       {
         id: 'old', tag: 'Проверка 2', title: 'Старые примеры',

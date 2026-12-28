@@ -46,7 +46,7 @@ test('on paper there is only the memo, black on white in both themes', async t =
 test('the template is copied from a file, with and without the new clipboard', async t => {
   const template = memos.find(({ id }) => id === 'request').copy;
   const press = `(async () => {
-    window.addEventListener('copy', event => { window.copied = event.clipboardData.getData('text/plain'); });
+    window.addEventListener('copy', event => { window.copied = event.target.value; });
     document.querySelector('[data-copy]').focus();
     document.querySelector('[data-copy]').click();
     await new Promise(resolve => { setTimeout(resolve, 100); });

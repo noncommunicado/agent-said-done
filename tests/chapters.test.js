@@ -14,12 +14,25 @@ const known = { terms: ids(Course.glossary), links: ids(Course.links), scenes: C
 const chapter = id => Course.chapters.find(item => item.id === id);
 const taskOf = ({ steps }) => steps.find(step => step.task).task;
 
-test('the site has chapters, in the order of the contents', () => {
-  assert.ok(Course.chapters.length);
-  assert.deepEqual(ids(Course.chapters), ids(Course.outline).filter(id => chapter(id))); // some chapters may not be written yet
+test('the site has the chapters of the contents from the first one on, without gaps', () => {
+  assert.ok(Course.chapters.length >= 10);
+  assert.deepEqual(ids(Course.chapters), ids(Course.outline).slice(0, Course.chapters.length));
   for (const { id, number, title } of Course.chapters) {
     const row = Course.outline.find(item => item.id === id);
     assert.deepEqual([number, title], [row.number, row.title]);
+  }
+});
+
+test('every term is explained in the chapter that the glossary names', () => {
+  assert.equal(Course.glossary.length, 40);
+  for (const { id, chapter: place } of Course.glossary) assert.ok(JSON.stringify(chapter(place).steps).includes(`data-term=\\"${id}\\"`), `${id}: ${place}`);
+});
+
+test('a term is marked in the same way everywhere: the link is on the Russian words, the English ones follow in brackets', () => {
+  for (const { id, steps } of Course.chapters) {
+    const text = JSON.stringify(steps);
+    assert.doesNotMatch(text, /\(<a [^>]*data-term/, id);
+    assert.doesNotMatch(text, /data-term=[^>]*><span class=\\"keep/, `${id}: the line under a term does not reach into .keep, put the class on the link`);
   }
 });
 
@@ -182,7 +195,7 @@ const sceneOf = (id, step) => chapter(id).steps.find(item => item.id === step).s
 test('ch06: the whole request answers everything the earlier chapters showed was missing', () => {
   const { text } = sceneOf('ch06', 'proof').props.messages[0];
   for (const part of [/только об успешных/, /как числа: 5\.10 новее/, /версии нет.*CHECK MANUALLY/, /Меняй только <code>find_software\.py/, /на файле <code>example\.jsonl<\/code> с вымышленными записями, другие логи не открывай.*команду и её полный вывод/]) assert.match(text, part);
-  const rows = [...text.matchAll(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map(([, record, answer]) => [record.replace(/\u00a0/g, ' '), answer]);
+  const rows = [...text.matchAll(/<tr><td>(.*?)<\/td><td[^>]*>(.*?)<\/td><\/tr>/g)].map(([, record, answer]) => [record.replace(/\u00a0/g, ' '), answer]);
   assert.deepEqual(rows, [
     ['NetPult 5.1, успешно', 'сообщить'], ['NetPult 5.1.3, успешно', 'сообщить'], ['NetPult 5.2, успешно', 'молчать'], ['NetPult 5.10, успешно', 'молчать'],
     ['NetPult 4.9, ошибка 1603', 'молчать'], ['Zip 1.0, успешно', 'молчать'], ['NetPult без версии, успешно', 'проверить вручную']

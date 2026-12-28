@@ -132,7 +132,7 @@
   function recordRow(record, index, { name, named, canRemove }) {
     const id = `${name}-record-${index}`;
     const isNamed = named === `record-${index}`;
-    return `<li class="catch__record${isNamed ? ' is-wrong' : ''}" data-item data-record>
+    return `<li class="catch__record${isNamed ? ' is-wrong' : ''}" data-item data-record${isNamed ? ' data-named' : ''}>
       <div class="catch__row" role="group" aria-labelledby="${id}">
         <p class="catch__number tag" id="${id}"><span>Запись</span> ${index + 1}</p>
         ${CHOICES.map(({ key, label, options }) => `<label class="catch__choice"><span class="catch__label tag">${label}</span>
@@ -195,13 +195,15 @@
       const button = event.target.closest('button');
       if (!button) return;
       const records = read(el);
-      const marked = [...el.querySelectorAll('[data-record]')].findIndex(row => row.matches('.is-wrong'));
+      const rows = [...el.querySelectorAll('[data-record]')];
+      const marked = rows.findIndex(row => row.matches('.is-wrong'));
       if (button.dataset.remove === undefined) {
         change([...records, NEW], marked < 0 ? null : `record-${marked}`);
         place.querySelector(`[data-key="version-${records.length}"]`).focus();
         return;
       }
       const index = Number(button.dataset.remove);
+      if ('named' in rows[index].dataset) place.closest('.task').querySelector('.result__named')?.remove(); // «Начните с этого» is about a record that is gone
       change(records.filter((record, i) => i !== index), marked < 0 || marked === index ? null : `record-${marked - (index < marked ? 1 : 0)}`);
       // The same button may be disabled now: one record always stays.
       place.querySelector(`[data-key="version-${Math.min(index, records.length - 2)}"]`).focus();

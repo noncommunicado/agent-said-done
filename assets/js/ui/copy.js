@@ -1,4 +1,4 @@
-// A command with a button that copies it. The site also works from a disk, where a browser may not offer the clipboard,
+// Copying, and a command with a button that copies it. The site also works from a disk, where a browser may not offer the clipboard,
 // so there is a second way, and a third one: the text is selected and the reader copies it.
 (function (Course) {
   'use strict';
@@ -42,7 +42,7 @@
   function html(command) {
     return `<div class="command" data-command>
       <code class="command__text" data-command-text>${Course.lesson.lineHtml(command, 'text')}</code>
-      <button class="button command__button" type="button" data-copy="${esc(command)}" aria-label="Копировать команду ${esc(command)}"><span>Копировать</span><span>Скопировано</span></button>
+      <button class="button command__button" type="button" data-copy="${esc(command)}" aria-label="Скопировать команду ${esc(command)}"><span>Скопировать</span><span>Скопировано</span></button>
       <p class="sr-only" role="status" data-copy-status></p>
     </div>`;
   }

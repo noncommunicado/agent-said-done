@@ -14,6 +14,7 @@
   'use strict';
 
   const { esc, icon } = Course.ui;
+  const { START_HERE } = Course.tasks;
   const keyOf = (fork, option) => `${fork.id}.${option.id}`;
 
   // Tasks.js shuffles `items` with the number of the attempt, so after an error the options stand in another order.
@@ -53,8 +54,7 @@
   }
 
   function choiceHtml(fork, option, before, isNamed) {
-    const mark = isNamed ? `<p class="mark">${icon('cross')}<span>Начните с этого</span></p>` : '';
-    return `<li class="talk__choice${isNamed ? ' is-wrong' : ''}" data-fork="${esc(fork.id)}" data-choice="${esc(option.id)}"><ul>${said('you', option.text)}</ul>${mark}</li>
+    return `<li class="talk__choice${isNamed ? ' is-wrong' : ''}" data-fork="${esc(fork.id)}" data-choice="${esc(option.id)}"><ul>${said('you', option.text)}</ul>${isNamed ? START_HERE : ''}</li>
       ${said('agent', resolve(option.result, { ...before, [fork.id]: option.id }))}`;
   }
 
@@ -93,11 +93,13 @@
   }
 
   // The reader comes back to a conversation that is not sent yet: the last words are on the screen, not the first ones.
-  // Only the box of the task scrolls. On a phone the page scrolls as a whole, and it opens with the text of the step.
+  // Only the box of the task scrolls. On a phone the page scrolls as a whole and opens with the text of the step,
+  // so there a button above the conversation leads to the last words (the look: layout.css). It goes with the next choice.
   function resume(box) {
     const last = [...box.querySelectorAll('[data-choice]')].at(-1);
     const scroll = box.closest('.task__scroll');
     if (!last || !scroll || box.querySelector('[data-restart]') || box.closest('fieldset').disabled) return;
+    box.querySelector('.talk').insertAdjacentHTML('afterbegin', '<p class="talk__jump"><button class="button" type="button" data-jump>К последнему ответу</button></p>');
     requestAnimationFrame(() => {
       const { scrollPaddingTop } = getComputedStyle(scroll);
       scroll.scrollTop += last.getBoundingClientRect().top - scroll.getBoundingClientRect().top - (parseFloat(scrollPaddingTop) || 0);
@@ -134,6 +136,8 @@
         } else if (event.target.closest('[data-restart]')) {
           change({});
           goTo(box, '.chat');
+        } else if (event.target.closest('[data-jump]')) {
+          goTo(box, `[data-fork="${[...el.querySelectorAll('[data-choice]')].at(-1).dataset.fork}"]`);
         }
       });
     }

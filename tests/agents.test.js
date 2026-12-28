@@ -24,6 +24,12 @@ test('both agents have all five topics with an official page and a date', () => 
   }
 });
 
+test('every hint makes sense alone: a step shows one topic without the others', () => {
+  for (const [id, { items }] of Object.entries(Course.agents)) {
+    for (const { topic, where } of items) for (const text of Object.values(where)) assert.doesNotMatch(text.replace(/<[^>]*>/g, ''), /^(?:Тот|Та|Там) же/, `${id}: ${topic}`);
+  }
+});
+
 test('the agents of the site are the ones the progress can store', () => {
   const store = Course.createStore({ getItem: () => null, setItem() {}, removeItem() {} });
   for (const id of Object.keys(Course.agents)) {

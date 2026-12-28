@@ -1,5 +1,5 @@
 // Pages by view name: Course.pages[view](el, ctx). The step page is in lesson.js, «Подготовка» in prepare.js.
-// Later tasks replace the placeholders.
+// A later task replaces the placeholder of «Итоги курса».
 (function (Course) {
   'use strict';
 
@@ -233,27 +233,6 @@
     </section>`;
   }
 
-  // Copies plain text. From a file, or without a permission, the browser may refuse the new way, so there is the old one too.
-  // The text stays selected when neither works: then Ctrl+C is enough.
-  async function copyText(text, shown) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (error) {
-      const selection = window.getSelection();
-      selection.selectAllChildren(shown);
-      const put = event => {
-        event.clipboardData.setData('text/plain', text);
-        event.preventDefault();
-      };
-      document.addEventListener('copy', put);
-      const isCopied = document.execCommand('copy');
-      document.removeEventListener('copy', put);
-      if (isCopied) selection.removeAllRanges();
-      return isCopied;
-    }
-  }
-
   function memos(el, ctx) {
     const { id } = ctx.route;
     const memo = Course.memos.find(item => item.id === id);
@@ -278,9 +257,10 @@
     if (button) button.addEventListener('click', async () => {
       const message = el.querySelector('[data-message]');
       message.textContent = ''; // the same words again are read again
-      const isCopied = await copyText(memo.copy, el.querySelector('[data-template]'));
+      const isCopied = await Course.copy.write(memo.copy);
+      if (!isCopied) window.getSelection().selectAllChildren(el.querySelector('[data-template]')); // then Ctrl+C is enough
       message.className = `message message--${isCopied ? 'ok' : 'bad'}`;
-      message.textContent = isCopied ? 'Шаблон скопирован. Вставьте его в поле запроса или в документ.' : 'Браузер не дал скопировать. Текст выделен: нажмите Ctrl+C, на Mac Cmd+C.';
+      message.textContent = isCopied ? 'Шаблон скопирован. Вставьте его в поле запроса или в документ.' : 'Браузер не дал скопировать. Текст выделен: нажмите Ctrl+C, в macOS Cmd+C.';
     });
   }
 

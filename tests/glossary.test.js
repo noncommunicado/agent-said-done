@@ -14,9 +14,9 @@ const ALL = ['agent', 'model', 'prompt', 'context', 'context-window', 'token', '
   'branch', 'diff', 'restore', 'merge-request', 'script', 'input', 'output', 'condition', 'json', 'cli',
   'terminal', 'criteria', 'edge-case', 'expected-result', 'test', 'regression', 'mcp', 'mcp-server', 'mcp-client', 'elk'];
 
-// ---------- The real glossary, before the fixtures are added ----------
+// ---------- The list ----------
 
-const real = [...C.glossary];
+const real = C.glossary;
 
 test('the glossary has all 40 terms', () => {
   assert.equal(ALL.length, 40);
@@ -42,16 +42,6 @@ test('an explanation is one to three sentences, and the chapter exists', () => {
 // ---------- Search ----------
 
 const term = (id, ru, en, aliases, chapter, text = 'Объяснение.') => ({ id, ru, en, aliases, chapter, text, example: 'Пример.' });
-for (const item of [
-  term('diff', 'разница', 'diff', ['дифф'], 'ch04', 'Что изменилось в файле: какие строки добавлены, какие удалены.'),
-  term('commit', 'снимок', 'commit', ['коммит'], 'ch04'),
-  term('merge-request', 'запрос на слияние', 'merge request', ['мёрж-реквест'], 'ch04'),
-  term('git', 'Git', 'git', ['гит'], 'ch04', 'Программа, которая хранит снимки папки.'),
-  term('branch', 'ветка', 'branch', ['бранч'], 'ch04', 'Отдельная дорожка снимков в git.'),
-  term('repository', 'репозиторий', 'repository', ['репо'], 'ch04'),
-  term('condition', 'условие', 'condition', [], 'ch05')
-]) if (!C.glossary.some(({ id }) => id === item.id)) C.glossary.push(item); // the real ones take their place after the merge
-
 const first = query => (C.search(query)[0] || {}).href;
 
 test('diff is found in Russian, in English, by an alias and with other endings', () => {

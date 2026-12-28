@@ -25,8 +25,15 @@
     const choices = [...document.querySelectorAll('[data-choice]')];
     ok(choices.length === count, `${count} saved choices, got ${choices.length}`);
     ok(!box().contains(document.activeElement), 'the focus stays outside the conversation');
+    const jump = find('[data-jump]');
+    ok(jump.checkVisibility() === isPhone(), 'the way to the last answer is offered on a phone only');
     if (isPhone()) {
       ok(window.scrollY === 0, `a phone opens the step at its text, scrolled by ${window.scrollY}`);
+      jump.click();
+      const { top } = choices.at(-1).getBoundingClientRect();
+      const header = find('.header').getBoundingClientRect().bottom;
+      ok(top >= header && top < window.innerHeight / 2, `the button leads to the last answer: ${top} under ${header}`);
+      ok(document.activeElement === choices.at(-1), 'the focus goes with it');
       return;
     }
     const [frame, last] = [box(), choices.at(-1)].map(el => el.getBoundingClientRect());
@@ -46,8 +53,9 @@
 
   function tabsAreInSight() {
     const tab = find('[data-tab="B"]').getBoundingClientRect();
+    const { top } = find('.verdict__tabs').getBoundingClientRect();
     const limit = isPhone() ? find('.header').getBoundingClientRect().bottom : box().getBoundingClientRect().top;
-    ok(tab.top >= limit && tab.top < limit + 24, `the tabs stick to the edge ${limit}, got ${tab.top}`);
+    ok(Math.abs(top - limit) <= 1, `the tabs stick to the edge ${limit}, got ${top}`);
     const hit = document.elementFromPoint(tab.left + tab.width / 2, tab.top + tab.height / 2);
     ok(hit && hit.closest('[data-tab="B"]'), 'nothing lies over the tabs');
     ok(isPhone() || getComputedStyle(box()).maskImage.split('gradient').length <= 2, 'no fade over the tabs');
@@ -60,6 +68,7 @@
       async 'an untouched conversation opens at its beginning'() {
         await reopen('#/8/8');
         ok(box().scrollTop === 0, 'not scrolled');
+        ok(!find('[data-jump]'), 'no way to an answer that is not there');
       },
       async 'a conversation with errors opens at the result'() {
         choose(4);

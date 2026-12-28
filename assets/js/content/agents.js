@@ -1,7 +1,8 @@
 // Where to find the same five things in Codex and in Claude Code. Names of buttons and modes stay in English, as on the screen.
 // Checked against the official documentation on the date in checkedOn; open the pages again before changing a name.
 // Course.agents[id]: { name, app, checkedOn, items: [{ topic, title, where: { app, vscode }, links: { app, vscode }, url }] }
-// where: HTML, a short instruction for the desktop app and for the VS Code extension; links: the pages it comes from;
+// where: HTML, a short instruction for the desktop app and for the VS Code extension. Each one is also shown alone,
+// so it never points at another one («там же»); links: the pages it comes from;
 // url: the main page of the topic.
 (function (Course) {
   'use strict';
@@ -33,16 +34,16 @@
       items: [
         item('plan',
           place('Наберите <code>/plan</code> в поле запроса. Повторите команду, чтобы выйти из режима.', `${CODEX}reference/slash-commands`),
-          place('Та же команда <code>/plan</code> в поле запроса Codex.', `${CODEX}developer-commands?surface=ide`)),
+          place('Команда <code>/plan</code> в поле запроса Codex.', `${CODEX}developer-commands?surface=ide`)),
         item('permissions',
           place('Переключатель под полем запроса. <strong>Ask for approval</strong>: решаете вы. <strong>Approve for me</strong>: решает другой ИИ.', `${CODEX}permission-modes`),
-          place('Там же. Набор режимов может отличаться.', `${CODEX}permission-modes`)),
+          place('Переключатель под полем запроса. Набор режимов может отличаться.', `${CODEX}permission-modes`)),
         item('diff',
           place('Вкладка изменений (review): <strong>Ctrl+Shift+G</strong>.', `${CODEX}code-review?surface=app`),
           place('Раздел <strong>Source Control</strong> в VS Code. О своей кнопке Codex документация молчит.', VSCODE)),
         item('rules-file',
           place('Файл <code>AGENTS.md</code> в папке проекта. Черновик создаёт команда <code>/init</code>.', `${CODEX}agent-configuration/agents-md`),
-          place('Тот же <code>AGENTS.md</code>, его можно открыть рядом с кодом.', `${CODEX}agent-configuration/agents-md`)),
+          place('Файл <code>AGENTS.md</code> в папке проекта. Его можно открыть рядом с кодом.', `${CODEX}agent-configuration/agents-md`)),
         item('new-session',
           place('Кнопка <strong>New chat</strong> (новый разговор) в вашем проекте или <strong>Ctrl+N</strong>.', `${CODEX}projects`),
           place('<strong>Ctrl+N</strong>, когда открыта панель Codex.', `${CODEX}developer-commands?surface=ide`))
@@ -57,14 +58,14 @@
           place('Список режимов под полем запроса, пункт <strong>Plan</strong> (план).', `${CLAUDE}desktop#choose-a-permission-mode`),
           place('Нажмите название режима внизу поля запроса и выберите <strong>Plan</strong>.', `${CLAUDE}vs-code-guide#review-a-plan`)),
         item('permissions',
-          place('Тот же список режимов. <strong>Manual</strong>: решаете вы. <strong>Auto</strong>: решает другой ИИ.', `${CLAUDE}desktop#choose-a-permission-mode`),
-          place('Тот же список. Новый разговор обычно начинается с Auto.', `${CLAUDE}vs-code-guide#switch-permission-modes`)),
+          place('Список режимов под полем запроса. <strong>Manual</strong>: решаете вы. <strong>Auto</strong>: решает другой ИИ.', `${CLAUDE}desktop#choose-a-permission-mode`),
+          place('Название режима внизу поля запроса. Новый разговор обычно начинается с <strong>Auto</strong>.', `${CLAUDE}vs-code-guide#switch-permission-modes`)),
         item('diff',
           place('Кнопка <strong>Changes</strong> (изменения) вверху сессии.', `${CLAUDE}desktop#review-changes-with-diff-view`),
           place('<strong>Ctrl+Shift+P</strong>, <strong>Claude Code: Review Session Changes</strong>. Видно не всё.', `${CLAUDE}vs-code-guide#review-a-sessions-changes`)),
         item('rules-file',
           place('Файл <code>CLAUDE.md</code> в папке проекта. Если его нет, агент читает <code>AGENTS.md</code>.', `${CLAUDE}memory#claude-md-files`),
-          place('Тот же <code>CLAUDE.md</code>, его можно открыть рядом с кодом.', `${CLAUDE}memory#claude-md-files`)),
+          place('Файл <code>CLAUDE.md</code> в папке проекта. Его можно открыть рядом с кодом.', `${CLAUDE}memory#claude-md-files`)),
         item('new-session',
           place('Кнопка <strong>New session</strong> (новая сессия) сбоку или <strong>Ctrl+N</strong>.', `${CLAUDE}desktop#work-in-parallel-with-sessions`),
           place('<strong>Ctrl+Shift+P</strong>, затем <strong>Claude Code: Open in New Tab</strong>.', `${CLAUDE}vs-code-guide#run-multiple-conversations`))

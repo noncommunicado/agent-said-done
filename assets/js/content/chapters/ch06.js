@@ -28,8 +28,8 @@
 
   const answerTo = ({ host }) => (YES.includes(host) ? 'сообщить' : UNKNOWN.includes(host) ? 'проверить вручную' : 'молчать');
   const nameOf = ({ name, version, status }) => `${name}${version ? `${NB}${version}` : ' без версии'}, ${Course.sim.isInstalled(status) ? 'успешно' : `ошибка${NB}${status}`}`;
-  const EXAMPLES = `<div class="table-box"><table class="table"><thead><tr><th>Запись</th><th>Ожидание</th></tr></thead>
-    <tbody>${CASES.map(item => `<tr><td>${nameOf(item)}</td><td>${answerTo(item)}</td></tr>`).join('')}</tbody></table></div>`;
+  const EXAMPLES = `<div class="table-box table-box--stack"><table class="table"><thead><tr><th>Запись</th><th>Ожидание</th></tr></thead>
+    <tbody>${CASES.map(item => `<tr><td>${nameOf(item)}</td><td data-label="Ожидание: ">${answerTo(item)}</td></tr>`).join('')}</tbody></table></div>`;
 
   const FIRST_REQUEST = `Исправь <code>find_software.py</code>: в отчёте должны остаться только версии NetPult ниже${NB}5.2.`;
   const GOAL = `Исправь учебный скрипт <code>find_software.py</code>. В версиях NetPult ниже${NB}5.2 нашли уязвимость. По отчёту мы обновим программу.`;
@@ -133,7 +133,7 @@
     steps: [
       {
         id: 'gaps', tag: 'Пробелы', title: 'О чём вы забыли, агент решит сам',
-        body: `<p>Перед вами ваш первый запрос (<a data-term="prompt">prompt</a>). Так называют текст с задачей для агента.</p>
+        body: `<p>Перед вами ваш первый <a data-term="prompt">запрос</a> (prompt). Так называют текст с задачей для агента.</p>
           <p>Попросите соседа купить хлеба, и сорт он выберет сам. Агент делает так же. Иногда он задаёт вопросы, но рассчитывать на это нельзя. Правила для записи без версии в запросе нет, и это лишь один из пробелов.</p>`,
         scene: { type: 'builder', props: { request: [{ title: 'Первый запрос', text: FIRST_REQUEST, accent: true }], guesses: guessesAfter(0) } }
       },
@@ -145,14 +145,14 @@
       },
       {
         id: 'criteria', tag: 'Критерии', title: 'Когда сообщать, а когда молчать',
-        body: `<p>Критерии (<a data-term="criteria">criteria</a>) — это правила, по которым видно, верен ли результат. Скрипту нужны три: о чём сообщать, о чём молчать и что делать, если ответ неясен.</p>
+        body: `<p><a data-term="criteria">Критерии</a> (criteria) — это правила, по которым видно, верен ли результат. Скрипту нужны три: о чём сообщать, о чём молчать и что делать, если ответ неясен.</p>
           <p>Версии агент однажды уже сравнил как текст. Поэтому напишите, как их сравнивать, и сразу дайте пример.</p>`,
         scene: grown(2)
       },
       {
         id: 'examples', tag: 'Примеры', title: 'Записи трёх видов',
         body: `<p>Правило можно понять по-разному. Пример с готовым ответом оставляет меньше сомнений. Возьмите вымышленные записи трёх видов: «да», «нет» и «спорно».</p>
-          <p>Полезнее всего пограничные случаи (<a data-term="edge-case">edge case</a>), в которых чаще ошибаются. Здесь это версия ровно${NB}5.2 и запись без версии.</p>`,
+          <p>Полезнее всего <a data-term="edge-case">граничные случаи</a> (edge case), в которых чаще ошибаются. Здесь это версия ровно${NB}5.2 и запись без версии.</p>`,
         scene: {
           type: 'trays',
           props: {
