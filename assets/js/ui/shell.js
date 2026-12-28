@@ -42,7 +42,12 @@
   const paragraphs = html => (BLOCKS.test(html) ? html : `<p>${html}</p>`);
 
   const CONTROLS = ['button', 'input', 'select', 'textarea'].map(name => `${name}:not(:disabled)`).join() + ', a[href], [tabindex]';
-  const keyOf = el => el.dataset.key || el.id || (el.name && `${el.name} ${el.matches('[type=radio], [type=checkbox]') ? el.value : ''}`);
+  const keyOf = el => el.dataset.key || el.dataset.term || el.id || (el.name && `${el.name} ${el.matches('[type=radio], [type=checkbox]') ? el.value : ''}`);
+
+  // Terms of the glossary are written without an address: <a data-term="diff">.
+  function linkTerms(root) {
+    for (const term of root.querySelectorAll('a[data-term]:not([href])')) term.href = href({ view: 'glossary', id: term.dataset.term });
+  }
 
   // Replaces a part of the page and gives the focus back to the same control. redraw() returns the new part.
   // A control is recognised by data-key, id or name; if it is gone, the focus moves to the one in its place.
@@ -53,6 +58,7 @@
     const place = [...before.querySelectorAll(CONTROLS)].indexOf(active);
     const caret = active.matches('input, textarea') ? [active.selectionStart, active.selectionEnd] : [null];
     const after = redraw();
+    linkTerms(after); // a link without an address cannot take the focus
     const controls = [...after.querySelectorAll(CONTROLS)];
     const target = (key && controls.find(el => keyOf(el) === key)) || controls[Math.min(Math.max(place, 0), controls.length - 1)];
     if (target) {
@@ -63,18 +69,23 @@
   }
 
   // Fades the edge of a scrolling box behind which there is more. The look is in components.css.
+  // The height of the contents has no event of its own, so everything that can change it is watched:
+  // the size of the box and of its children, new children, and the end of an animation that moves them.
   function showEdges(box) {
     box.classList.add('edges');
     const update = () => {
-      box.toggleAttribute('data-above', box.scrollTop > 1);
-      box.toggleAttribute('data-below', box.scrollTop + box.clientHeight < box.scrollHeight - 1);
+      const canScroll = ['auto', 'scroll'].includes(getComputedStyle(box).overflowY); // on a phone the page scrolls instead
+      box.toggleAttribute('data-above', canScroll && box.scrollTop > 1);
+      box.toggleAttribute('data-below', canScroll && box.scrollTop + box.clientHeight < box.scrollHeight - 1);
     };
-    box.addEventListener('scroll', update, { passive: true });
-    const observer = new ResizeObserver(() => {
+    for (const event of ['scroll', 'animationend', 'transitionend']) box.addEventListener(event, update, { passive: true });
+    const sizes = new ResizeObserver(() => {
       if (box.isConnected) update();
-      else observer.disconnect();
+      else sizes.disconnect();
     });
-    for (const el of [box, ...box.children]) observer.observe(el);
+    const watch = () => { for (const el of [box, ...box.children]) sizes.observe(el); };
+    new MutationObserver(watch).observe(box, { childList: true }); // observe() reports the size at once, so update() follows
+    watch();
     update();
   }
 
@@ -198,14 +209,18 @@
       </div>`;
   }
 
-  // Scrolls only the given box, and only as far as the current chapter needs.
+  // Scrolls only the given box, and only as far as the current chapter needs to stand clear of the fades.
+  // At the very start and end the list cannot scroll further, and there is no fade there.
   function showCurrent(box) {
     const current = box.querySelector('.tree__item[aria-current]');
     if (!current) return;
     const item = current.getBoundingClientRect();
     const frame = box.getBoundingClientRect();
-    if (item.top < frame.top) box.scrollTop -= frame.top - item.top;
-    else if (item.bottom > frame.bottom) box.scrollTop += item.bottom - frame.bottom;
+    const fade = parseFloat(getComputedStyle(box).scrollPaddingTop) || 0;
+    const above = frame.top + fade - item.top;
+    const below = item.bottom - (frame.bottom - fade);
+    if (above > 0) box.scrollTop -= above;
+    else if (below > 0) box.scrollTop += below;
   }
 
   function redrawTree(tree, state) {
@@ -214,6 +229,7 @@
     tree.innerHTML = treeHtml(state);
     const list = tree.querySelector('.tree__nav');
     list.scrollTop = scrollTop;
+    showEdges(list); // first: the height of the fade comes with it
     showCurrent(list);
   }
 
@@ -271,6 +287,7 @@
       els.drawer.showModal();
       showCurrent(find('[data-drawer-body]'));
     });
+    showEdges(find('[data-drawer-body]'));
     els.drawer.addEventListener('click', event => {
       if (event.target === els.drawer || event.target.closest('a, [data-close]')) els.drawer.close();
     });
@@ -347,6 +364,6 @@
     return { stage: slot('stage'), step: slot('step'), side: slot('side'), next: el.querySelector('[data-next]') };
   }
 
-  Course.ui = { esc, quote, icon, badge, paragraphs, keepFocus, showEdges, progressBar, recordHtml, confirm };
+  Course.ui = { esc, quote, icon, badge, paragraphs, linkTerms, keepFocus, showEdges, progressBar, recordHtml, confirm };
   Course.shell = { mount, sync, lesson, rows, courseSummary, primaryAction, neighbours };
 })(globalThis.Course = globalThis.Course || {});

@@ -18,6 +18,7 @@ const SAMPLES = {
   'svg-text': 'section#svg-text > svg > text',
   'small-text': 'section#small-text > svg > text',
   'row-height': 'div.card.tall',
+  fade: 'p.faded',
   target: 'button.low',
   console: 'layout-bad.html'
 };

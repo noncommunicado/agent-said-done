@@ -23,6 +23,10 @@
 <main></main>
 
 <!-- Must be found -->
+<template id="false-fade" data-expect="fade"><div class="edges" data-below><p>Всё видно, а край размыт</p></div></template>
+<template id="false-fade-above" data-expect="fade"><div style="height:60px;overflow-y:auto" data-above data-below><p>Раз</p><p>Два</p><p>Три</p><p>Четыре</p></div></template>
+<template id="no-fade" data-expect="fade"><div style="height:60px;overflow-y:auto"><p>Раз</p><p>Два</p><p>Три</p><p>Четыре</p></div></template>
+<template id="fade-left-by-animation" data-expect="fade"><style>@keyframes in { from { transform: translateY(80px) } }</style><div style="height:60px;overflow-y:auto" id="faded"><p style="animation:in 5s">Раз</p></div><script>faded.toggleAttribute('data-below', faded.scrollHeight > faded.clientHeight)</script></template>
 <template id="clamped" data-expect="clipped"><p style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;width:200px">Две строки текста, из которых видна только первая строка</p></template>
 <template id="hidden-height" data-expect="clipped"><div style="height:30px;overflow:hidden"><p>Первая строка</p><p>Вторая строка</p></div></template>
 <template id="spills" data-expect="clipped"><p style="width:80px;white-space:nowrap">Текст шире своего блока</p></template>
@@ -62,7 +66,8 @@
 <template id="ok-code" data-expect=""><pre class="card" style="overflow-x:auto">{"host.name": "PC-014", "package.name": "NetPult", "package.version": "5.10"}</pre></template>
 <template id="ok-code-wrap" data-expect=""><pre class="card" style="white-space:pre-wrap;overflow-wrap:anywhere;width:200px">host.name                                 PC-014      package.name      NetPult   </pre></template>
 <template id="ok-table" data-expect=""><div style="overflow-x:auto"><table style="border-collapse:collapse;white-space:nowrap"><tr><td class="card">Первая длинная ячейка</td><td class="card">Вторая длинная ячейка</td></tr></table></div></template>
-<template id="ok-scrolled-list" data-expect=""><div style="height:90px;overflow-y:auto" class="card"><p>Раз</p><p>Два</p><p>Три</p><p>Четыре</p><p>Пять</p></div><p>Текст под списком</p><p>Ещё текст под списком</p></template>
+<template id="ok-fade" data-expect=""><div class="edges"><p>Всё видно</p></div></template>
+<template id="ok-scrolled-list" data-expect=""><div style="height:90px;overflow-y:auto" class="card" data-below><p>Раз</p><p>Два</p><p>Три</p><p>Четыре</p><p>Пять</p></div><p>Текст под списком</p><p>Ещё текст под списком</p></template>
 <template id="ok-inline" data-expect=""><p>Абзац со <a href="#x">ссылкой в тексте</a>, <b>выделением</b>, <code style="background:silver">кодом</code> и верхним<sup>1</sup> индексом, который занимает несколько строк.</p></template>
 <template id="ok-field-icon" data-expect=""><div class="relative"><svg viewBox="0 0 16 16" style="position:absolute;top:12px;left:12px;width:16px;height:16px"><circle cx="8" cy="8" r="5"/></svg><input aria-label="Поиск" placeholder="Поиск" style="padding-left:36px"></div></template>
 <template id="ok-radio" data-expect=""><label style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="radio" style="min-height:0">Вернуть работу</label></template>

@@ -2,7 +2,7 @@
 (function (Course) {
   'use strict';
 
-  const { esc, paragraphs, showEdges } = Course.ui;
+  const { esc, paragraphs, linkTerms, showEdges } = Course.ui;
   const href = route => Course.router.href(route);
 
   // ---------- Code ----------
@@ -94,15 +94,6 @@
 
   // ---------- The page ----------
 
-  // Terms get their addresses here. Tasks and scenes draw themselves again, so the page is watched while it exists.
-  function linkTerms(root) {
-    const link = () => {
-      for (const term of root.querySelectorAll('a[data-term]:not([href])')) term.href = href({ view: 'glossary', id: term.dataset.term });
-    };
-    link();
-    new MutationObserver(link).observe(root, { childList: true, subtree: true });
-  }
-
   function page(el, ctx) {
     const { chapters, route, store } = ctx;
     const chapter = chapters.find(item => item.number === route.chapter);
@@ -145,7 +136,10 @@
       });
     }
 
-    linkTerms(el.firstElementChild);
+    // Tasks and scenes draw themselves again, so new terms are looked for while the step is on the page.
+    const lesson = el.firstElementChild;
+    linkTerms(lesson);
+    new MutationObserver(() => linkTerms(lesson)).observe(lesson, { childList: true, subtree: true });
     for (const box of el.querySelectorAll('.lesson__scroll, .task__scroll, .lesson__side')) showEdges(box);
   }
 
