@@ -607,3 +607,55 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 /* Task of chapter 5: a record beside the groups has half of the row, so its result goes under it */
 .sorting .record { grid-template-columns: auto minmax(0, 1fr); }
 .sorting .record__status { grid-column: 1 / -1; }
+
+/* ---------- Memos and links ---------- */
+
+.page.memo { gap: var(--space-24); }
+.memo > .memo__back, .memo > .title { margin-bottom: calc(-1 * var(--space-12)); }
+.memo__back { font-size: var(--size-sm); }
+.memo__part { display: grid; gap: var(--space-8); align-content: start; min-width: 0; }
+.memo__list { display: grid; gap: var(--space-4); padding-left: var(--space-24); list-style: disc; }
+.memo__list--steps { gap: var(--space-8); list-style: decimal; }
+.memo__pairs { display: grid; font-size: var(--size-md); }
+.memo__pair { display: grid; gap: 0 var(--space-16); padding: var(--space-8) 0; border-top: 1px solid var(--line); }
+.memo__pair dt { min-width: 0; font-weight: var(--weight-strong); }
+.memo__pair dd { min-width: 0; }
+.memo__pair--command, .memo__pair--long { gap: var(--space-4) var(--space-16); }
+.memo__command { display: block; padding: var(--space-4) var(--space-8) var(--space-4) calc(var(--space-8) + var(--code-hang)); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); font-size: var(--size-xs); font-weight: var(--weight-text); text-indent: calc(-1 * var(--code-hang)); }
+.memo__blank { color: var(--accent-text); }
+.memo__line { display: none; }
+.memo__part--yes, .memo__part--no, .memo__part--ask { padding-left: var(--space-12); border-left: var(--border-strong) solid var(--control-line); }
+.memo__part--yes { border-color: var(--ok); }
+.memo__part--no { border-color: var(--bad); }
+.memo__columns { display: grid; gap: var(--space-24); }
+.memo__foot { padding-top: var(--space-12); border-top: 1px solid var(--line); }
+@media (min-width: 720px) {
+  .memo__pair { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .memo__pair--command { align-items: baseline; }
+  .memo__pair--long { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}
+.links__group { margin-top: var(--space-12); }
+.links__group > .title { margin-bottom: var(--space-8); }
+
+/* On paper there is only the page itself. The colours and the smaller sizes for paper are in tokens.css. */
+@media print {
+  .header, .sidebar, .notice, .skip-link, .drawer, .popover, .memo__back, .memo__actions, .message { display: none !important; }
+  html .app, html .workspace { display: block; min-height: 0; height: auto; }
+  html .main, html .page { max-width: none; margin: 0; padding: 0; border: 0; }
+  html .main { padding: 0 1px; font-size: var(--size-md); } /* 1px: a border at the very edge is cut off */
+  .page.memo, .memo__columns { gap: var(--space-12); }
+  .memo__part { gap: var(--space-4); }
+  .memo__list--steps { gap: var(--space-4); }
+  .memo__command { padding-block: 0; }
+  .memo > .title { margin-bottom: 0; }
+  .memo a { color: inherit; text-decoration: none; }
+  .memo__part, .memo__pair, .memo li, .memo__template, .entry { break-inside: avoid; }
+  .memo .title { break-after: avoid; }
+  .memo__pair { grid-template-columns: minmax(0, 2fr) minmax(0, 4fr); padding: var(--space-4) 0; }
+  .memo__pair--long { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .memo__list--checks { list-style: none; }
+  .memo__list--checks li { position: relative; }
+  .memo__list--checks li::before { content: ""; position: absolute; top: 0.25em; left: calc(-1 * var(--space-24)); width: 0.875em; height: 0.875em; border: 1px solid var(--control-line); }
+  .memo__line { display: block; margin: var(--space-12) 0; border-bottom: 1px solid var(--control-line); }
+  .memo .code, .memo .callout { padding: var(--space-8) var(--space-12); border: 1px solid var(--line); }
+}

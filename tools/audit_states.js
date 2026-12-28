@@ -207,4 +207,24 @@
     { route: '#/glossary', name: 'filtered', run() { type(need('[data-filter]'), 'mcp'); need('.entry'); } },
     { route: '#/glossary', name: 'filtered to nothing', run() { type(need('[data-filter]'), 'оченьдлинноесловокоторогонигдевкурсенетинебудет'); need('.empty'); } }
   );
+
+  // ---------- Memos and links ----------
+
+  // Presses «Скопировать» in a browser that allows it or not, and waits for the words about the result.
+  async function copy(isAllowed) {
+    navigator.clipboard.writeText = async () => { if (!isAllowed) throw new Error('not allowed'); };
+    if (!isAllowed) document.execCommand = () => false;
+    need('[data-copy]').click();
+    await pause();
+    need(`[data-message].message--${isAllowed ? 'ok' : 'bad'}`);
+  }
+
+  for (const { id } of Course.memos) Course.auditStates.push({ route: `#/memos/${id}`, name: 'memo', run: () => need('.memo [data-print]') });
+  Course.auditStates.push(
+    { route: '#/memos/request', name: 'copied', run: () => copy(true) },
+    { route: '#/memos/request', name: 'copying refused', run: () => copy(false) },
+    { route: '#/memos/no-such-memo', name: 'unknown memo', run: () => need('.page .callout') },
+    { route: `#/links/${Course.links.at(-1).id}`, name: 'one link', run: () => need('.entry[aria-current]') },
+    { route: '#/links/no-such-link', name: 'unknown link', run: () => need('.page .callout') }
+  );
 })(globalThis.Course);
