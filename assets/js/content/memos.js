@@ -1,5 +1,5 @@
-// One-page memos: { id, title, about, chapters, html, copy }. The page is in ui/pages.js, the look in components.css.
-// about: one line for the list; chapters: where the course explains it; copy: plain text for the button «Скопировать», optional.
+// One-page memos: { id, title, aliases, about, chapters, html, copy }. The page is in ui/pages.js, the look in components.css.
+// about: one line for the list; aliases: other names for the search, optional; chapters: where the course explains it; copy: plain text for the button «Скопировать», optional.
 // The rules repeat the chapters word for word: tests/reference-data.test.js compares them. Each memo fits one A4 sheet.
 (function (Course) {
   'use strict';
@@ -10,9 +10,13 @@
   const list = items => `<ul class="memo__list">${items.map(item => `<li>${item}</li>`).join('')}</ul>`;
   const checks = items => `<ul class="memo__list memo__list--checks">${items.map(item => `<li>${item}</li>`).join('')}</ul>`;
   const steps = items => `<ol class="memo__list memo__list--steps">${items.map(item => `<li>${item}</li>`).join('')}</ol>`;
-  // Pairs: a command or a word on the left, its meaning on the right. An option of a command stays whole at the end of a line.
-  const code = text => `<code>${text.replace(/--[\w-]+(?:=\w+)?/g, '<span class="keep">$&</span>')}</code>`;
-  const pairs = rows => `<dl class="memo__pairs">${rows.map(([name, text]) => `<div class="memo__pair"><dt>${name}</dt><dd>${text}</dd></div>`).join('')}</dl>`;
+  // Pairs: a word or a command on the left, its meaning on the right. A command that is too long for the left side takes a row of its own.
+  const pair = (name, text, look = '') => `<div class="memo__pair${look && ` memo__pair--${look}`}"><dt>${name}</dt><dd>${text}</dd></div>`;
+  const pairs = rows => `<dl class="memo__pairs">${rows.map(([name, text]) => pair(name, text)).join('')}</dl>`;
+  // Every command has its own box, and the rest of a long one starts a bit to the right: it must not look like two commands.
+  const SHORT = 28;
+  const command = text => `<code class="memo__command">${text.replace(/--[\w-]+(?:=\w+)?/g, '<span class="keep">$&</span>')}</code>`;
+  const commands = rows => `<dl class="memo__pairs">${rows.map(([line, text]) => pair(command(line), text, line.length > SHORT ? 'long' : 'command')).join('')}</dl>`;
 
   // ---------- The request ----------
 
@@ -36,7 +40,7 @@
 Если понадобится изменить другой файл, сначала спроси.
 
 Доказательство:
-Запусти скрипт на вымышленных логах. Покажи команду и её полный вывод.
+Запусти скрипт на файле [имя файла] с вымышленными записями, другие логи не открывай. Покажи команду и её полный вывод.
 
 Сначала покажи план и подожди моего согласия.`;
 
@@ -48,31 +52,32 @@
       id: 'git', title: 'Git на каждый день', chapters: ['ch04', 'ch09'],
       about: 'Снимок до агента, проверка после него, возврат файла и команда для каждого случая.',
       html: [
-        '<p>Команды набирают в терминале, открытом в папке проекта. То же самое можно сделать кнопками в <span class="keep">VS Code,</span> в разделе Source Control.</p>',
-        part('До агента: сделайте снимок', pairs([
-          [code('git status'), 'Показать, какие файлы изменились или появились. Прочитайте этот список: паролей и реальных логов в снимке быть не должно.'],
-          [code('git add .'), 'Отобрать в снимок все изменения в папке.'],
-          [code('git commit -m "до агента"'), 'Сделать снимок с подписью «до агента».']
-        ])),
-        part('После агента: посмотрите, что изменилось', pairs([
-          [code('git status'), 'Сначала эта команда. Она покажет изменённые и новые файлы.'],
-          [code('git diff'), 'Потом эта. Она покажет строки, но о новых файлах промолчит. О каждой правке спросите: «Просили ли об этом?»']
-        ])),
-        part('Если нужно вернуть файл', `${pairs([
-          [code('git restore find_software.py'), 'Последний снимок хороший, испорчен сам файл. Команда вернёт его к последнему снимку, если после правки вы не делали <span class="keep"><code>git add</code>.</span>'],
-          [code('git log --oneline'), 'Последний снимок тоже испорчен. Найдите номер того, который работал.'],
-          [code('git restore --source=0e52 find_software.py'), 'Взять файл из снимка 0e52. Запустите скрипт на вымышленных записях. Вывод совпал с ожиданием? Сделайте новый снимок.']
+        '<p>Команды набирают в терминале, открытом в папке проекта. Снимок можно сделать и кнопками в <span class="keep">VS Code,</span> в разделе Source Control.</p>',
+        part('До агента: сделайте снимок', `<p>Истории в папке ещё нет? Сначала один раз наберите <span class="keep"><code>git init</code>.</span></p>${commands([
+          ['git status -u', 'Показать, какие файлы изменились или появились. С <span class="keep"><code>-u</code></span> видны и файлы внутри новых папок. Прочитайте этот список: паролей и реальных логов в снимке быть не должно.'],
+          ['git add .', 'Отобрать в снимок все изменения в папке.'],
+          ['git commit -m "до агента"', 'Сделать снимок с подписью «до агента».']
+        ])}`),
+        part('После агента: посмотрите, что изменилось', `${commands([
+          ['git status -u', 'Сначала эта команда. Она покажет изменённые и новые файлы.'],
+          ['git diff', 'Потом эта. Она покажет строки, но о новых файлах промолчит. О каждой правке спросите: «Просили ли об этом?»'],
+          ['git log --oneline', 'Список снимков, новый сверху. Верхний не ваш? Значит, агент сделал снимок сам, и <span class="keep"><code>git diff</code></span> об этих правках молчит.'],
+          ['git diff 0e52', 'Все правки после снимка 0e52, даже если агент сам набрал <span class="keep"><code>git add</code></span> или <span class="keep"><code>git commit</code>.</span> Подставьте вместо 0e52 ваш номер снимка «до агента».']
+        ])}<p>Внизу появилось двоеточие или <span class="keep">(END)?</span> Нажмите <span class="keep"><code>q</code>,</span> и можно набирать следующую команду.</p>`),
+        part('Если нужно вернуть файл', `${commands([
+          ['git restore find_software.py', 'Вернуть файл к последнему снимку, если после правки вы не делали <span class="keep"><code>git add</code>.</span>'],
+          ['git restore --source=HEAD --staged --worktree find_software.py', 'То же самое, если <span class="keep"><code>git add</code></span> уже сделан вами или агентом.'],
+          ['git restore --source=0e52 find_software.py', 'Последний снимок тоже испорчен. Взять файл из снимка 0e52, вместо 0e52 ваш номер снимка. Вывод на вымышленных записях совпал с ожиданием? Сделайте новый снимок.']
         ])}
         <p class="callout">Правки, которых нет ни в одном снимке, после возврата пропадут насовсем. Сначала посмотрите <span class="keep"><code>git diff</code>.</span></p>`),
         part('Частые вопросы', list([
-          '<strong>Истории в папке ещё нет.</strong> Один раз наберите <span class="keep"><code>git init</code>,</span> затем сделайте первый снимок.',
           '<strong>Агент создал лишний файл.</strong> <span class="keep"><code>git restore</code></span> его не уберёт. Прочитайте файл и удалите сами.',
           '<strong>Какой снимок вернуть?</strong> Последний, на котором вывод совпадает с ожиданием. Подпись «всё проверено» ничего не доказывает.'
         ]))
       ].join('')
     },
     {
-      id: 'request', title: 'Шаблон запроса', chapters: ['ch06', 'ch08'], copy: TEMPLATE,
+      id: 'request', title: 'Шаблон запроса', aliases: ['шаблон промпта'], chapters: ['ch06', 'ch08'], copy: TEMPLATE,
       about: 'Цель, критерии, примеры, границы и доказательство. Скопируйте и впишите своё.',
       html: [
         '<p>Скопируйте шаблон и замените всё, что стоит в квадратных скобках. Лишние строки удалите.</p>',
@@ -80,7 +85,8 @@
         part('Так заполнены части в деле о NetPult', pairs([
           ['Цель', `Исправь учебный скрипт <code>find_software.py</code>. В версиях NetPult ниже${NB}5.2 нашли уязвимость. По отчёту мы обновим программу.`],
           ['Критерии', `Сообщай только об успешных установках NetPult. Уязвимы версии ниже${NB}5.2. Сравнивай их как числа: 5.10 новее${NB}5.2. Если версии нет, выводи компьютер в раздел <code>CHECK MANUALLY</code>.`],
-          ['Примеры', `NetPult${NB}5.1, успешно — сообщить. NetPult${NB}5.2, успешно — молчать. NetPult без версии, успешно — проверить вручную.`]
+          ['Примеры', `NetPult${NB}5.1, успешно — сообщить. NetPult${NB}5.2, успешно — молчать. NetPult без версии, успешно — проверить вручную.`],
+          ['Доказательство', 'Запусти скрипт на файле <code>example.jsonl</code> с вымышленными записями, другие логи не открывай. Покажи команду и её полный вывод.']
         ])),
         part('Перед отправкой', checks([
           'Не вставляйте реальные данные: строки логов, имена компьютеров и людей, адреса, пароли.',
@@ -90,18 +96,19 @@
       ].join('')
     },
     {
-      id: 'check', title: 'Проверка результата', chapters: ['ch07', 'ch09'],
+      id: 'check', title: 'Проверка результата', aliases: ['чеклист', 'чек-лист', 'чек-лист проверки'], chapters: ['ch07', 'ch09'],
       about: 'Ожидания до запуска, четыре проверки после него и три строки, чтобы вернуть работу.',
       html: [
         part('До запуска: запишите ожидания', checks([
           'Записи вымышленные. Есть обычная запись с ответом «да», обычная с ответом «нет», граница, неудачная установка и спорный случай.',
+          `Есть запись, на которой видна вероятная ошибка. Для версий это${NB}5.10: по числам она новее${NB}5.2, по тексту старше.`,
           'Для каждой записан верный ответ: сообщить, молчать или проверить вручную. Ожидания определяете вы, а не агент.',
           'Файлы сохранены в снимке Git.'
         ])),
         part('После запуска: четыре проверки по порядку', `<p>Нужны команда и её полный вывод, а не пересказ агента. Споткнулись на любой проверке, возвращайте работу.</p>${steps([
           '<strong>Новые примеры.</strong> Запустите скрипт на записях, ради которых его меняли. Рядом поставьте ожидание и факт. Сойтись должны все строки.',
           '<strong>Старые примеры.</strong> Запустите и прежние примеры, с которыми скрипт справлялся. Правка могла их задеть.',
-          '<strong>Нет ли лишнего.</strong> <span class="keep"><code>git status</code></span> покажет изменённые и новые файлы, <span class="keep"><code>git diff</code></span> покажет строки. О каждой правке спросите: «Просили ли об этом?» Если агент без спроса изменил файл с ожиданиями, верните работу.',
+          '<strong>Нет ли лишнего.</strong> <span class="keep"><code>git status -u</code></span> покажет изменённые и новые файлы, <span class="keep"><code>git diff</code></span> покажет строки. О каждой правке спросите: «Просили ли об этом?» Если агент без спроса изменил файл с ожиданиями, верните работу.',
           '<strong>Намеренная поломка.</strong> Сделайте снимок, испортите в скрипте границу и запустите его. Часть строк обязана не сойтись. Если таблица всё равно «сошлась», она ничего не проверяет. Потом верните файл из снимка.'
         ])}`),
         part('Как вернуть работу', `<p>После слов «не работает» агент снова начнёт гадать. Дайте ему три вещи:</p>${pairs([
@@ -141,6 +148,7 @@
           'В редакторе <span class="keep">VS Code</span> агент может увидеть и файл, который вы открыли для себя.',
           'Просит разрешение? Прочитайте, что он хочет сделать и с каким файлом. Если это реальный лог, выберите «Отклонить».'
         ])),
+        part('Чужие файлы', '<p>В чужом файле, на сайте или в записи лога может прятаться команда для агента. Полной защиты нет, поэтому чужие файлы сначала просмотрите сами.</p>'),
         part('Если секрет или реальный лог уже показали', '<p>Удалить файл с диска мало: копия уже не в ваших руках. Сразу сообщите ответственному за защиту данных. Пароль, ключ или token нужно заменить.</p>'),
         part('Кого спросить', `<p>Сотрудника, который отвечает в вашем отделе за защиту данных. Спросите до отправки. Если реальные логи нельзя убрать с компьютера с агентом, узнайте, как закрыть доступ.</p>
           <p class="memo__line">Имя и телефон:</p>`)

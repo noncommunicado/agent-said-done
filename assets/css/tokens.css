@@ -200,11 +200,11 @@
     --code-comment: #000000;
     --art-floor: #ffffff;
 
-    --size-xs: 0.75rem;
-    --size-sm: 0.8125rem;
-    --size-md: 0.875rem;
+    --size-xs: 0.71875rem;
+    --size-sm: 0.78125rem;
+    --size-md: 0.8125rem;
     --size-lg: 0.9375rem;
     --size-xl: 1.25rem;
-    --leading-text: 1.4;
+    --leading-text: 1.35;
   }
 }

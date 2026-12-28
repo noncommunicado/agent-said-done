@@ -1,5 +1,6 @@
 // Further reading: { id, title, url, lang, level, why, chapter }. Every chapter adds its own with Course.links.push(…).
 // Here are only the general ones, with chapter 'general'. Before adding a page open and read it, then run tools/check_links.py.
+// An address that leads to the newest version of a page («latest») stays as it is, though the tool says that it moves.
 (function (Course) {
   'use strict';
 
@@ -11,11 +12,11 @@
       why: 'Бесплатная книга о\u00a0Git. Для ежедневной работы хватит глав\u00a01–3: введение, основы и ветки.'
     },
     {
-      id: 'doka-git-cli', title: 'Git CLI', url: 'https://doka.guide/tools/git-cli/', lang: 'ru', level: 'начальный', chapter: 'general',
+      id: 'doka-git-cli', title: 'Дока: Git CLI', url: 'https://doka.guide/tools/git-cli/', lang: 'ru', level: 'начальный', chapter: 'general',
       why: 'Короткая статья о командах Git в том порядке, в каком они нужны для одной задачи: от копии репозитория до удаления ветки.'
     },
     {
-      id: 'doka-cli', title: 'Интерфейс командной строки', url: 'https://doka.guide/tools/cli/', lang: 'ru', level: 'начальный', chapter: 'general',
+      id: 'doka-cli', title: 'Дока: интерфейс командной строки', url: 'https://doka.guide/tools/cli/', lang: 'ru', level: 'начальный', chapter: 'general',
       why: 'Прочитайте разделы «Кратко» и «Как понять»: как открыть терминал и что в нём написано. Команды из раздела «На практике» в Windows часто называются иначе.'
     },
     {
@@ -31,7 +32,7 @@
       why: 'Пригодится, если ваш агент Codex. Здесь написано, как песочница ограничивает его команды в Windows и что для неё нужно.'
     },
     {
-      id: 'mcp-architecture', title: 'MCP: Architecture', url: 'https://modelcontextprotocol.io/specification/2026-07-28/architecture', lang: 'en', level: 'средний', chapter: 'general',
+      id: 'mcp-architecture', title: 'MCP: Architecture', url: 'https://modelcontextprotocol.io/specification/latest/architecture', lang: 'en', level: 'средний', chapter: 'general',
       why: 'Раздел Core Components объясняет, за что отвечают host, client и server. Остальное нужно разработчикам.'
     }
   ];

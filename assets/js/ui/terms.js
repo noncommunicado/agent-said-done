@@ -77,14 +77,14 @@
     return { misses: isChance ? Infinity : places.length - found.length, score: found.reduce((sum, place) => sum + place, 0) + extra.filter(word => !names.includes(word)).length };
   }
 
-  // The longest name of a term that stands in the query as a whole: how many words it has and where it begins.
-  function typedName({ term, names }, asked) {
-    const typed = (term ? names : []).map(name => words(name).filter(word => !SMALL.has(word)).map(word => asked.findIndex(other => isForm(other, word))))
+  // The longest name of a term, a memo or a page that stands in the query as a whole: how many words it has and where it begins.
+  function typedName({ whole = [] }, asked) {
+    const typed = whole.map(name => words(name).filter(word => !SMALL.has(word)).map(word => asked.findIndex(other => isForm(other, word))))
       .filter(places => places.length && !places.includes(-1)).map(places => ({ size: places.length, place: Math.min(...places) }));
     return typed.sort((a, b) => b.size - a.size || a.place - b.place)[0] || null;
   }
 
-  // Terms whose name was typed come first, then the best of the others; equal ones keep their order. When no entry holds
+  // Entries whose name was typed come first, then the best of the others; equal ones keep their order. When no entry holds
   // every word, those that hold the most are shown: the last word may be unfinished, and the result must not vanish while it is typed.
   function rank(entries, query) {
     const { needed, extra } = split(query);
@@ -100,7 +100,12 @@
 
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
   const hasTwoNames = ({ ru, en }) => !ru.toLowerCase().includes(en.toLowerCase()); // «Git» and «формат JSON» need no second name
-  const termEntry = term => ({ term, names: [term.ru, term.en, ...(term.aliases || [])], texts: [plain(term.text)] });
+  const PAGES = [['memos', 'Памятки'], ['glossary', 'Словарь'], ['links', 'Ссылки']];
+  // whole: names that put the entry first when they are typed
+  function termEntry(term) {
+    const names = [term.ru, term.en, ...(term.aliases || [])];
+    return { term, names, whole: names, texts: [plain(term.text)] };
+  }
 
   // Hints and solutions are left out: the search must not give the answers away.
   function allEntries() {
@@ -116,13 +121,15 @@
       type: 'step', title: step.title, label: `Глава ${number}, шаг ${index + 1}`, href: href({ view: 'step', chapter: number, step: index + 1 }),
       names: [step.title, step.tag], texts: [step.body, step.note, step.task && step.task.prompt].map(plain)
     })));
-    const memos = (Course.memos || []).map(({ id, title, html }) => ({
-      type: 'memo', title, label: 'Памятка', href: href({ view: 'memos', id }), names: [title, 'памятка'], texts: [plain(html)]
+    const pages = PAGES.map(([view, title]) => ({ type: 'page', title, label: 'Раздел', href: href({ view }), names: [title], whole: [title], texts: [] }));
+    const memos = (Course.memos || []).map(({ id, title, html, aliases = [] }) => ({
+      type: 'memo', title, label: 'Памятка', href: href({ view: 'memos', id }),
+      names: [title, 'памятка', ...aliases], whole: [title, ...aliases], texts: [plain(html)]
     }));
     const links = (Course.links || []).map(({ id, title, why }) => ({
       type: 'link', title, label: 'Ссылка', href: href({ view: 'links', id }), names: [title], texts: [plain(why)]
     }));
-    return [...terms, ...chapters, ...steps, ...memos, ...links];
+    return [...terms, ...pages, ...chapters, ...steps, ...memos, ...links];
   }
 
   Course.search = function search(query) {

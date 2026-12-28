@@ -43,7 +43,7 @@ test('the sources of the design document are there', () => {
     'https://learn.chatgpt.com/docs/windows/windows-sandbox',
     'https://code.claude.com/docs/ru/permission-modes',
     'https://code.claude.com/docs/ru/vs-code-guide',
-    'https://modelcontextprotocol.io/specification/2026-07-28/architecture',
+    'https://modelcontextprotocol.io/specification/latest/architecture', // leads to the newest version, so it stays as it is
     'https://learn.microsoft.com/ru-ru/windows/win32/msi/event-logging'
   ]) assert.ok(urls.includes(url), url);
 });
@@ -89,10 +89,11 @@ const SAME = [
   ['request', 'ch06', 'Если версии нет, выводи компьютер в раздел CHECK MANUALLY.'],
   ['request', 'ch06', 'В версиях NetPult ниже 5.2 нашли уязвимость. По отчёту мы обновим программу.'],
   ['request', 'ch06', 'Ожидания и проверки не трогай.'],
-  ['request', 'ch06', 'Запусти скрипт на вымышленных логах. Покажи команду и её полный вывод.'],
+  ['request', 'ch06', 'Запусти скрипт на файле example.jsonl с вымышленными записями, другие логи не открывай. Покажи команду и её полный вывод.'],
   ['request', 'ch06', 'Не вставляйте реальные данные: строки логов, имена компьютеров и людей, адреса, пароли.'],
   ['request', 'ch06', 'Покажите запрос коллеге, который не знает задачи. Каждый вопрос укажет место, где агент стал бы гадать.'],
   ['check', 'ch07', 'ожидания определяете вы'],
+  ['check', 'ch07', 'по числам она новее 5.2'],
   ['check', 'ch09', 'Рядом поставьте ожидание и факт.'],
   ['check', 'ch09', 'прежние примеры, с которыми скрипт справлялся'],
   ['check', 'ch09', 'Сделайте снимок, испортите в скрипте границу и запустите его. Часть строк обязана не сойтись.'],
@@ -105,6 +106,7 @@ const SAME = [
   ['data', 'ch03', 'время, адреса и сочетания полей остались'],
   ['data', 'ch03', 'агент может увидеть и файл, который вы открыли для себя'],
   ['data', 'ch03', 'агент читает и картинки'],
+  ['data', 'ch03', 'Полной защиты нет, поэтому чужие файлы сначала просмотрите сами.'],
   ['data', 'ch03', 'отвечает в вашем отделе за защиту данных']
 ];
 
@@ -117,6 +119,16 @@ test('a rule that a memo repeats has the words of the chapter', () => {
   }
 });
 
+test('the template names the file of the logs and closes the others', () => {
+  assert.match(memo('request').copy, /^Запусти скрипт на файле \[имя файла\] с вымышленными записями, другие логи не открывай\. Покажи команду и её полный вывод\.$/m);
+});
+
+test('the memo about Git covers a new folder, the pager, and an agent that made a snapshot by itself', () => {
+  const text = plain(memo('git').html);
+  for (const phrase of ['git status -u', 'Нажмите q', 'git log --oneline', 'git restore --source=HEAD --staged --worktree find_software.py', 'вместо 0e52 ваш номер снимка']) assert.ok(text.includes(phrase), phrase);
+  assert.ok(text.indexOf('git init') < text.indexOf('git status'), 'the history begins before the first snapshot');
+});
+
 test('the memo about data says what the binding rules say', () => {
   const text = plain(memo('data').html);
   for (const phrase of ['Можно', 'Нельзя', 'Сначала спросить', 'Кого спросить', 'Реальный лог, даже одну строку']) assert.ok(text.includes(phrase), phrase);
@@ -125,6 +137,8 @@ test('the memo about data says what the binding rules say', () => {
 test('memos and general links are found by the search and lead to their pages', () => {
   const found = query => Course.search(query).map(({ href }) => href);
   assert.ok(found('шаблон запроса').includes('#/memos/request'));
-  assert.deepEqual(found('памятка').slice(0, 4), ['#/memos/git', '#/memos/request', '#/memos/check', '#/memos/data']);
+  for (const query of ['чеклист', 'чек-лист', 'чек-лист проверки', 'чеклиста']) assert.equal(found(query)[0], '#/memos/check', query);
+  for (const query of ['ссылки', 'ссылка']) assert.equal(found(query)[0], '#/links', query);
+  assert.deepEqual(found('памятка').slice(0, 5), ['#/memos', '#/memos/git', '#/memos/request', '#/memos/check', '#/memos/data']);
   assert.ok(found('Pro Git').includes('#/links/pro-git'));
 });
