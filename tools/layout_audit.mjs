@@ -14,12 +14,13 @@ Without --routes: all pages, all steps of all chapters, and the interactive stat
 --state FILE: JSON that is put into localStorage before the page loads.
 --inject FILE: a script that runs in the page before app.js, for example a chapter that is not on the site. Can be repeated.
 tools/audit_states.js, if it exists, is always injected last.
+CHROME_TIMEOUT: seconds to wait for one answer of Chrome, 30 by default.
 Output: route | width | theme | rule | selector | detail`;
 
 const STORAGE_KEY = 'agent-said-done:v1';
 const BROKEN_KEY = 'agent-said-done:broken'; // the site moves a state it cannot read here
 const TABS = 6;
-const TIMEOUT = 30_000;
+const TIMEOUT = (Number(process.env.CHROME_TIMEOUT) || 30) * 1000; // one answer of Chrome; slow machines raise it
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const STATES_FILE = path.join(import.meta.dirname, 'audit_states.js');
 

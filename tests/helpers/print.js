@@ -8,6 +8,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const PAPERS = { A4: [8.27, 11.69], Letter: [8.5, 11] }; // inches
+const TIMEOUT = (Number(process.env.CHROME_TIMEOUT) || 30) * 1000; // the same variable as in tools/layout_audit.mjs
 const site = pathToFileURL(path.join(__dirname, '..', '..', 'index.html')).href;
 
 // The same places as in tools/layout_audit.mjs.
@@ -24,6 +25,12 @@ function findChrome() {
   ].find(file => fs.existsSync(file)) || null;
 }
 
+function limit(promise, what, ms = TIMEOUT) {
+  let timer;
+  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`${what}: no answer in ${ms / 1000} s`)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 // Calls work(open): open(route, theme) returns { evaluate(code), media(name), print({ paper, margin }) }; print returns the PDF.
 // The margin is in inches, without it Chrome takes its own.
 async function withChrome(work) {
@@ -38,7 +45,7 @@ async function withChrome(work) {
   const gone = new Promise(resolve => { chrome.once('exit', resolve); chrome.once('error', resolve); });
   let socket;
   try {
-    const address = await new Promise((resolve, reject) => {
+    const address = await limit(new Promise((resolve, reject) => {
       let log = '';
       chrome.stderr.on('data', data => {
         log += data;
@@ -46,9 +53,9 @@ async function withChrome(work) {
         if (match) resolve(match[0]);
       });
       gone.then(() => reject(new Error(`Chrome stopped: ${log.slice(-300)}`)));
-    });
+    }), 'Chrome start');
     socket = new WebSocket(address);
-    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    await limit(new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; }), 'connection to Chrome');
     const waiting = new Map();
     let last = 0;
     socket.onmessage = ({ data }) => {
@@ -59,11 +66,11 @@ async function withChrome(work) {
       if (error) reject(new Error(error.message));
       else resolve(result);
     };
-    const send = (method, params, sessionId) => new Promise((resolve, reject) => {
+    const send = (method, params, sessionId) => limit(new Promise((resolve, reject) => {
       last += 1;
       waiting.set(last, { resolve, reject });
       socket.send(JSON.stringify({ id: last, method, params, sessionId }));
-    });
+    }), method);
 
     return await work(async (route, theme = 'dark') => {
       const { targetId } = await send('Target.createTarget', { url: site + route });
@@ -75,8 +82,8 @@ async function withChrome(work) {
       };
       // A question asked while the tab still changes to the page is lost, so it is asked again.
       const isReady = () => evaluate(`document.readyState === 'complete' && document.querySelector('main h1') !== null`).catch(() => false);
-      for (let attempt = 0; !(await isReady()); attempt += 1) {
-        if (attempt > 200) throw new Error(`${route} did not open`);
+      for (const end = Date.now() + TIMEOUT / 3; !(await isReady());) {
+        if (Date.now() > end) throw new Error(`${route} did not open`);
         await new Promise(resolve => { setTimeout(resolve, 50); });
       }
       await evaluate(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}`);
