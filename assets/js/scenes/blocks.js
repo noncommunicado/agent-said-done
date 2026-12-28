@@ -1,0 +1,37 @@
+// Blocks on a floor with arrows between them: for a picture that needs nothing but its own arrangement.
+// props: {
+//   title                                              accessible name
+//   blocks: [{ id, at, size, tone, label, text, side, accent }]   at, size, tone, label: as in iso.box;
+//                                                      text: a caption outside, side: top or bottom, accent: of the caption
+//   links:  [{ from, to, accent, dashed }]             ids of two blocks; or { path: [[x, y], …], accent, dashed }, points on the floor
+// }
+(function (Course) {
+  'use strict';
+
+  const EDGE = 0.4; // the floor around the blocks
+
+  function draw({ title, blocks, links = [] }, { iso }) {
+    const boxes = new Map(blocks.map(({ id, at, size, tone, label }) => [id, iso.box({ at, size, tone, label })]));
+    const boxOf = id => {
+      if (!boxes.has(id)) throw new Error(`blocks: no block "${id}"`);
+      return boxes.get(id);
+    };
+    const all = [...boxes.values()];
+    const from = [0, 1].map(i => Math.min(...all.map(({ min }) => min[i])) - EDGE);
+    const till = [0, 1].map(i => Math.max(...all.map(({ max }) => max[i])) + EDGE);
+    return iso.drawing({
+      title,
+      desc: blocks.map(({ label }) => label).filter(Boolean).join(', '),
+      items: [
+        iso.box({ at: [...from, 0], size: [till[0] - from[0], till[1] - from[1], 0], tone: 'floor' }),
+        links.map(({ from: one, to: other, path, ...look }) => (path
+          ? iso.path(path.map(([x, y]) => [x, y, 0]), look)
+          : iso.link(boxOf(one), boxOf(other), look))),
+        all,
+        blocks.map(({ id, text, side, accent }) => text && iso.callout({ to: boxOf(id), text, side, accent }))
+      ]
+    });
+  }
+
+  Course.scene.register('blocks', draw);
+})(globalThis.Course = globalThis.Course || {});

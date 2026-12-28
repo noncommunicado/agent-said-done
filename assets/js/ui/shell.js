@@ -44,9 +44,12 @@
   const CONTROLS = ['button', 'input', 'select', 'textarea'].map(name => `${name}:not(:disabled)`).join() + ', a[href], [tabindex]';
   const keyOf = el => el.dataset.key || el.dataset.term || el.id || (el.name && `${el.name} ${el.matches('[type=radio], [type=checkbox]') ? el.value : ''}`);
 
-  // Terms of the glossary are written without an address: <a data-term="diff">.
+  // Terms of the glossary are written without an address: <a data-term="diff">. Their explanations are in ui/terms.js.
   function linkTerms(root) {
-    for (const term of root.querySelectorAll('a[data-term]:not([href])')) term.href = href({ view: 'glossary', id: term.dataset.term });
+    for (const term of root.querySelectorAll('a[data-term]:not([href])')) {
+      term.href = href({ view: 'glossary', id: term.dataset.term });
+      term.setAttribute('aria-describedby', `about-${term.dataset.term}`);
+    }
   }
 
   // Replaces a part of the page and gives the focus back to the same control. redraw() returns the new part.
@@ -209,14 +212,18 @@
       </div>`;
   }
 
-  // Scrolls only the given box, and only as far as the current chapter needs.
+  // Scrolls only the given box, and only as far as the current chapter needs to stand clear of the fades.
+  // At the very start and end the list cannot scroll further, and there is no fade there.
   function showCurrent(box) {
     const current = box.querySelector('.tree__item[aria-current]');
     if (!current) return;
     const item = current.getBoundingClientRect();
     const frame = box.getBoundingClientRect();
-    if (item.top < frame.top) box.scrollTop -= frame.top - item.top;
-    else if (item.bottom > frame.bottom) box.scrollTop += item.bottom - frame.bottom;
+    const fade = parseFloat(getComputedStyle(box).scrollPaddingTop) || 0;
+    const above = frame.top + fade - item.top;
+    const below = item.bottom - (frame.bottom - fade);
+    if (above > 0) box.scrollTop -= above;
+    else if (below > 0) box.scrollTop += below;
   }
 
   function redrawTree(tree, state) {
@@ -225,15 +232,21 @@
     tree.innerHTML = treeHtml(state);
     const list = tree.querySelector('.tree__nav');
     list.scrollTop = scrollTop;
+    showEdges(list); // first: the height of the fade comes with it
     showCurrent(list);
-    showEdges(list);
   }
 
-  // Hidden until task 7 registers Course.search.
-  function searchHtml() {
-    return `<form class="search" role="search" data-search hidden>
+  // What it does is in ui/terms.js.
+  function searchHtml(place, placeholder) {
+    return `<form class="search" role="search" data-search>
       ${icon('search')}
-      <input class="field" type="search" name="q" aria-label="Поиск по курсу" placeholder="Поиск" autocomplete="off">
+      <input class="field" type="search" name="q" maxlength="60" autocomplete="off" spellcheck="false" placeholder="${placeholder}" aria-label="Поиск по курсу"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="found-${place}" aria-keyshortcuts="/">
+      <p class="sr-only" role="status"></p>
+      <div class="search__panel" data-panel${place === 'drawer' ? ' hidden' : ''}>
+        <ul class="search__list" role="listbox" id="found-${place}" aria-label="Результаты поиска"></ul>
+        <p class="search__empty" data-empty>По запросу <span data-query></span> ничего не нашлось. Попробуйте другое слово, <span class="keep">по-русски</span> или <span class="keep">по-английски.</span></p>
+      </div>
     </form>`;
   }
 
@@ -245,7 +258,7 @@
         <a class="brand" href="#/">${icon('logo')}<span>Агент сказал «Готово»</span></a>
         <nav class="header__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
         <div class="header__tools">
-          ${searchHtml()}
+          ${searchHtml('header', 'Поиск: клавиша /')}
           <button class="button button--icon" type="button" data-theme-toggle></button>
           <button class="button button--icon header__menu" type="button" data-menu aria-haspopup="dialog" aria-label="Открыть содержание">${icon('menu')}</button>
         </div>
@@ -261,7 +274,7 @@
           <button class="button button--icon" type="button" data-close aria-label="Закрыть содержание">${icon('close')}</button>
         </div>
         <div class="drawer__body" data-drawer-body>
-          ${searchHtml()}
+          ${searchHtml('drawer', 'Поиск')}
           <nav class="drawer__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
           <div class="tree" data-tree></div>
         </div>
@@ -290,6 +303,7 @@
     window.matchMedia('(min-width: 1100px)').addEventListener('change', event => {
       if (event.matches) els.drawer.close();
     });
+    Course.terms.mount(root);
     return els.main;
   }
 
@@ -307,7 +321,6 @@
     els.theme.setAttribute('aria-label', state.theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
     for (const nav of els.root.querySelectorAll('[data-nav]')) nav.innerHTML = navHtml(ctx.route.view);
     for (const tree of els.root.querySelectorAll('[data-tree]')) redrawTree(tree, state);
-    for (const search of els.root.querySelectorAll('[data-search]')) search.hidden = typeof Course.search !== 'function';
   }
 
   // ---------- Lesson layout ----------

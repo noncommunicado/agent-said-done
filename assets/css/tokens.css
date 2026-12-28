@@ -80,6 +80,10 @@
   --radius-lg: 16px;
   --radius-full: 999px;
 
+  /* A line of code that wraps */
+  --code-indent: 0; /* spaces before the line; the line sets its own number */
+  --code-hang: 2ch; /* the rest of the line starts this much farther */
+
   /* Sizes */
   --control: 2.5rem;
   --control-lg: 3rem;
@@ -88,16 +92,19 @@
   --bar: 0.375rem;
   --tree-row: 2.75rem; /* two lines, so a long title does not make its row taller */
   --stage-min: 16rem;
-  --lesson-min: 36rem;
+  --lesson-min: 37rem; /* lower, the text of a drawing gets under 12 px */
   --header-height: 3.5rem;
   --notice-height: 2.5rem;
   --tree-width: 16.5rem;
   --side-width: 21rem;
   --search-width: 14rem;
+  --results-width: 24rem;
+  --popover-width: 20rem;
   --drawer-width: 20rem;
   --dialog-width: 28rem;
   --scene-width: 52rem;
   --scene-narrow-width: 24rem;
+  --empty-art-width: 8rem;
   --page-width: 70rem;
   --reading-width: 42rem;
 

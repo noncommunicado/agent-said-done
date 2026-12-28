@@ -43,11 +43,22 @@ test('a text without blocks becomes a paragraph, blocks are left alone', () => {
 test('code: marked lines, a diff, and a logs block that wraps', () => {
   const python = codeHtml({ lang: 'python', lines: ['a', 'b'], highlight: [2] });
   assert.equal((python.match(/code__line--marked/g) || []).length, 1);
-  assert.match(python, /tabindex="0"/);
+  assert.match(python, /code--wrap code--hang/);
   const diff = codeHtml({ lang: 'diff', lines: [' a', '-b', '+c'] });
   assert.match(diff, /code__line--removed">-b/);
   assert.match(diff, /code__line--added">\+c/);
-  assert.match(codeHtml({ lang: 'json', lines: '{}\n{}' }), /code--wrap/);
+  const json = codeHtml({ lang: 'json', lines: '{}\n{}' });
+  assert.match(json, /code--wrap/);
+  assert.doesNotMatch(json, /code--hang/);
+});
+
+test('code wraps between words: a line knows its indentation, options and names of computers stay whole', () => {
+  const python = codeHtml({ lang: 'python', lines: ['if x:', '    y = f(a.get("b")).strip()', ''] });
+  assert.deepEqual(python.match(/--code-indent: \d+/g), ['--code-indent: 4']);
+  assert.match(python, /f\(<wbr>a\.get\(<wbr>.*\)\)<wbr>\.strip/);
+  const text = codeHtml({ lang: 'text', lines: ['git restore --source=0e52 a.py', 'PC-021'] });
+  assert.match(text, /code--hang/); // the end of a long command does not look like the next command
+  for (const whole of ['--source=0e52', 'PC-021']) assert.ok(text.includes(`<span class="keep">${whole}</span>`), whole);
 });
 
 test('arrow keys turn steps inside the chapter only', () => {
