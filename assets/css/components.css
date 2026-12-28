@@ -143,6 +143,9 @@ svg { display: block; }
 .badge--skipped { border-style: dashed; }
 .badge--soon { border-color: var(--line); color: var(--muted); }
 
+/* Pill: a word about the whole box, for example «Имитация» */
+.pill { flex: none; padding: 0 var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-full); font-size: var(--size-xs); font-weight: var(--weight-strong); }
+
 /* Progress */
 .progress {
   display: block;
@@ -471,7 +474,6 @@ dialog::backdrop { background: var(--overlay); }
 /* A conversation with the agent */
 .chat { border: 1px solid var(--control-line); border-radius: var(--radius-lg); background: var(--bg); overflow: hidden; }
 .chat__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); background: var(--raised); }
-.chat__badge { flex: none; padding: 0 var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-full); font-size: var(--size-xs); font-weight: var(--weight-strong); }
 .chat__list { display: grid; gap: var(--space-16); padding: var(--space-16); }
 .chat__message { display: grid; gap: var(--space-4); justify-items: start; min-width: 0; padding-right: var(--space-24); }
 .chat__message--you { justify-items: end; padding-right: 0; padding-left: var(--space-24); }
@@ -495,4 +497,21 @@ dialog::backdrop { background: var(--overlay); }
 @media (forced-colors: active) {
   .check { appearance: auto; }
   .segment :checked + span { outline: 2px solid; }
+}
+
+/* Scene «cards»: lines of a record. The wolf in a fleece stands in a row like the sheep. */
+.cards { display: grid; gap: var(--space-12); container-type: inline-size; }
+.cards__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8) var(--space-12); }
+.cards__list { display: grid; gap: var(--space-8); }
+.cards__item { display: grid; gap: var(--space-8); align-content: start; min-width: 0; padding: var(--space-12) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
+.cards__item--accent { border-color: var(--accent-text); }
+.cards__item--off { border-style: dashed; border-color: var(--control-line); background: transparent; }
+.cards__item--animal { grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: var(--space-8) var(--space-16); }
+.cards__item--animal .cards__note { grid-column: 2; }
+.cards__data { display: grid; gap: var(--space-4); min-width: 0; line-height: var(--leading-snug); }
+.cards__note { color: var(--muted); font-size: var(--size-sm); line-height: var(--leading-snug); }
+.cards__item--accent .cards__note { color: var(--text); }
+@container (min-width: 32rem) {
+  .cards__item:not(.cards__item--animal) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-24); }
+  .cards__item--animal { grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-8) var(--space-24); }
 }
