@@ -187,7 +187,8 @@ textarea.field { resize: vertical; }
 .callout--accent { border-left: var(--border-strong) solid var(--accent-text); font-size: var(--size-md); }
 
 /* The fade at the edge of a scrolling box says that there is more (see showEdges in shell.js) */
-.edges { scroll-padding-block: var(--space-48); } /* a control with the focus stops before the fade */
+/* relative: hidden texts for screen readers must scroll with the box, or they stretch what is around it */
+.edges { position: relative; scroll-padding-block: var(--space-48); } /* a control with the focus stops before the fade */
 .edges .check { scroll-margin-block: var(--space-16); }
 .edges .segment .sr-only { scroll-margin-block: 0 var(--control); } /* the radio is a dot at the top of its button */
 .edges[data-below] { mask-image: linear-gradient(to top, transparent, black var(--space-48)); }
