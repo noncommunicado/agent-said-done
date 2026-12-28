@@ -495,3 +495,72 @@ dialog::backdrop { background: var(--overlay); }
   .check { appearance: auto; }
   .segment :checked + span { outline: 2px solid; }
 }
+
+/* ---------- Terms, glossary and search ---------- */
+
+/* Over the page, above every bar: both are drawn in the top layer of the browser */
+[popover].popover, .header .search__panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-panel);
+  overflow-y: auto;
+}
+.popover { width: min(var(--popover-width), calc(100vw - var(--space-32))); padding: var(--space-12) var(--space-16); font-size: var(--size-sm); }
+.popover:popover-open { animation: appear var(--fast) ease-out; }
+.popover > * + * { margin-top: var(--space-4); }
+.popover > :has(.button) { margin-top: var(--space-12); }
+.popover__name { font-size: var(--size-md); font-weight: var(--weight-strong); line-height: var(--leading-snug); }
+.popover__name .muted { font-weight: var(--weight-text); }
+@keyframes appear { from { opacity: 0; } }
+
+/* Results of the search: over the page under the header, in the drawer under the field */
+.header .search__panel {
+  top: calc(var(--header-height) + var(--space-4));
+  right: calc(max(var(--space-16), env(safe-area-inset-right)) + var(--control) + var(--space-4)); /* the right edge of the field */
+  width: var(--results-width);
+  max-height: calc(100dvh - var(--header-height) - var(--space-16));
+}
+.drawer .search__panel { margin-top: var(--space-8); padding-bottom: var(--space-12); border-bottom: 1px solid var(--line); }
+.search__list { padding: var(--space-4); }
+.drawer .search__list { padding: 0; }
+.search__option { display: grid; align-content: center; min-height: var(--control-lg); padding: var(--space-4) var(--space-12); border-radius: var(--radius-sm); font-size: var(--size-sm); line-height: var(--leading-snug); cursor: pointer; }
+.search__option:hover { background: var(--card); }
+.search__option[aria-selected="true"] { background: var(--card); outline: 2px solid var(--focus); outline-offset: -2px; }
+.drawer .search__option:is(:hover, [aria-selected="true"]) { background: var(--raised); }
+.search__title { overflow-wrap: anywhere; }
+.search__empty { padding: var(--space-12); font-size: var(--size-sm); overflow-wrap: anywhere; }
+
+/* The button that clears the field: the one of the browser has its own colour */
+.search .field::-webkit-search-cancel-button {
+  width: var(--space-12);
+  height: var(--space-12);
+  margin-left: var(--space-8);
+  background: var(--muted);
+  clip-path: polygon(12% 0, 50% 38%, 88% 0, 100% 12%, 62% 50%, 100% 88%, 88% 100%, 50% 62%, 12% 100%, 0 88%, 38% 50%, 0 12%);
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Glossary page */
+html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notice-height) + var(--space-16)); }
+.glossary__list { display: grid; gap: var(--space-24); }
+.glossary__group { display: grid; gap: var(--space-4); }
+.glossary__letter { color: var(--accent-text); font-size: var(--size-lg); font-weight: var(--weight-strong); line-height: var(--leading-snug); }
+.glossary__terms { display: grid; }
+.entry { scroll-margin-top: var(--space-32); display: grid; gap: var(--space-4); padding: var(--space-16) 0; border-top: 1px solid var(--line); }
+.entry__english { color: var(--muted); font-weight: var(--weight-text); }
+.entry[aria-current] { margin-inline: calc(-1 * var(--space-16)); padding-inline: calc(var(--space-16) - var(--border-strong)) var(--space-16); border-left: var(--border-strong) solid var(--accent-text); border-radius: var(--radius-md); background: var(--raised); }
+
+/* An empty screen */
+.empty { display: grid; justify-items: center; gap: var(--space-12); padding: var(--space-24) 0; text-align: center; }
+.empty__art { width: var(--empty-art-width); }
+.empty__text { max-width: 100%; overflow-wrap: anywhere; }
+@media (min-width: 720px) {
+  .glossary__group { grid-template-columns: var(--control) minmax(0, 1fr); }
+  .glossary__letter { padding-top: var(--space-12); }
+}
