@@ -9,12 +9,12 @@
   const { esc } = Course.ui;
   const SHORT = 32; // characters that still leave room for the meaning at the right
   const DIFF = { '+': 'added', '-': 'removed' };
-  const PROGRAM_TEXT = ['python', 'diff'];
 
   function rowHtml({ code, text = '', accent = false }, lang) {
     const change = lang === 'diff' && DIFF[code[0]];
+    const hangs = lang !== 'json' && !code.includes('\n'); // the rest of a long line starts a bit to the right
     return `<li class="lines__row${accent ? ' lines__row--accent' : ''}">
-      <code class="lines__code${PROGRAM_TEXT.includes(lang) ? ' lines__code--program' : ''}${change ? ` code__line--${change}` : ''}">${Course.lesson.lineHtml(code, lang)}</code>
+      <code class="lines__code${hangs ? ' lines__code--hang' : ''}${change ? ` code__line--${change}` : ''}">${Course.lesson.lineHtml(code, lang)}</code>
       ${text ? `<p class="lines__text">${text}</p>` : ''}</li>`;
   }
 

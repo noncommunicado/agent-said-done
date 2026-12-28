@@ -45,16 +45,16 @@
   // code: { title, lang: 'python' | 'json' | 'text' | 'diff', lines, highlight: [numbers from 1], explain }
   function codeHtml({ title = '', lang = 'text', lines, highlight = [], explain = '' }) {
     const list = Array.isArray(lines) ? lines : String(lines).split('\n');
-    const isProgram = PROGRAM_TEXT.includes(lang); // a line that does not fit goes on under itself, a bit to the right
+    const hangs = lang !== 'json'; // a line that does not fit goes on under itself, a bit to the right
     const rows = list.map((text, index) => {
       const names = ['code__line'];
       if (highlight.includes(index + 1)) names.push('code__line--marked');
       if (lang === 'diff' && DIFF[text[0]]) names.push(`code__line--${DIFF[text[0]]}`);
-      const indent = isProgram && text.trim() ? text.search(/\S/) : 0;
+      const indent = hangs && text.trim() ? text.search(/\S/) : 0;
       return `<span class="${names.join(' ')}"${indent ? ` style="--code-indent: ${indent}"` : ''}>${lineHtml(text, lang) || ' '}</span>`;
     });
     return `<div class="flow">${title ? `<h3 class="title title--small">${esc(title)}</h3>` : ''}
-      <pre class="code code--wrap${isProgram ? ' code--program' : ''}"><code>${rows.join('')}</code></pre>
+      <pre class="code code--wrap${hangs ? ' code--hang' : ''}"><code>${rows.join('')}</code></pre>
       ${explain ? `<p class="muted">${explain}</p>` : ''}</div>`;
   }
 

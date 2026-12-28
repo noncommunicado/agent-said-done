@@ -16,7 +16,7 @@ const taskOf = ({ steps }) => steps.find(step => step.task).task;
 
 test('the site has chapters, in the order of the contents', () => {
   assert.ok(Course.chapters.length);
-  assert.deepEqual(ids(Course.chapters), ids(Course.outline).filter(id => chapter(id))); // some chapters may not be written yet
+  assert.deepEqual(ids(Course.chapters), ids(Course.outline).slice(0, Course.chapters.length));
   for (const { id, number, title } of Course.chapters) {
     const row = Course.outline.find(item => item.id === id);
     assert.deepEqual([number, title], [row.number, row.title]);
@@ -82,6 +82,34 @@ test('ch01: the logs beside the report show all six records and the one that is 
     const left = facts.rows.filter(([host]) => !part.items.some(({ id }) => host.includes(id)));
     assert.equal(left.length, 1);
     assert.deepEqual(facts.rows.filter(([, value]) => /нет\sв\sотчёте/.test(value)), left);
+  }
+});
+
+// ---------- Chapters 2 and 3 ----------
+
+// { id: bucket } of the only part of every variant
+const bucketsOf = id => taskOf(chapter(id)).variants.map(({ parts: [part] }) => rightAnswer(part));
+
+test('ch02: both variants have the six situations of the plan, each in its own words', () => {
+  const [first, second] = bucketsOf('ch02');
+  for (const variant of [first, second]) {
+    for (const id of ['open-file', 'command-output', 'agents-md']) assert.equal(variant[id], 'Знает', id);
+    for (const id of ['yesterday', 'elk-fields', 'border-reason']) assert.equal(variant[id], 'Догадывается', id);
+  }
+  const texts = taskOf(chapter('ch02')).variants.flatMap(({ parts: [part] }) => part.items.map(({ text }) => text));
+  assert.equal(new Set(texts).size, texts.length);
+});
+
+test('ch02: the output in the conversation shows the mistake it is about', () => {
+  const { scene } = chapter('ch02').steps.find(({ id }) => id === 'claim');
+  assert.deepEqual(scene.props.messages.at(-1).code.lines, ['REPORT', 'PC-014']);
+});
+
+test('ch03: real data and secrets stay, disputed things are asked about', () => {
+  for (const variant of bucketsOf('ch03')) {
+    for (const id of ['fake-log', 'retold-error']) assert.equal(variant[id], 'Можно', id);
+    for (const id of ['real-line', 'password', 'kibana']) assert.equal(variant[id], 'Нельзя', id);
+    for (const id of ['masked-log', 'elk-fields', 'work-script']) assert.equal(variant[id], 'Сначала спросить', id);
   }
 });
 
@@ -168,4 +196,32 @@ test('gate: a wrong number of conditions or a wrong stop is an error that names 
   for (const count of [0, 4]) assert.throws(gate(count, [{ text: '5.1' }]), new RegExp(`gate: ${count} conditions, 1 to 3 are possible`));
   for (const stop of [0, 3, 1.5, '1']) assert.throws(gate(2, [{ text: '5.1', stop }]), /gate: record "5\.1" has stop .*, 1 to 2 are possible/);
   assert.throws(gate(1, []), /gate: no records/);
+});
+
+test('loop, context and tools: a wrong number of parts is an error that names the problem', () => {
+  const draw = (type, props) => () => Course.scene.draw({ type, props }, false);
+  const named = count => Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` }));
+  assert.throws(draw('loop', { steps: named(3) }), /loop: 3 steps, 4 are needed/);
+  assert.throws(draw('context', { sheets: named(5) }), /context: 5 sheets and 0 beside, at most 4 and 2 are possible/);
+  assert.throws(draw('context', { sheets: named(1), outside: named(3) }), /context: 1 sheets and 3 beside/);
+  for (const count of [1, 4]) assert.throws(draw('tools', { tools: named(count) }), new RegExp(`tools: ${count} tools, 2 or 3 are possible`));
+});
+
+test('route, zones and cards: a missing part is an error that names the problem', () => {
+  const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
+  assert.doesNotThrow(draw('route', { sent: 'Запрос' }));
+  assert.throws(draw('route', { sent: 'Запрос', accent: 'back' }), /route: accent "back"/);
+  assert.throws(draw('route', { sent: 'Запрос', accent: 'copy' }), /route: accent "copy" needs a file/);
+  assert.throws(draw('route', { file: 'Лог' }), /route: accent "sent" needs the caption sent/);
+
+  const zones = { inside: { text: 'А', caption: 'Здесь' }, sign: 'Просьба', wall: 'Стена', outside: { text: 'Б', caption: 'Там' } };
+  assert.doesNotThrow(draw('zones', zones));
+  for (const name of ['sign', 'wall']) assert.throws(draw('zones', { ...zones, [name]: undefined }), new RegExp(`zones: no ${name}`));
+  assert.throws(draw('zones', { ...zones, outside: { text: 'Б' } }), /zones: no outside\.caption/);
+
+  const card = { tag: 'host.name', code: 'PC-014' };
+  assert.doesNotThrow(draw('cards', { title: 'Запись', cards: [card] }));
+  assert.throws(draw('cards', { cards: [card] }), /cards: no title/);
+  assert.throws(draw('cards', { title: 'Запись', cards: [] }), /cards: no cards/);
+  assert.throws(draw('cards', { title: 'Запись', cards: [card, { tag: 'host.ip' }] }), /cards: card 2 has no code/);
 });
