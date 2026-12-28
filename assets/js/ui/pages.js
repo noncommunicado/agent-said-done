@@ -181,8 +181,13 @@
         <h2 class="glossary__letter">${letter}</h2><ul class="glossary__terms">${group.map(term => termHtml(term, ctx)).join('')}</ul></section>`).join('')
         : noTermsHtml(filter.value.trim());
     }
-    const remember = () => window.history.replaceState({ filter: filter.value }, '');
-    filter.value = (window.history.state && window.history.state.filter) || '';
+    // The browser reports a change also when Back has already left this address, and then the entry is not ours any more.
+    const { hash } = window.location;
+    const remember = () => { if (window.location.hash === hash) window.history.replaceState({ filter: filter.value }, ''); };
+    const saved = (window.history.state && window.history.state.filter) || '';
+    const hidesAsked = id && !isUnknown && !Course.terms.find(saved).some(term => term.id === id);
+    filter.value = hidesAsked ? '' : saved;
+    if (hidesAsked) remember();
     filter.addEventListener('input', draw);
     filter.addEventListener('change', remember); // before any click on the page, and once for a word
     list.addEventListener('click', event => {

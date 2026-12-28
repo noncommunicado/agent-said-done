@@ -130,6 +130,41 @@
       await go('#/glossary');
       ok(find('[data-filter]').value === '' && names() === all, 'the whole list on a new visit');
     },
+    async 'a filter never hides the term of the address'() {
+      const type = text => {
+        find('[data-filter]').value = text;
+        find('[data-filter]').dispatchEvent(new Event('input', { bubbles: true }));
+        find('[data-filter]').dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      await go('#/99/9');
+      await go('#/glossary/branch');
+      type('скрипт');
+      ok(!find('.entry[aria-current]'), 'a filter that is being typed hides what it has to');
+      const field = [...document.querySelectorAll('[data-search] input')].find(input => input.checkVisibility()) || find('[data-search] input');
+      field.value = 'ветка';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.form.requestSubmit(); // the same address, so the page is only drawn again
+      await pause();
+      ok(window.location.hash === '#/glossary/branch', 'the same address');
+      ok(find('.entry[aria-current]') && find('[data-filter]').value === '', 'the term is shown again');
+      ok(!(window.history.state && window.history.state.filter), 'the filter is forgotten');
+    },
+    async 'a filter stays in its own entry of the history'() {
+      await go('#/99/9');
+      await go('#/glossary');
+      await go('#/glossary/demo-term');
+      const filter = find('[data-filter]');
+      filter.focus();
+      document.execCommand('insertText', false, 'условие'); // as typed: the browser sends its own change when the field loses the focus
+      ok(filter.value === 'условие', 'typed');
+      window.history.back();
+      await pause(200);
+      ok(window.location.hash === '#/glossary', 'the page before');
+      ok(find('[data-filter]').value === '' && !(window.history.state && window.history.state.filter), 'the page before has no filter');
+      window.history.forward();
+      await pause(200);
+      ok(window.location.hash === '#/glossary/demo-term', 'the page after');
+    },
     async 'a page scrolled away closes it'() {
       await go('#/99/1');
       const term = find('.lesson__side a[data-term]');

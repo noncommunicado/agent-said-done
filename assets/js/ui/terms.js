@@ -38,12 +38,13 @@
     return known.get(word);
   }
 
+  const isForm = (asked, word) => word === asked || stems(asked).some(stem => parts(word).stems.has(stem));
+
   // How far a word of a text is from a word of the query: the same, begins with it, is another form of it.
   function distance(asked, word) {
     if (word === asked) return 0;
     if (word.startsWith(asked)) return 1;
-    const { stems: own, longer } = parts(word);
-    return stems(asked).some(stem => own.has(stem)) || (asked.length > 2 && longer.some(form => form.startsWith(asked))) ? 2 : Infinity;
+    return isForm(asked, word) || (asked.length > 2 && parts(word).longer.some(form => form.startsWith(asked))) ? 2 : Infinity;
   }
 
   // ---------- Search (no DOM) ----------
@@ -62,24 +63,39 @@
 
   const nearest = (word, list) => Math.min(Infinity, ...list.map(other => distance(word, other)));
 
+  // One letter, or a number without a dot shorter than three digits, is in almost every text, so it is looked for in names only.
+  const isTelling = word => (/\d/.test(word) ? word.length > 2 : word.length > 1);
+
   // How many of the needed words the entry lacks, and how good the others fit: less is better.
   function rate({ names, texts }, needed, extra) {
     const places = needed.map(word => {
       const inNames = nearest(word, names);
-      return inNames < Infinity ? inNames : IN_TEXT + nearest(word, texts);
+      return inNames < Infinity || !isTelling(word) ? inNames : IN_TEXT + nearest(word, texts);
     });
     const found = places.filter(place => place < Infinity);
-    return { misses: places.length - found.length, score: found.reduce((sum, place) => sum + place, 0) + extra.filter(word => !names.includes(word)).length };
+    const isChance = needed.some(isTelling) && !needed.some((word, index) => isTelling(word) && places[index] < Infinity); // only the «1» of a longer query fits
+    return { misses: isChance ? Infinity : places.length - found.length, score: found.reduce((sum, place) => sum + place, 0) + extra.filter(word => !names.includes(word)).length };
   }
 
-  // The best entries first; equal ones keep their order. When no entry holds every word, those that hold the most are shown:
-  // the last word may be unfinished, and the result must not vanish while it is typed.
+  // The longest name of a term that stands in the query as a whole: how many words it has and where it begins.
+  function typedName({ term, names }, asked) {
+    const typed = (term ? names : []).map(name => words(name).filter(word => !SMALL.has(word)).map(word => asked.findIndex(other => isForm(other, word))))
+      .filter(places => places.length && !places.includes(-1)).map(places => ({ size: places.length, place: Math.min(...places) }));
+    return typed.sort((a, b) => b.size - a.size || a.place - b.place)[0] || null;
+  }
+
+  // Terms whose name was typed come first, then the best of the others; equal ones keep their order. When no entry holds
+  // every word, those that hold the most are shown: the last word may be unfinished, and the result must not vanish while it is typed.
   function rank(entries, query) {
     const { needed, extra } = split(query);
-    const rated = entries.map(entry => ({ entry, ...rate({ names: words(entry.names.join(' ')), texts: words(entry.texts.join(' ')) }, needed, extra) }));
+    const rated = entries.map(entry => ({
+      entry, typed: typedName(entry, words(query)),
+      ...rate({ names: words(entry.names.join(' ')), texts: words(entry.texts.join(' ')) }, needed, extra)
+    }));
     const misses = Math.min(...rated.map(item => item.misses));
     if (misses >= needed.length) return [];
-    return rated.filter(item => item.misses === misses).sort((a, b) => a.score - b.score);
+    const byName = (a, b) => (a && b ? b.size - a.size || a.place - b.place : Boolean(b) - Boolean(a));
+    return rated.filter(item => item.misses === misses || item.typed).sort((a, b) => byName(a.typed, b.typed) || a.score - b.score);
   }
 
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
@@ -101,10 +117,10 @@
       names: [step.title, step.tag], texts: [step.body, step.note, step.task && step.task.prompt].map(plain)
     })));
     const memos = (Course.memos || []).map(({ id, title, html }) => ({
-      type: 'memo', title, label: 'Памятка', href: href({ view: 'memos', id }), names: [title], texts: [plain(html)]
+      type: 'memo', title, label: 'Памятка', href: href({ view: 'memos', id }), names: [title, 'памятка'], texts: [plain(html)]
     }));
-    const links = (Course.links || []).map(({ title, url, why }) => ({
-      type: 'link', title, label: 'Ссылка', href: url, names: [title], texts: [plain(why)]
+    const links = (Course.links || []).map(({ id, title, why }) => ({
+      type: 'link', title, label: 'Ссылка', href: href({ view: 'links', id }), names: [title], texts: [plain(why)]
     }));
     return [...terms, ...chapters, ...steps, ...memos, ...links];
   }
@@ -120,7 +136,7 @@
   function find(query) {
     if (!query.trim()) return Course.glossary;
     const found = rank(Course.glossary.map(termEntry), query);
-    const named = found.filter(item => item.score < IN_TEXT);
+    const named = found.filter(item => item.typed || item.score < IN_TEXT);
     return (named.length ? named : found).map(({ entry }) => entry.term);
   }
 
@@ -263,9 +279,8 @@
 
   // ---------- The search field ----------
 
-  function goTo({ type, href: address }) {
-    if (type === 'link') window.open(address, '_blank', 'noopener');
-    else if (window.location.hash === address) window.dispatchEvent(new HashChangeEvent('hashchange')); // the page scrolls to the place again
+  function goTo({ href: address }) {
+    if (window.location.hash === address) window.dispatchEvent(new HashChangeEvent('hashchange')); // the page scrolls to the place again
     else window.location.hash = address;
   }
 

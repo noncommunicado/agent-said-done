@@ -14,7 +14,7 @@ test('the popover works on terms drawn later, and the glossary keeps its filter'
   const run = audit('--inject', fixture('demo-chapter.js'), '--inject', fixture('terms-behaviour.js'), '--routes', '#/99/9', '--widths', '320,1280');
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stderr, /^0 violations, 14 views checked/); // 1 page and 6 checks at 2 widths
+  assert.match(run.stderr, /^0 violations, 18 views checked/); // 1 page and 8 checks at 2 widths
 });
 
 test('the popover stays in the window at every corner; the search and the glossary have a clean layout', t => {

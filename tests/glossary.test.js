@@ -110,6 +110,22 @@ test('small words and question words do not empty the result', () => {
   assert.equal(first('мсп-клиент'), '#/glossary/mcp-client');
 });
 
+test('a term whose name was typed comes first, whatever stands around it', () => {
+  const pairs = { 'ветка в git': 'branch', 'ветки в git': 'branch', 'diff в git': 'diff', 'снимок перед агентом': 'commit', 'что такое репозиторий в git': 'repository', 'окно контекста агента': 'context-window' };
+  for (const [query, id] of Object.entries(pairs)) {
+    assert.equal(first(query), `#/glossary/${id}`, query);
+    assert.equal(find(query)[0].id, id, query);
+  }
+  assert.ok(C.search('ветка в git').some(({ href }) => href === '#/glossary/git'), 'the other named term is there too');
+});
+
+test('one letter and stray digits are not looked for inside texts', () => {
+  for (const { title } of C.search('ж')) assert.match(title, /(^|[^а-яё])ж/i, 'a name may begin with the letter');
+  for (const query of ['<img src=x onerror=alert(1)>', 'абракадабра 1', '42', 'щ']) assert.deepEqual(C.search(query), [], query);
+  for (const query of ['42', 'щ']) assert.deepEqual(find(query), [], query);
+  assert.ok(C.search('5.2').some(({ type }) => type === 'step'), 'a version is still found');
+});
+
 test('entries with all words are shown; a word that does not fit is left out', () => {
   assert.equal(first('запрос слияние'), '#/glossary/merge-request');
   assert.deepEqual(C.search('слияние абракадабра'), C.search('слияние'));
@@ -146,7 +162,7 @@ test('the search does not give away hints and solutions', () => {
 
 test('links and memos are found when they exist', () => {
   const link = C.search('семантическое')[0];
-  assert.deepEqual([link.type, link.label, link.href], ['link', 'Ссылка', 'https://semver.org/lang/ru/']);
+  assert.deepEqual([link.type, link.label, link.href], ['link', 'Ссылка', '#/links/semver'], 'the entry on the page, not the site outside');
   assert.deepEqual(C.search('ежедневник'), []);
   const { memos } = C;
   C.memos = [{ id: 'git-daily', title: 'Git: ежедневник', html: '<p>Инструкция к\u00a0командам</p>' }];
