@@ -3,20 +3,20 @@
 //   from, to              captions of the computer and of the server
 //   file                  a sheet beside the computer; its copy arrives at the server
 //   sent, back            captions of both ways; back is optional
-//   accent: 'sent' | 'copy'
+//   accent: 'sent' (default) | 'copy'   the way or the copy on the server; 'copy' needs a file
 // }
 (function (Course) {
   'use strict';
 
   function draw({ from = 'Ваш компьютер', to = 'Сервер модели', file = '', sent = '', back = '', accent = 'sent' }, { iso, narrow }) {
+    if (!['sent', 'copy'].includes(accent)) throw new Error(`route: accent "${accent}", "sent" or "copy" is possible`);
+    if (!(accent === 'copy' ? file : sent)) throw new Error(`route: accent "${accent}" needs ${accent === 'copy' ? 'a file' : 'the caption sent'}`);
     const way = narrow ? 3.6 : 4.2;
     const server = 3.4 + way;
     const sheet = narrow ? 2.1 : 1.5;
     const rackWidth = narrow ? 2.6 : 2;
     const depth = 2.6; // of the server
-    const base = iso.box({ at: [0.2, 0.2, 0], size: [1.7, 2.2, 0.25], tone: 'dark' });
-    const screen = iso.box({ at: [0.5, 0.3, 0.45], size: [0.25, 2, 1.5], tone: 'paper', hatch: false });
-    const stand = iso.box({ at: [0.5, 1.1, 0.25], size: [0.25, 0.4, 0.2], tone: 'dark', hatch: false });
+    const { screen, items: computer } = Course.sceneParts.computer(iso, [0.2, 0.2]);
     const rack = [0, 1, 2].map(i => iso.box({ at: [server, 0, i * 0.85], size: [rackWidth, depth, 0.8], tone: 'dark' }));
     const local = file && iso.box({ at: [0.3, 3.2, 0], size: [sheet, sheet, 0.3], label: file });
     const copy = file && iso.box({ at: [server + (rackWidth - sheet) / 2, (depth - sheet) / 2, 2.5], size: [sheet, sheet, 0.3], tone: accent === 'copy' ? 'accent' : 'paper', label: file });
@@ -34,7 +34,7 @@
       items: [
         iso.box({ at: [-0.3, -0.3, 0], size: [2.9, file ? 3.5 + sheet : 3.2, 0], tone: 'floor' }),
         iso.box({ at: [server - 0.3, -0.3, 0], size: [rackWidth + 0.6, depth + 0.6, 0], tone: 'floor' }),
-        there, home, base, stand, screen, rack, local, copy,
+        there, home, computer, rack, local, copy,
         iso.callout({ to: screen, text: from, side: 'top' }),
         sent && iso.callout({ to: [middle, lane, 0], text: sent, side: 'top', accent: accent === 'sent' }),
         iso.callout({ to: copy && narrow ? [server + rackWidth, depth / 2, 1] : copy || rack[2], text: to, side: 'top', accent: accent === 'copy' }),
