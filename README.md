@@ -19,3 +19,13 @@
 ```bash
 node --test "tests/*.test.js"
 ```
+
+## Как проверить ссылки
+
+Нужен Python 3.9 или новее и доступ в интернет.
+
+```bash
+python3 tools/check_links.py
+```
+
+Скрипт открывает все внешние страницы курса и показывает те, что не отвечают или переехали. После проверки обновите дату `Course.linksCheckedOn` в `assets/js/content/links.js`.

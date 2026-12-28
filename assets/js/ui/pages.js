@@ -199,12 +199,117 @@
     });
     draw();
 
-    const asked = list.querySelector('[data-focus]');
-    // After the rest of the navigation: app.js moves to the top of a new page.
+    showAsked(list);
+  }
+
+  // Moves to the entry of the address, after the rest of the navigation: app.js moves to the top of a new page.
+  function showAsked(el) {
+    const asked = el.querySelector('[data-focus]');
     if (asked) queueMicrotask(() => {
       asked.focus({ preventScroll: true });
       asked.scrollIntoView({ block: 'start' });
     });
+  }
+
+  // ---------- Memos ----------
+
+  // A chapter as a link, or as words while it has no content.
+  function chapterHtml(id, chapters) {
+    const { number, title } = Course.outline.find(item => item.id === id);
+    const name = `Глава\u00a0${number}, ${esc(quote(title))}`;
+    return chapters.some(chapter => chapter.id === id) ? `<a href="${Course.router.href({ view: 'step', chapter: number, step: 1 })}">${name}</a>` : name;
+  }
+
+  function memoListHtml(isUnknown) {
+    return `<section class="page card">
+      <h1 class="title title--page">Памятки</h1>
+      <p>Короткие правила из глав курса. Каждая памятка помещается на один лист A4, её можно распечатать.</p>
+      ${isUnknown ? '<p class="callout">Памятки из этой ссылки нет. Выберите нужную в списке.</p>' : ''}
+      <ul>${Course.memos.map(({ id, title, about }) => `<li class="entry">
+        <h2 class="title title--small"><a href="${Course.router.href({ view: 'memos', id })}">${esc(title)}</a></h2>
+        <p class="muted">${esc(about)}</p></li>`).join('')}</ul>
+    </section>`;
+  }
+
+  // Copies plain text. From a file, or without a permission, the browser may refuse the new way, so there is the old one too.
+  // The text stays selected when neither works: then Ctrl+C is enough.
+  async function copyText(text, shown) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (error) {
+      const selection = window.getSelection();
+      selection.selectAllChildren(shown);
+      const put = event => {
+        event.clipboardData.setData('text/plain', text);
+        event.preventDefault();
+      };
+      document.addEventListener('copy', put);
+      const isCopied = document.execCommand('copy');
+      document.removeEventListener('copy', put);
+      if (isCopied) selection.removeAllRanges();
+      return isCopied;
+    }
+  }
+
+  function memos(el, ctx) {
+    const { id } = ctx.route;
+    const memo = Course.memos.find(item => item.id === id);
+    if (!memo) {
+      el.innerHTML = memoListHtml(Boolean(id));
+      return;
+    }
+    el.innerHTML = `<article class="page card memo">
+      <p class="memo__back"><a href="${Course.router.href({ view: 'memos' })}">Все памятки</a></p>
+      <h1 class="title title--page">${esc(memo.title)}</h1>
+      <div class="actions memo__actions">
+        ${memo.copy ? '<button class="button button--primary" type="button" data-copy>Скопировать шаблон</button>' : ''}
+        <button class="button" type="button" data-print>Распечатать</button>
+      </div>
+      <p class="message" role="status" data-message></p>
+      ${memo.html}
+      <p class="muted memo__foot">Подробнее в курсе «Агент сказал „Готово“». ${memo.chapters.map(chapter => chapterHtml(chapter, ctx.chapters)).join('. ')}.</p>
+    </article>`;
+
+    el.querySelector('[data-print]').addEventListener('click', () => window.print());
+    const button = el.querySelector('[data-copy]');
+    if (button) button.addEventListener('click', async () => {
+      const message = el.querySelector('[data-message]');
+      message.textContent = ''; // the same words again are read again
+      const isCopied = await copyText(memo.copy, el.querySelector('[data-template]'));
+      message.className = `message message--${isCopied ? 'ok' : 'bad'}`;
+      message.textContent = isCopied ? 'Шаблон скопирован. Вставьте его в поле запроса или в документ.' : 'Браузер не дал скопировать. Текст выделен: нажмите Ctrl+C, на Mac Cmd+C.';
+    });
+  }
+
+  // ---------- Links ----------
+
+  const LANGUAGES = { ru: 'На русском', en: 'На английском' };
+
+  // An address with a link (#/links/pro-git) opens the page at this entry, the search leads here.
+  function links(el, ctx) {
+    const { id } = ctx.route;
+    const isUnknown = id && !Course.links.some(link => link.id === id);
+    const entry = link => {
+      const isAsked = link.id === id;
+      return `<li class="entry"${isAsked ? ' aria-current="true" tabindex="-1" data-focus' : ''}>
+        <h3 class="title title--small"><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer"${link.lang === 'en' ? ' lang="en"' : ''}>${esc(link.title)}</a></h3>
+        <p class="tag">${LANGUAGES[link.lang]}, уровень ${esc(link.level)}</p>
+        <p>${link.why}</p></li>`;
+    };
+    const group = (title, chapter) => {
+      const own = Course.links.filter(link => link.chapter === chapter);
+      return own.length ? `<section class="links__group"><h2 class="title">${title}</h2><ul>${own.map(entry).join('')}</ul></section>` : '';
+    };
+    el.innerHTML = `<section class="page card">
+      <h1 class="title title--page">Ссылки</h1>
+      <p>Что почитать дальше и зачем. Страницы откроются в новой вкладке.</p>
+      ${isUnknown ? '<p class="callout">Такой ссылки в списке нет. Посмотрите остальные.</p>' : ''}
+      <p class="muted">Это чужие страницы: их могут изменить или убрать. Последний раз мы проверили адреса ${esc(Course.linksCheckedOn)}.</p>
+      ${Course.outline.map(({ id: chapter, number, title }) => group(`Глава ${number}. ${esc(title)}`, chapter)).join('')}
+      ${group('Общие материалы', 'general')}
+    </section>`;
+    showAsked(el);
   }
 
   // ---------- Placeholders ----------
@@ -223,8 +328,8 @@
   Course.pages = {
     home,
     glossary,
-    memos: placeholder('Памятки', 'Здесь будут памятки, которые можно распечатать и держать под рукой.'),
-    links: placeholder('Ссылки', 'Здесь будет список того, что почитать дальше, с пояснением, зачем открывать каждую ссылку.'),
+    memos,
+    links,
     prepare: placeholder('Подготовка к итоговому делу', 'Здесь будет сказано, что понадобится для главы 11 и как это проверить.'),
     finish: placeholder('Итоги курса', 'Здесь будет то, что вы научились делать, и что попробовать дальше.')
   };

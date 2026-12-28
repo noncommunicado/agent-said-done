@@ -178,3 +178,33 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --fast: 0s; --slow: 0s; }
 }
+
+/* On paper: black on white in both themes, and smaller text, so that a memo fits one sheet */
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+
+    --bg: #ffffff;
+    --card: #ffffff;
+    --raised: #ffffff;
+    --line: #8c8c8c;
+    --control-line: #000000;
+    --text: #000000;
+    --muted: #000000;
+    --accent-text: #000000;
+    --ok: #000000;
+    --bad: #000000;
+    --code-word: #000000;
+    --code-string: #000000;
+    --code-number: #000000;
+    --code-comment: #000000;
+    --art-floor: #ffffff;
+
+    --size-xs: 0.75rem;
+    --size-sm: 0.8125rem;
+    --size-md: 0.875rem;
+    --size-lg: 0.9375rem;
+    --size-xl: 1.25rem;
+    --leading-text: 1.4;
+  }
+}
