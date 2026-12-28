@@ -1,10 +1,9 @@
 // Pages by view name: Course.pages[view](el, ctx). The step page is in lesson.js, «Подготовка» in prepare.js,
 // «Итоги курса» in finish.js.
-// Later tasks replace the placeholders.
 (function (Course) {
   'use strict';
 
-  const { esc, badge, progressBar, confirm } = Course.ui;
+  const { esc, quote, icon, badge, progressBar, confirm } = Course.ui;
   const shell = Course.shell;
 
   function count(number, forms) {
@@ -12,6 +11,7 @@
   }
 
   const CHAPTERS = { one: 'глава', few: 'главы', many: 'глав', other: 'главы' };
+  const TERMS = { one: 'термин', few: 'термина', many: 'терминов', other: 'термина' };
 
   // ---------- Home ----------
 
@@ -49,7 +49,7 @@
       <section class="home__map card" aria-labelledby="map-title">
         <h2 class="title" id="map-title">Главы</h2>
         <ol class="map">${rows.map(mapRow).join('')}</ol>
-        <p class="muted home__prepare">Для главы\u00a011 понадобятся Git, Python и агент. <a href="#/prepare">Подготовиться заранее</a></p>
+        <p class="muted home__prepare">Для главы\u00a011 понадобятся Git, Python и агент. Разрешение на установку лучше получить заранее. <a href="#/prepare">Открыть подготовку</a></p>
       </section>
       <section class="home__data card" aria-labelledby="data-title">
         <h2 class="title" id="data-title">Ваш прогресс</h2>
@@ -140,23 +140,166 @@
     });
   }
 
-  // ---------- Placeholders ----------
+  // ---------- Glossary ----------
 
-  function placeholder(title, text) {
-    return function (el) {
-      el.innerHTML = `<section class="page card">
-        <h1 class="title title--page">${title}</h1>
-        <p>${text}</p>
-        <p class="muted">Раздел готовится.</p>
-        <div class="actions"><a class="button" href="#/">К карте глав</a></div>
-      </section>`;
+  function termHtml(term, { chapters, route }) {
+    const { label, href } = Course.terms.explainedIn(term, chapters);
+    const isAsked = term.id === route.id;
+    return `<li class="entry"${isAsked ? ' aria-current="true" tabindex="-1" data-focus' : ''}>
+      <h3 class="title title--small">${esc(Course.terms.capital(term.ru))}${Course.terms.hasTwoNames(term) ? ` <span class="entry__english" lang="en">${esc(term.en)}</span>` : ''}</h3>
+      <p>${term.text}</p>
+      <p class="muted">Пример. ${term.example}</p>
+      <p class="muted">${href ? `<a href="${href}">${esc(label)}</a>` : `${esc(label)}, готовится`}</p>
+    </li>`;
+  }
+
+  function noTermsHtml(query) {
+    return `<div class="empty">
+      <svg class="art empty__art" viewBox="0 0 132 114" aria-hidden="true">${Course.sheep(64, 104, { size: 116 })}</svg>
+      <p class="title">Такого термина в словаре нет</p>
+      <p class="empty__text">Запрос: ${esc(quote(query))}. Попробуйте другое слово, <span class="keep">по-русски</span> или <span class="keep">по-английски.</span></p>
+      <button class="button" type="button" data-all>Показать все термины</button>
+    </div>`;
+  }
+
+  // An address with a term (#/glossary/diff) opens the page at this term.
+  // The filter is kept in the entry of the browser history, so Back returns to the same list.
+  function glossary(el, ctx) {
+    const { id } = ctx.route;
+    const isUnknown = id && !Course.glossary.some(term => term.id === id);
+    el.innerHTML = `<section class="page card glossary">
+      <h1 class="title title--page">Словарь</h1>
+      <p>Термины курса: короткое объяснение, пример и глава, в которой о них рассказано.</p>
+      ${isUnknown ? '<p class="callout">Термина из этой ссылки в словаре нет. Поищите его по названию.</p>' : ''}
+      <div class="search">${icon('search')}<input class="field" type="search" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Найти в словаре" placeholder="Найти в словаре" data-filter></div>
+      <p class="muted" role="status" data-count></p>
+      <div class="glossary__list" data-list></div>
+    </section>`;
+
+    const filter = el.querySelector('[data-filter]');
+    const list = el.querySelector('[data-list]');
+    function draw() {
+      const terms = Course.terms.find(filter.value);
+      el.querySelector('[data-count]').textContent = terms.length ? count(terms.length, TERMS) : 'Ничего не нашлось';
+      list.innerHTML = terms.length ? Course.terms.groups(terms).map(({ letter, terms: group }) => `<section class="glossary__group">
+        <h2 class="glossary__letter">${letter}</h2><ul class="glossary__terms">${group.map(term => termHtml(term, ctx)).join('')}</ul></section>`).join('')
+        : noTermsHtml(filter.value.trim());
+    }
+    // The browser reports a change also when Back has already left this address, and then the entry is not ours any more.
+    const { hash } = window.location;
+    const remember = () => { if (window.location.hash === hash) window.history.replaceState({ filter: filter.value }, ''); };
+    const saved = (window.history.state && window.history.state.filter) || '';
+    const hidesAsked = id && !isUnknown && !Course.terms.find(saved).some(term => term.id === id);
+    filter.value = hidesAsked ? '' : saved;
+    if (hidesAsked) remember();
+    filter.addEventListener('input', draw);
+    filter.addEventListener('change', remember); // before any click on the page, and once for a word
+    list.addEventListener('click', event => {
+      if (!event.target.closest('[data-all]')) return;
+      filter.value = '';
+      remember();
+      draw();
+      filter.focus();
+    });
+    draw();
+
+    showAsked(list);
+  }
+
+  // Moves to the entry of the address, after the rest of the navigation: app.js moves to the top of a new page.
+  function showAsked(el) {
+    const asked = el.querySelector('[data-focus]');
+    if (asked) queueMicrotask(() => {
+      asked.focus({ preventScroll: true });
+      asked.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  // ---------- Memos ----------
+
+  // A chapter as a link, or as words while it has no content.
+  function chapterHtml(id, chapters) {
+    const { number, title } = Course.outline.find(item => item.id === id);
+    const name = `Глава\u00a0${number}, ${esc(quote(title))}`;
+    return chapters.some(chapter => chapter.id === id) ? `<a href="${Course.router.href({ view: 'step', chapter: number, step: 1 })}">${name}</a>` : name;
+  }
+
+  function memoListHtml(isUnknown) {
+    return `<section class="page card">
+      <h1 class="title title--page">Памятки</h1>
+      <p>Короткие правила из глав курса. Каждая памятка помещается на один лист A4, её можно распечатать.</p>
+      ${isUnknown ? '<p class="callout">Памятки из этой ссылки нет. Выберите нужную в списке.</p>' : ''}
+      <ul>${Course.memos.map(({ id, title, about }) => `<li class="entry">
+        <h2 class="title title--small"><a href="${Course.router.href({ view: 'memos', id })}">${esc(title)}</a></h2>
+        <p class="muted">${esc(about)}</p></li>`).join('')}</ul>
+    </section>`;
+  }
+
+  function memos(el, ctx) {
+    const { id } = ctx.route;
+    const memo = Course.memos.find(item => item.id === id);
+    if (!memo) {
+      el.innerHTML = memoListHtml(Boolean(id));
+      return;
+    }
+    el.innerHTML = `<article class="page card memo">
+      <p class="memo__back"><a href="${Course.router.href({ view: 'memos' })}">Все памятки</a></p>
+      <h1 class="title title--page">${esc(memo.title)}</h1>
+      <div class="actions memo__actions">
+        ${memo.copy ? '<button class="button button--primary" type="button" data-copy>Скопировать шаблон</button>' : ''}
+        <button class="button" type="button" data-print>Распечатать</button>
+      </div>
+      <p class="message" role="status" data-message></p>
+      ${memo.html}
+      <p class="muted memo__foot">Подробнее в курсе «Агент сказал „Готово“». ${memo.chapters.map(chapter => chapterHtml(chapter, ctx.chapters)).join('. ')}.</p>
+    </article>`;
+
+    el.querySelector('[data-print]').addEventListener('click', () => window.print());
+    const button = el.querySelector('[data-copy]');
+    if (button) button.addEventListener('click', async () => {
+      const message = el.querySelector('[data-message]');
+      message.textContent = ''; // the same words again are read again
+      const isCopied = await Course.copy.write(memo.copy);
+      if (!isCopied) window.getSelection().selectAllChildren(el.querySelector('[data-template]')); // then Ctrl+C is enough
+      message.className = `message message--${isCopied ? 'ok' : 'bad'}`;
+      message.textContent = isCopied ? 'Шаблон скопирован. Вставьте его в поле запроса или в документ.' : 'Браузер не дал скопировать. Текст выделен: нажмите Ctrl+C, в macOS Cmd+C.';
+    });
+  }
+
+  // ---------- Links ----------
+
+  const LANGUAGES = { ru: 'На русском', en: 'На английском' };
+
+  // An address with a link (#/links/pro-git) opens the page at this entry, the search leads here.
+  function links(el, ctx) {
+    const { id } = ctx.route;
+    const isUnknown = id && !Course.links.some(link => link.id === id);
+    const entry = link => {
+      const isAsked = link.id === id;
+      return `<li class="entry"${isAsked ? ' aria-current="true" tabindex="-1" data-focus' : ''}>
+        <h3 class="title title--small"><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer"${link.lang === 'en' ? ' lang="en"' : ''}>${esc(link.title)}</a></h3>
+        <p class="tag">${LANGUAGES[link.lang]}, уровень ${esc(link.level)}</p>
+        <p>${link.why}</p></li>`;
     };
+    const group = (title, chapter) => {
+      const own = Course.links.filter(link => link.chapter === chapter);
+      return own.length ? `<section class="links__group"><h2 class="title">${title}</h2><ul>${own.map(entry).join('')}</ul></section>` : '';
+    };
+    el.innerHTML = `<section class="page card">
+      <h1 class="title title--page">Ссылки</h1>
+      <p>Что почитать дальше и зачем. Страницы откроются в новой вкладке.</p>
+      ${isUnknown ? '<p class="callout">Такой ссылки в списке нет. Посмотрите остальные.</p>' : ''}
+      <p class="muted">Это чужие страницы: их могут изменить или убрать. Последний раз мы проверили адреса ${esc(Course.linksCheckedOn)}.</p>
+      ${Course.outline.map(({ id: chapter, number, title }) => group(`Глава ${number}. ${esc(title)}`, chapter)).join('')}
+      ${group('Общие материалы', 'general')}
+    </section>`;
+    showAsked(el);
   }
 
   Course.pages = {
     home,
-    glossary: placeholder('Словарь', 'Здесь будут термины курса: короткое объяснение и пример к каждому.'),
-    memos: placeholder('Памятки', 'Здесь будут памятки, которые можно распечатать и держать под рукой.'),
-    links: placeholder('Ссылки', 'Здесь будет список того, что почитать дальше, с пояснением, зачем открывать каждую ссылку.')
+    glossary,
+    memos,
+    links
   };
 })(globalThis.Course = globalThis.Course || {});

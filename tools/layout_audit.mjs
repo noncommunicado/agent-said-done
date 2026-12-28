@@ -57,6 +57,7 @@ function auditPage(width) {
   const TOLERANCE = 1; // px past an edge
   const CROSSING = 1.5; // px of overlap in both directions; adjacent 1 px borders may lie on each other
   const TRIM = 0.12; // share of a line's height above and below the letters
+  const MAX_STRIP = 24; // px: a gap this high shows whole lines of text
   const MIN_TEXT = 12;
   const MIN_HEIGHT = 40;
   const MIN_WIDTH = 24;
@@ -190,20 +191,12 @@ function auditPage(width) {
   const cuts = (el, axis) => ['hidden', 'clip'].includes(style(el)[`overflow${axis}`]);
   const isPageBox = el => el === document.body || el === page;
 
-  // An element that scrolls down also gets overflow-x: auto from the browser, so sideways scrolling has to be expected here.
-  // A box around a table may slide, but only because of the table: without it everything else has to fit.
+  // A box may slide sideways only when the reader can see it. Code in <pre> shows it by its cut lines, but a table that is cut
+  // at the edge looks complete. So any other box needs a sign: data-scroll-x="id" names a visible element that says there is more.
   function maySlideSideways(el) {
-    if (el.matches('pre, [data-scroll-x]')) return true;
-    const tables = [...el.children].filter(child => child.matches('table'));
-    if (!tables.length) return false;
-    const before = tables.map(table => table.getAttribute('style'));
-    for (const table of tables) table.style.setProperty('display', 'none', 'important');
-    const fits = el.scrollWidth <= el.clientWidth + TOLERANCE;
-    tables.forEach((table, index) => {
-      if (before[index] === null) table.removeAttribute('style');
-      else table.setAttribute('style', before[index]);
-    });
-    return fits;
+    if (el.matches('pre')) return true;
+    const sign = document.getElementById(el.dataset.scrollX);
+    return Boolean(sign) && visible(sign);
   }
 
   // data-overlap-ok="reason" allows the marked element, with everything in it, to lie over what is outside it.
@@ -368,7 +361,7 @@ function auditPage(width) {
       } else if (cuts(el, 'X') && el.textContent.trim() && ((wide && s.textOverflow !== 'clip') || (high && s.webkitLineClamp !== 'none'))) {
         report('clipped', el, `text is shortened: ${sizes}`);
       } else if (wide && scrolls(el, 'X') && !maySlideSideways(el)) {
-        report('clipped', el, `scrolls sideways: ${sizes}; if this is intended, use pre, a box around a table, or data-scroll-x`);
+        report('clipped', el, `scrolls sideways: ${sizes}; if this is intended, use pre, or data-scroll-x with the id of a visible sign`);
       }
     }
   }
@@ -488,10 +481,16 @@ function auditPage(width) {
     return items;
   }
 
+  // A sticky bar with a top edge stands in the text like everything else until the page has scrolled it to that edge.
+  function waitsInText(node) {
+    const { position, top, bottom } = style(node);
+    return position === 'sticky' && top !== 'auto' && bottom === 'auto' && node.getBoundingClientRect().top > parseFloat(top) + 1;
+  }
+
   // The nearest parent that stays in place while the page scrolls.
   function pinOf(el) {
     for (let node = el; node && node !== root && node !== page; node = node.parentElement) {
-      if (['sticky', 'fixed'].includes(style(node).position)) return node;
+      if (['sticky', 'fixed'].includes(style(node).position) && !waitsInText(node)) return node;
     }
     return null;
   }
@@ -560,6 +559,79 @@ function auditPage(width) {
         report('overlap', b.el, `${what(b)} and ${what(a)} (${selector(a.el)}) lie on each other${where}`);
       }
     });
+  }
+
+  // A bar that sticks to an edge, checked in the middle of a scroll. The text that goes by has to be covered by the bar,
+  // and no strip of cut-off letters may show between the bar and the edge or another bar.
+  function checkStuckBars(lines) {
+    for (const bar of elements) {
+      if (style(bar).position !== 'sticky' || !visible(bar) || !bar.checkVisibility()) continue;
+      const side = ['top', 'bottom'].find(name => style(bar)[name] !== 'auto');
+      if (!side) continue;
+      let box = bar.parentElement;
+      while (!isPageBox(box) && !scrolls(box, 'Y')) box = box.parentElement;
+      if (isPageBox(box)) box = page;
+      const end = box.scrollHeight - box.clientHeight;
+      if (end <= TOLERANCE) continue;
+
+      // Somewhere in the middle of the scroll the bar stays where it is while the text moves on.
+      const goTo = top => box.scrollTo({ top, behavior: 'instant' });
+      const before = box.scrollTop;
+      const place = () => bar.getBoundingClientRect()[side];
+      const middle = [0.5, 0.7, 0.3, 0.85, 0.15, 0.95].map(share => end * share).find(top => {
+        goTo(top - 2);
+        const first = place();
+        goTo(top + 2);
+        return Math.abs(place() - first) < 1;
+      });
+      if (middle === undefined) {
+        goTo(before);
+        continue;
+      }
+      const stuck = plain(bar.getBoundingClientRect());
+      const isStuck = () => Math.abs(place() - stuck[side]) < 1;
+
+      const passing = lines.filter(({ el, rect }) => box.contains(el) && !pinOf(el) && Math.min(rect.right, stuck.right) - Math.max(rect.left, stuck.left) > CROSSING);
+      for (const target of [stripBeside(bar, stuck, side, box), ...(isFilled(bar) ? [] : ownText(bar))].filter(Boolean)) {
+        const seen = passing.find(line => showsAt(line, target, { box, end, before, goTo, isStuck }));
+        if (!seen) continue;
+        report('overlap', bar, target.strip ? `letters of ${quote(seen.text)} show in a strip of ${px(target.bottom - target.top)} px beside the bar while it is stuck`
+          : `${quote(seen.text)} shows through the bar under ${quote(target.text)} while it is stuck`);
+        break;
+      }
+      goTo(before);
+    }
+  }
+
+  // The gap between a stuck bar and the edge it sticks to, when it is too low for a whole line of text.
+  function stripBeside(bar, stuck, side, box) {
+    const view = box === page ? { left: 0, top: 0, right: width, bottom: height } : cut(paddingBox(box), { left: 0, top: 0, right: width, bottom: height });
+    const x = (stuck.left + stuck.right) / 2;
+    const away = side === 'top' ? -1 : 1;
+    let size = 0;
+    for (; size < MAX_STRIP; size += 1) {
+      const y = stuck[side] + away * (size + 0.5);
+      const isOpen = y > view.top && y < view.bottom && !document.elementsFromPoint(x, y).some(el => !el.contains(bar) && ['sticky', 'fixed'].includes(style(el).position));
+      if (!isOpen) break;
+    }
+    if (size <= TOLERANCE || size === MAX_STRIP) return null;
+    const [top, bottom] = side === 'top' ? [stuck.top - size, stuck.top] : [stuck.bottom, stuck.bottom + size];
+    return { left: stuck.left, right: stuck.right, top, bottom, strip: true };
+  }
+
+  const ownText = bar => textLines().filter(({ el }) => bar.contains(el)).map(({ rect, text }) => ({ ...rect, text }));
+
+  // Scrolls a line of text to the target and looks whether it can be seen there. `line` was measured at the beginning of the scroll.
+  function showsAt({ el, rect }, target, { box, end, before, goTo, isStuck }) {
+    const left = Math.max(rect.left, target.left);
+    const right = Math.min(rect.right, target.right);
+    if (right - left <= CROSSING) return false;
+    const y = (target.top + target.bottom) / 2;
+    const top = before + (rect.top + rect.bottom) / 2 - y;
+    if (top <= 0 || top >= end) return false;
+    goTo(top);
+    const point = { x: (left + right) / 2, y };
+    return isStuck() && document.elementsFromPoint(point.x, point.y).includes(el) && !above(el, point).some(isFilled);
   }
 
   function checkLabels() {
@@ -760,6 +832,8 @@ function auditPage(width) {
       scrollAll(true);
       checkOverlap(overlapItems(), true);
     }
+    scrollAll(false);
+    checkStuckBars(lines);
     return { empty: false, found };
   } finally {
     scrollAll(false);

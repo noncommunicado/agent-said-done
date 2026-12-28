@@ -75,6 +75,8 @@
 
   /* Shape */
   --border-strong: 3px; /* one side of a box that wants attention */
+  --mark-inset: inset 3px 0 0 var(--accent-text); /* the same for a table row, which cannot have a border of its own */
+  --mark-inset-bad: inset 3px 0 0 var(--bad);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -98,10 +100,13 @@
   --tree-width: 16.5rem;
   --side-width: 21rem;
   --search-width: 14rem;
+  --results-width: 24rem;
+  --popover-width: 20rem;
   --drawer-width: 20rem;
   --dialog-width: 28rem;
   --scene-width: 52rem;
   --scene-narrow-width: 24rem;
+  --empty-art-width: 8rem;
   --outcome-min: 8.5rem; /* the words under it: room for the longest answer, so the drawing stays in its place */
   --scene-small-width: 28rem; /* a drawing with controls under it */
   --hint-art-width: 20rem;
@@ -177,4 +182,34 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root { --fast: 0s; --slow: 0s; }
+}
+
+/* On paper: black on white in both themes, and smaller text, so that a memo fits one sheet */
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+
+    --bg: #ffffff;
+    --card: #ffffff;
+    --raised: #ffffff;
+    --line: #8c8c8c;
+    --control-line: #000000;
+    --text: #000000;
+    --muted: #000000;
+    --accent-text: #000000;
+    --ok: #000000;
+    --bad: #000000;
+    --code-word: #000000;
+    --code-string: #000000;
+    --code-number: #000000;
+    --code-comment: #000000;
+    --art-floor: #ffffff;
+
+    --size-xs: 0.71875rem;
+    --size-sm: 0.78125rem;
+    --size-md: 0.8125rem;
+    --size-lg: 0.9375rem;
+    --size-xl: 1.25rem;
+    --leading-text: 1.35;
+  }
 }

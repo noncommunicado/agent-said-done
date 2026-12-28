@@ -61,6 +61,73 @@
           if (document.querySelector('[data-hint]')) throw new Error('a fourth hint is offered');
         }
       }
+    },
+    catch: {
+      // One record for every faulty script of the course, and two sets that miss something: an expectation, a script.
+      right: () => [['5.10', 0, 'silent'], ['4.9', 1603, 'silent'], ['5.2', 0, 'silent'], [null, 0, 'manual']],
+      wrong: () => [[['5.1', 0, 'report'], ['5.10', 0, 'report'], [null, 0, 'manual'], ['5.3', 1603, 'silent']], [['5.1', 0, 'report'], ['5.3', 1603, 'silent']]],
+      put(el, part, answer) {
+        const buttons = name => el.querySelectorAll(`[data-key^="${name}"]`);
+        while (buttons('remove-').length > 1) buttons('remove-')[0].click();
+        while (buttons('remove-').length < answer.length) buttons('add')[0].click();
+        answer.forEach(([version, status, expected], index) => {
+          for (const [field, value] of Object.entries({ name: 'NetPult', version: version ?? 'none', status, expected })) {
+            const select = el.querySelector(`[data-key="${field}-${index}"]`);
+            select.value = value;
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        });
+      },
+      // More looks of this kind: one script is caught, two are not
+      more: {
+        progress(el, part) {
+          ANSWERS.catch.put(el, part, [['5.10', 0, 'silent'], ['5.3', 1603, 'silent']]);
+          need('.task button[type=submit]').click();
+          need('.catch__evidence');
+        }
+      }
+    },
+    dialog: {
+      right: part => Object.fromEntries(part.forks.map(fork => [fork.id, fork.options.find(option => option.correct).id])),
+      wrong: part => [1, 2].map(place => Object.fromEntries(part.forks.map(fork => [fork.id, fork.options.filter(option => !option.correct)[place - 1].id]))),
+      put(el, part, answer) {
+        const restart = el.querySelector('[data-restart]');
+        if (restart) restart.click();
+        for (const fork of part.forks) if (answer[fork.id]) el.querySelector(`[data-option="${answer[fork.id]}"]`).click();
+      },
+      // More looks of this kind: a conversation in the middle
+      more: { halfway(el, part) { const [first, second] = part.forks; ANSWERS.dialog.put(el, part, { [first.id]: first.options.at(-1).id, [second.id]: second.options[0].id }); } }
+    },
+    verdict: {
+      right: part => ({
+        accepted: part.solutions.find(({ accept }) => accept).id,
+        proof: Object.fromEntries(part.solutions.filter(({ accept }) => !accept).map(({ id, evidence }) => [id, [evidence].flat()[0]]))
+      }),
+      wrong(part) {
+        const lines = (solution, place) => part.evidence.filter(line => line.solution === solution.id).at(place).id;
+        const bad = part.solutions.find(({ accept }) => !accept);
+        const good = ANSWERS.verdict.right(part);
+        const others = part.solutions.filter(solution => solution !== bad);
+        return [
+          { accepted: bad.id, proof: Object.fromEntries(others.map(solution => [solution.id, lines(solution, 0)])) },
+          { ...good, proof: Object.fromEntries(Object.keys(good.proof).map(id => [id, lines({ id }, 0)])) }
+        ];
+      },
+      put(el, part, { accepted, proof }) {
+        el.querySelector(`[data-accept][value="${accepted}"]`).click();
+        for (const id of Object.values(proof)) el.querySelector(`[data-proof][value="${id}"]`).click();
+      },
+      more: {
+        'tab 2': el => el.querySelectorAll('[data-tab]')[1].click(),
+        'tab 2, changes'(el) {
+          ANSWERS.verdict.more['tab 2'](el);
+          el.querySelector('[data-panel]:not([hidden]) .proofs__code').scrollIntoView({ block: 'center' });
+        },
+        'tab 3, accepted'(el) {
+          el.querySelectorAll('[data-tab]')[2].click();
+          el.querySelectorAll('[data-accept]')[2].click();
+        }
+      }
     }
   };
 
@@ -199,6 +266,17 @@
   }
   Course.auditStates.push({
     route: '#/prepare',
+    name: 'all ticked',
+    run() {
+      for (const input of document.querySelectorAll('[name=prepared]')) set(input, true);
+      const summaries = [...document.querySelectorAll('[data-summary]')];
+      if (summaries.length !== 2 || !summaries.every(el => el.textContent.startsWith('Всё готово'))) throw new Error('the page does not say that all is ready');
+      const isReady = Course.chapters.some(({ number }) => number === 11);
+      if (summaries.some(el => Boolean(el.querySelector('a[href="#/11/1"]')) !== isReady)) throw new Error('the way to chapter 11 is wrong');
+    }
+  });
+  Course.auditStates.push({
+    route: '#/prepare',
     name: 'copy refused',
     async run() {
       const refuse = () => Promise.reject(new Error('refused'));
@@ -239,4 +317,140 @@
       }
     });
   }
+
+  // ---------- Hints for the other agent ----------
+
+  Course.chapters.forEach(({ number, steps }) => steps.forEach(({ scene, facts }, index) => {
+    if (!(scene && scene.type === 'where') && !(facts && JSON.stringify(facts).includes('data-for-agent'))) return;
+    Course.auditStates.push({
+      route: `#/${number}/${index + 1}`,
+      name: 'the other agent',
+      run() {
+        const other = [...document.querySelectorAll('[data-agent-option]')].find(option => !option.checked);
+        other.click();
+        if (document.documentElement.dataset.agent !== other.value) throw new Error('the switch did not work');
+      }
+    });
+  }));
+
+  // ---------- Popover on a term, glossary and search ----------
+
+  const type = (field, text) => {
+    field.value = text;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  function tap(el) {
+    const { left, top } = el.getClientRects()[0];
+    const where = { bubbles: true, cancelable: true, pointerType: 'touch', clientX: left + 1, clientY: top + 1 };
+    el.dispatchEvent(new PointerEvent('pointerdown', where));
+    el.dispatchEvent(new PointerEvent('click', where));
+  }
+
+  function needPopover(term) {
+    const word = term.getBoundingClientRect();
+    const box = need('.popover:popover-open').getBoundingClientRect();
+    if (box.top < word.bottom && box.bottom > word.top) throw new Error('the popover covers its word');
+  }
+
+  // The term with the longest explanation, pinned to a corner of the window.
+  function pinTerm(corner) {
+    const { id, ru } = Course.glossary.toSorted((a, b) => b.text.length - a.text.length)[0];
+    const place = document.createElement('p');
+    place.dataset.overlapOk = 'a term at the edge of the window, only for this audit';
+    place.style.cssText = `position: fixed; z-index: 9; ${corner}`;
+    place.innerHTML = `<a data-term="${id}" href="#/glossary/${id}">${ru}</a>`;
+    document.body.append(place);
+    return place.firstElementChild;
+  }
+
+  for (const [name, corner] of Object.entries({
+    'at the bottom right': 'right: 0; bottom: 0',
+    'at the bottom left': 'left: 0; bottom: 0',
+    'at the top right': 'right: 0; top: 0',
+    'in the middle': 'left: 50%; top: 50%'
+  })) {
+    Course.auditStates.push({
+      route: '#/finish',
+      name: `term ${name}`,
+      run() {
+        const term = pinTerm(corner);
+        tap(term);
+        needPopover(term);
+      }
+    });
+  }
+
+  // One step with a term is enough: the popover is the same everywhere.
+  const hasTerm = ({ body, task }) => body.includes('data-term') && !task;
+  const explained = Course.chapters.find(({ steps }) => steps.some(hasTerm));
+  if (explained) {
+    const route = `#/${explained.number}/${explained.steps.findIndex(hasTerm) + 1}`;
+    for (const [name, open] of [['term focused', term => term.focus()], ['term tapped', tap]]) {
+      Course.auditStates.push({
+        route,
+        name,
+        run() {
+          const term = need('.lesson__side a[data-term]');
+          term.scrollIntoView({ block: 'center' });
+          open(term);
+          needPopover(term);
+        }
+      });
+    }
+  }
+
+  // From 1100 px the field is in the header, below that in the drawer.
+  function search(text) {
+    if (window.innerWidth < 1100) need('[data-menu]').click();
+    const field = [...document.querySelectorAll('[data-search] input')].find(input => input.checkVisibility());
+    field.focus();
+    type(field, text);
+    return field;
+  }
+
+  const busyPage = Course.chapters.length ? '#/1/2' : '#/'; // the list lies over a drawing, a text and buttons
+  Course.auditStates.push(
+    {
+      route: busyPage,
+      name: 'search',
+      run() {
+        const field = search('агент');
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+        need('[role=option][aria-selected=true]');
+      }
+    },
+    {
+      route: busyPage,
+      name: 'search without results',
+      run() {
+        search('оченьдлинноесловокоторогонигдевкурсенетинебудет');
+        if (![...document.querySelectorAll('[data-empty]')].some(item => item.checkVisibility())) throw new Error('no words about the empty result');
+      }
+    },
+    { route: '#/glossary/test', name: 'one term', run: () => need('.entry[aria-current]') },
+    { route: '#/glossary/no-such-term', name: 'unknown term', run: () => need('.glossary .callout') },
+    { route: '#/glossary', name: 'filtered', run() { type(need('[data-filter]'), 'mcp'); need('.entry'); } },
+    { route: '#/glossary', name: 'filtered to nothing', run() { type(need('[data-filter]'), 'оченьдлинноесловокоторогонигдевкурсенетинебудет'); need('.empty'); } }
+  );
+
+  // ---------- Memos and links ----------
+
+  // Presses «Скопировать» in a browser that allows it or not, and waits for the words about the result.
+  async function copy(isAllowed) {
+    navigator.clipboard.writeText = async () => { if (!isAllowed) throw new Error('not allowed'); };
+    if (!isAllowed) document.execCommand = () => false;
+    need('[data-copy]').click();
+    await pause();
+    need(`[data-message].message--${isAllowed ? 'ok' : 'bad'}`);
+  }
+
+  for (const { id } of Course.memos) Course.auditStates.push({ route: `#/memos/${id}`, name: 'memo', run: () => need('.memo [data-print]') });
+  Course.auditStates.push(
+    { route: '#/memos/request', name: 'copied', run: () => copy(true) },
+    { route: '#/memos/request', name: 'copying refused', run: () => copy(false) },
+    { route: '#/memos/no-such-memo', name: 'unknown memo', run: () => need('.page .callout') },
+    { route: `#/links/${Course.links.at(-1).id}`, name: 'one link', run: () => need('.entry[aria-current]') },
+    { route: '#/links/no-such-link', name: 'unknown link', run: () => need('.page .callout') }
+  );
 })(globalThis.Course);

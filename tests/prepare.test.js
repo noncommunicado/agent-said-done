@@ -84,6 +84,15 @@ test('the warning about line ends is the one Git prints', t => {
   assert.equal(stderr.trim(), commandsOf('snapshot', 'windows').find(({ command }) => command === 'git add .').expect[0]);
 });
 
+test('the control file is run away from the agent, and an open folder is not called a protection', () => {
+  const readme = fs.readFileSync(path.join(root, 'practice', 'README.md'), 'utf8');
+  for (const text of [Course.prepare.control, readme]) {
+    assert.match(text, /в отдельном окне терминала/);
+    assert.match(text, /Терминал внутри VS Code или приложения агента не подходит/);
+  }
+  assert.match(JSON.stringify(stepOf('agent')), /Защитой это не служит/);
+});
+
 test('copying uses the clipboard, then the old way, and says when neither worked', async () => {
   const seen = [];
   const good = { writeText: async text => { seen.push(['clipboard', text]); } };

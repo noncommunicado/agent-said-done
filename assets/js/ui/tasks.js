@@ -18,10 +18,11 @@
   //   message(result, part)   optional: { look: 'bad' | 'note', title } of the result, by default «Пока не сходится»
   //   review(part, answer, items)   the explained solution
   //   isSecret                optional: true when the solution is never offered; review is shown only after a right answer
-  //   label(part, id)         optional: the text of a wrong item for the result; by default the text of the item
+  //   label(part, id, answer) optional: the text of a wrong item for the result; by default the text of the item
   //   bind(el, part, change)  optional: adds behaviour. It is called after every draw with a new element, so listeners go
   //                           on `el` or inside it, never outside. change(answer) saves an answer and draws the part again;
-  //                           the focus returns to the control with the same data-key, id or name
+  //                           the focus returns to the control with the same data-key, id or name.
+  //                           change(answer, named) also keeps the mark on the wrong item with this id
   function register(kind, view) {
     kinds.set(kind, view);
   }
@@ -90,10 +91,10 @@
 
     // Another tab may have saved something meanwhile, for example the credit for this chapter.
     function save(next) {
-      const { done, attempts, variant, lastAnswer, draft, hints } = next;
+      const { done, attempts, variant, lastAnswer, draft, best, hints } = next;
       store.update(state => {
         const stored = state.chapters[chapter.id] || {};
-        state.chapters[chapter.id] = { ...stored, attempts, variant, lastAnswer, draft, hints, done: stored.done === true || done === true };
+        state.chapters[chapter.id] = { ...stored, attempts, variant, lastAnswer, draft, best, hints, done: stored.done === true || done === true };
       });
       entry = { ...next };
     }
@@ -140,17 +141,18 @@
     function drawForm(results) {
       const closed = isClosed();
       const list = closed || entry.draft === undefined ? entry.lastAnswer : entry.draft;
-      const named = results && !closed ? grading.firstWrong(results) : null;
+      const first = results && grading.firstWrong(results);
+      const named = closed ? null : first; // a closed variant explains the error but marks nothing: it cannot be changed
       drawHead('Ваш ответ');
       find('parts').disabled = closed;
       find('parts').innerHTML = parts().map((part, index) => partHtml(part, index, '')).join('');
       parts().forEach((part, index) => drawPart(part, index, answerTo(part, index, list), named && named.part === index ? named.id : null));
-      drawResult(results, named, closed);
+      drawResult(results, first, closed);
       if (closed) drawAction({ label: 'Показать разбор', isMain: true, run: showSolution, name: 'solution' });
       else drawAction({ label: 'Проверить', isMain: true });
     }
 
-    function drawResult(results, named, closed) {
+    function drawResult(results, first, closed) {
       const isSecret = parts().some(part => kinds.get(part.kind).isSecret);
       const help = grading.helpFor(entry.attempts);
       const buttons = closed || HINTS ? '' : [
@@ -163,8 +165,9 @@
         const text = result.ok ? 'Верно.' : kinds.get(kind).summary(result, parts()[index]);
         return `${results.length > 1 ? `<p><strong>${title || `Часть ${index + 1}`}.</strong> ${text}</p>` : paragraphs(text)}`;
       });
-      if (named) counts.push(namedHtml(named));
-      if (closed) counts.push('<p>Посмотрите разбор, затем решите похожий вариант.</p>');
+      if (first) counts.push(namedHtml(first, closed));
+      // On a phone the main button is far below, so the message has its own one.
+      if (closed) counts.push('<p>Посмотрите разбор, затем решите похожий вариант.</p><p class="task__shortcut"><button class="button" type="button" data-solution>Показать разбор</button></p>');
       const { look, title } = messageOf(results);
       find('result').innerHTML = (results || closed ? resultHtml(look, title, counts.join('')) : '') + actions + (HINTS ? '<div class="flow" data-hints></div>' : '');
       if (find('hint')) find('hint').addEventListener('click', showHint);
@@ -179,11 +182,11 @@
     }
 
     // One wrong item with its reason. The others are only counted.
-    function namedHtml({ part: index, id, why }) {
+    function namedHtml({ part: index, id, why }, closed) {
       const part = parts()[index];
       const { label } = kinds.get(part.kind);
-      const text = label ? label(part, id) : part.items.find(item => item.id === id).text;
-      return `<div class="result__named"><p>Начните с этого:</p><div><strong>${text}</strong></div><p>${why}</p></div>`;
+      const text = label ? label(part, id, answerTo(part, index, entry.lastAnswer)) : part.items.find(item => item.id === id).text;
+      return `<div class="result__named"><p>${closed ? 'Что не сошлось:' : 'Начните с этого:'}</p><div><strong>${text}</strong></div><p>${why}</p></div>`;
     }
 
     // The controls get a new element every time, so listeners of the previous ones go away with them.
@@ -195,9 +198,9 @@
         fresh.innerHTML = kind.fields(part, answer, { name: `part-${index}`, items: itemsOf(part, index), named });
         fieldsOf(index).replaceWith(fresh);
         if (kind.bind) {
-          kind.bind(fresh, part, next => {
+          kind.bind(fresh, part, (next, marked = null) => {
             saveDraft(index, next);
-            drawPart(part, index, answerTo(part, index, entry.draft));
+            drawPart(part, index, answerTo(part, index, entry.draft), marked);
           });
         }
         return fresh;
@@ -312,5 +315,5 @@
     draw();
   }
 
-  Course.tasks = { register, mount, view: kind => kinds.get(kind) };
+  Course.tasks = { register, mount, START_HERE, reviewRow, view: kind => kinds.get(kind) };
 })(globalThis.Course = globalThis.Course || {});

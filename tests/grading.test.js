@@ -142,3 +142,21 @@ test('one bucket for everything and moving what is named gives no credit, even w
     assert.equal(followMarks({ parts: [threeBuckets] }, [everywhere], move), 'closed after 3 errors');
   }
 });
+
+// ---------- Kinds that show progress ----------
+
+test('an attempt that gets further than any before is not an error', () => {
+  Course.grading.register('steps-test', (part, answer) => ({ ok: answer === 3, wrong: answer === 3 ? [] : [{ id: 'x', why: 'y' }], progress: answer }));
+  const variant = { parts: [{ kind: 'steps-test' }] };
+  let state = {};
+  const send = answer => {
+    const result = Course.grading.submit(state, variant, [answer]);
+    state = result.state;
+    return result.state.attempts;
+  };
+  assert.deepEqual([0, 1, 1, 2, 1, 2].map(send), [1, 1, 1, 1, 2, 3], 'only a new best is free');
+  assert.equal(state.best, 2);
+  assert.equal(Course.grading.afterSolution(state, 2).best, undefined, 'the next variant starts anew');
+  assert.equal(Course.grading.submit({ best: 'junk' }, variant, [1]).state.attempts, 0);
+  assert.equal('best' in Course.grading.submit({}, { parts: [{ kind: 'select', items: [{ id: 'a', correct: true }, { id: 'b' }] }] }, [['b']]).state, false);
+});

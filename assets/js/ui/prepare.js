@@ -1,16 +1,15 @@
 // The page «Подготовка». Its contents are in content/prepare.js.
-// Both systems are on the page, the attribute data-os shows one of them, so the switch redraws nothing.
+// Both systems are on the page, the switch is in system.js.
 (function (Course) {
   'use strict';
 
   const { esc, icon, badge } = Course.ui;
-  const SYSTEMS = { windows: 'Windows', macos: 'macOS' };
 
   // ---------- Blocks ----------
 
   function commandHtml({ command, expect, maybe, note = '' }) {
     return `<div class="flow">${Course.copy.html(command)}
-      ${expect ? `<div class="answer"><p class="tag">${maybe ? 'Может появиться' : 'Должно появиться'}</p>${Course.lesson.codeHtml({ lines: expect })}</div>` : ''}
+      ${expect ? Course.copy.answerHtml({ title: maybe ? 'Может появиться' : undefined, lines: expect }) : ''}
       ${note ? `<p class="muted">${note}</p>` : ''}</div>`;
   }
 
@@ -18,7 +17,7 @@
     <dd><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a><p>${note}</p></dd></div>`).join('')}</dl>`;
 
   const helpHtml = items => `<details class="help"><summary>${icon('info')}<span>Если вышло иначе</span></summary>
-    <ul class="flow">${items.map(({ html, command }) => `<li class="flow"><p>${html}</p>${command ? Course.copy.html(command) : ''}</li>`).join('')}</ul></details>`;
+    <ul class="flow">${items.map(({ html, command, os }) => `<li class="flow"${os ? ` data-for-os="${os}"` : ''}><p>${html}</p>${command ? Course.copy.html(command) : ''}</li>`).join('')}</ul></details>`;
 
   function blockHtml(block) {
     const inner = block.command ? commandHtml(block)
@@ -55,14 +54,13 @@
   function page(el, ctx) {
     const { steps, control, checkedOn } = Course.prepare;
     const state = ctx.store.get();
-    el.innerHTML = `<div class="prepare" data-os="${state.os}">
+    el.innerHTML = `<div class="prepare">
       <section class="card prepare__step">
         <h1 class="title title--page">Подготовка к итоговому делу</h1>
         <p>Для глав\u00a01–10 ничего устанавливать не нужно. В главе\u00a011 вы работаете с настоящим агентом, и для этого понадобятся Git, Python и сам агент.</p>
-        <p class="callout">На рабочем компьютере программы ставят по правилам компании. Если нужно разрешение, сначала получите его.</p>
-        <fieldset class="prepare__system"><legend class="tag">Ваш компьютер</legend>
-          <div class="segments">${Object.entries(SYSTEMS).map(([id, name]) => `<label class="segment"><input class="sr-only" type="radio" name="os" value="${id}"${id === state.os ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div>
-        </fieldset>
+        <div class="callout"><p>На рабочем компьютере программы ставят по правилам компании. Если нужно разрешение, сначала получите его.</p>
+          <p>Реальных логов на компьютере с агентом быть не должно. Если убрать их нельзя, спросите ответственного за защиту данных.</p></div>
+        <div class="flow prepare__system"><p class="tag">Ваш компьютер</p>${Course.system.switchHtml()}</div>
         <p class="muted" role="status" data-summary>${summaryHtml(state, ctx.chapters)}</p>
       </section>
       ${steps.map((step, index) => stepHtml(step, index, state.prepared.includes(step.id))).join('')}
@@ -70,16 +68,13 @@
         <h2 class="title" id="prepare-control">Файл, который агенту не показывают</h2>
         <div class="prose">${control}</div>
       </section>
+      <p class="callout callout--accent" data-summary>${summaryHtml(state, ctx.chapters)}</p>
       <p class="muted">Названия кнопок и ссылки проверены ${checkedOn}. В новой версии программы они могут измениться.</p>
     </div>`;
 
     const box = el.firstElementChild;
     Course.copy.mount(box);
     box.addEventListener('change', ({ target }) => {
-      if (target.name === 'os') {
-        ctx.store.update(next => { next.os = target.value; });
-        box.dataset.os = target.value;
-      }
       if (target.name === 'prepared') {
         ctx.store.update(next => {
           next.prepared = next.prepared.filter(id => id !== target.value);
@@ -87,7 +82,7 @@
         });
         const index = steps.findIndex(({ id }) => id === target.value);
         target.closest('section').querySelector('[data-badge]').innerHTML = badgeOf(index, target.checked);
-        box.querySelector('[data-summary]').innerHTML = summaryHtml(ctx.store.get(), ctx.chapters);
+        for (const summary of box.querySelectorAll('[data-summary]')) summary.innerHTML = summaryHtml(ctx.store.get(), ctx.chapters);
       }
     });
   }

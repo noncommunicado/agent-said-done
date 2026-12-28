@@ -107,6 +107,18 @@ test('a name with something else in its line is a changed output, not a lost nam
   assert.equal(parse(`PC-104 5.1\n${out.solution}`).problem, null, 'before the output');
 });
 
+test('a prompt that begins with the name of the computer is neither a name nor a changed output', () => {
+  const prompts = ['PC-014 ~ %', '[PC-014 practice]$', '[PC-014]: PS C:\\practice>', 'PC-014 practice$', '[PC-014 ~]#', 'PC-014 ~ #', 'PC-014 practice % '];
+  for (const prompt of prompts) {
+    for (const text of [`${out.solution}${prompt}`, `${out.solution}${prompt} git status -u`, `${prompt} python3 find_software.py --input x\n${out.solution}${prompt}\r\n${prompt}`]) {
+      assert.deepEqual(run(text), RIGHT, text.slice(-60));
+      assert.equal(parse(text).problem, null);
+    }
+  }
+  assert.equal(parse('REPORT\nPC-101 > 5.1\nPC-104 5.1\nCHECK MANUALLY').problem, 'changed-lines');
+  assert.equal(parse('REPORT\n> PC-101 5.1\nCHECK MANUALLY').problem, 'changed-lines', 'a quotation of a chat');
+});
+
 test('a message after the last output is found, a message before it is not', () => {
   assert.equal(parse(`${out.substring}PS C:\\practice> python x\nCannot read ../control-logs.jsonl: No such file or directory`).message, 'cannot-read');
   assert.equal(parse('REPORT\nPC-101\nTraceback (most recent call last):').message, 'traceback');

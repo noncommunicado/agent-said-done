@@ -1,5 +1,5 @@
 // Windows or macOS: commands differ. Both texts are on the page, the attribute data-os of <html> shows one of them
-// (see components.css), so a change of the system redraws nothing. The page «Подготовка» has the same switch.
+// (see components.css), so a change of the system redraws nothing.
 (function (Course) {
   'use strict';
 

@@ -6,7 +6,7 @@
 //   { command, expect, maybe, note }   a command with a copy button; expect: lines of the answer, maybe: it does not always come;
 //                                  note: HTML about the answer
 //   { links: [{ name, url, text, note }] }
-//   { help: [{ html, command }] }  what to do when it went another way, closed at first
+//   { help: [{ html, command, os }] }  what to do when it went another way, closed at first
 //   { download: { href, text } }
 (function (Course) {
   'use strict';
@@ -29,19 +29,19 @@
       {
         id: 'tools', title: 'Проверьте Git и Python', tick: 'Обе команды ответили номером версии',
         blocks: [
-          html('<p>Откройте терминал: в меню «Пуск» наберите <code>PowerShell</code> и нажмите Enter. Команды вводите по одной, после каждой нажимайте Enter.</p>', WINDOWS),
-          html('<p>Откройте терминал: нажмите Cmd+Пробел, наберите «Терминал» и нажмите Enter. Команды вводите по одной, после каждой нажимайте Enter.</p>', MACOS),
+          html('<p>Откройте терминал: в меню «Пуск» наберите <code>PowerShell</code> и нажмите Enter.</p><p>Команды вводите по одной: скопируйте, вставьте в терминал клавишами Ctrl+V и нажмите Enter.</p>', WINDOWS),
+          html('<p>Откройте терминал: нажмите Cmd+Пробел, наберите «Терминал» и нажмите Enter.</p><p>Команды вводите по одной: скопируйте, вставьте в терминал клавишами Cmd+V и нажмите Enter.</p>', MACOS),
           command('git --version', { expect: ['git version 2.56.1.windows.2'], os: WINDOWS }),
           command('git --version', { expect: ['git version 2.39.5 (Apple Git-154)'], os: MACOS }),
           command('python --version', { expect: ['Python 3.15.3'], os: WINDOWS }),
           command('python3 --version', { expect: ['Python 3.15.3'], os: MACOS }),
           html(`<p>Номера могут быть другими. Для курса подойдёт Python${NB}3.9 и новее.</p>`),
           help([
-            { html: '<strong>Команда git не найдена.</strong> Git не установлен. Поможет шаг\u00a02.' },
+            { html: '<strong>В ответе на <code>git</code> есть слова <code>is not recognized</code> или «не распознано».</strong> Git не установлен. Поможет шаг\u00a02.' },
             { html: '<strong>Открылся Microsoft Store или появилось <code>Python was not found</code>.</strong> Это сработал ярлык Windows: он ведёт в магазин, когда не находит Python. Проверьте другую команду:', command: 'py --version' },
             { html: 'Появился номер? Тогда во всех командах курса пишите <code>py</code> вместо <code>python</code>. Номера нет? Установите Python, это шаг\u00a02.' },
-            { html: '<strong>Python установлен, но команда не находится.</strong> Закройте терминал и откройте новый. Не помогло? В меню «Пуск» найдите «Управление псевдонимами выполнения приложения» и включите псевдонимы «Python (default)».' },
-            { html: '<strong>Встретилось слово PATH.</strong> Это список папок, в которых Windows ищет программы. Если установщик Python предложит добавить туда свою папку, согласитесь.' }
+            { html: '<strong>Python установлен, но в ответе всё равно <code>is not recognized</code> или «не распознано».</strong> Закройте терминал и откройте новый. Не помогло? В меню «Пуск» найдите «Управление псевдонимами выполнения приложения» и включите псевдонимы «Python (default)».' },
+            { html: '<strong>Встретилось слово PATH.</strong> Это список папок, в которых Windows ищет программы. Если Python предложит добавить туда свою папку, согласитесь: введите <code>y</code> и нажмите Enter.' }
           ], WINDOWS),
           help([
             { html: '<strong>Система предлагает установить инструменты разработчика</strong> (command line developer tools). Согласитесь: вместе с ними появятся и Git, и Python.' },
@@ -57,7 +57,7 @@
             os: WINDOWS,
             links: [
               { name: 'Git', url: 'https://git-scm.com/install/windows', text: 'Git для Windows', note: 'Настройки установщика можно не менять.' },
-              { name: 'Python', url: 'https://www.python.org/downloads/windows/', text: 'Python для Windows', note: 'Возьмите Python install manager вверху страницы.' }
+              { name: 'Python', url: 'https://www.python.org/downloads/windows/', text: 'Python для Windows', note: 'Вверху страницы откройте <strong>Python install manager</strong>, затем скачайте файл <strong>Installer (MSIX)</strong>.' }
             ]
           },
           {
@@ -74,7 +74,8 @@
               { name: 'Claude Code', url: 'https://code.claude.com/docs/ru/desktop-quickstart', text: 'Приложение Claude', note: 'Нужна платная подписка. Для VS Code есть <a href="https://code.claude.com/docs/ru/vs-code" target="_blank" rel="noopener noreferrer">расширение Claude Code</a>.' }
             ]
           },
-          html('<p>Закройте терминал, откройте новый и повторите шаг\u00a01.</p>')
+          html('<p>Закройте терминал, откройте новый и повторите шаг\u00a01.</p><p>Первая команда <code>python</code> может сначала установить сам Python или задать вопросы на английском. На вопросы про PATH и про установку (install) введите <code>y</code> и нажмите Enter, на остальных хватит Enter. Потом повторите команду.</p>', WINDOWS),
+          html('<p>Закройте терминал, откройте новый и повторите шаг\u00a01.</p>', MACOS)
         ]
       },
       {
@@ -126,6 +127,7 @@
           command('python -m unittest', { ...TESTS, os: WINDOWS }),
           command('python3 -m unittest', { ...TESTS, os: MACOS }),
           help([
+            { html: '<strong>В шаге\u00a01 ответила только команда <code>py</code>.</strong> Замените ею первое слово в обеих командах: <code>py</code> вместо <code>python</code>.', os: WINDOWS },
             { html: '<strong><code>can\'t open file</code>.</strong> Терминал открыт в другой папке. Вернитесь к шагу\u00a04.' },
             { html: '<strong><code>Cannot read …: No such file or directory</code>.</strong> Скрипт не нашёл логи. Скопируйте команду целиком ещё раз и проверьте, что в проекте есть папка <code>logs</code>.' },
             { html: '<strong>Вывод другой.</strong> Возможно, файлы изменились. Скачайте архив заново и распакуйте в новую папку.' }
@@ -135,7 +137,7 @@
       {
         id: 'agent', title: 'Откройте папку в агенте', tick: 'Агент открыт в папке проекта',
         blocks: [
-          html('<p>Открывайте именно папку проекта. Если открыть «Загрузки» целиком, агент сможет прочитать всё, что в них лежит.</p>'),
+          html('<p>Открывайте именно папку проекта: так агент сразу найдёт нужные файлы. Защитой это не служит, он может прочитать и соседние папки. Проверьте, что реальных логов на компьютере нет.</p>'),
           {
             links: [
               { name: 'Codex, приложение', url: 'https://learn.chatgpt.com/docs/quickstart', text: 'Quickstart', note: 'В приложении ChatGPT выберите <strong>Codex</strong>, затем папку проекта.' },
@@ -149,6 +151,7 @@
       }
     ],
     control: `<p>В главе${NB}11 вы скачаете второй файл, <code>control-logs.jsonl</code>, и положите его рядом с папкой проекта. Файл вымышленный и лежит там только по правилам игры.</p>
-      <p>С настоящими логами так поступать нельзя. Соседняя папка не защищает: агент может прочитать и её. Реальных логов на компьютере, где работает агент, быть не должно.</p>`
+      <p>Запускать скрипт на этом файле нужно в отдельном окне терминала, как в шаге${NB}1. Терминал внутри VS Code или приложения агента не подходит: агент может прочитать его вывод.</p>
+      <p>Настоящие логи рядом с проектом не хранят. Соседняя папка не защищает: агент может прочитать и её. Реальных логов на компьютере, где работает агент, быть не должно.</p>`
   };
 })(globalThis.Course = globalThis.Course || {});

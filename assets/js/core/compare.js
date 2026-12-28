@@ -46,6 +46,9 @@
     return { names: isPlain ? words : [], isChanged: !isPlain && NAME.test(words[0]) };
   }
 
+  // «PC-014 ~ %», «[PC-014 practice]$ git status»: the terminal waits for the next command.
+  const PROMPT = /^\W*[a-z]{2,}-\d+\S*\s.*[>$%#](?:\s|$)/i;
+
   const messageIn = text => (MESSAGES.find(([, pattern]) => pattern.test(text)) || [null])[0];
 
   // Every heading REPORT starts a new run: a reader may copy the whole window of the terminal.
@@ -64,7 +67,7 @@
       } else if (run && heading === 'manual') {
         run.section = 'manual';
         run.isWhole = true;
-      } else if (run) {
+      } else if (run && !PROMPT.test(raw)) {
         const { names, isChanged } = namesOf(line);
         run[run.section].push(...names);
         run.isChanged ||= isChanged;

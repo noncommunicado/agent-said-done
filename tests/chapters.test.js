@@ -14,12 +14,25 @@ const known = { terms: ids(Course.glossary), links: ids(Course.links), scenes: C
 const chapter = id => Course.chapters.find(item => item.id === id);
 const taskOf = ({ steps }) => steps.find(step => step.task).task;
 
-test('the site has chapters, in the order of the contents', () => {
-  assert.ok(Course.chapters.length);
+test('the site has the chapters of the contents from the first one on, without gaps', () => {
+  assert.ok(Course.chapters.length >= 10);
   assert.deepEqual(ids(Course.chapters), ids(Course.outline).slice(0, Course.chapters.length));
   for (const { id, number, title } of Course.chapters) {
     const row = Course.outline.find(item => item.id === id);
     assert.deepEqual([number, title], [row.number, row.title]);
+  }
+});
+
+test('every term is explained in the chapter that the glossary names', () => {
+  assert.equal(Course.glossary.length, 40);
+  for (const { id, chapter: place } of Course.glossary) assert.ok(JSON.stringify(chapter(place).steps).includes(`data-term=\\"${id}\\"`), `${id}: ${place}`);
+});
+
+test('a term is marked in the same way everywhere: the link is on the Russian words, the English ones follow in brackets', () => {
+  for (const { id, steps } of Course.chapters) {
+    const text = JSON.stringify(steps);
+    assert.doesNotMatch(text, /\(<a [^>]*data-term/, id);
+    assert.doesNotMatch(text, /data-term=[^>]*><span class=\\"keep/, `${id}: the line under a term does not reach into .keep, put the class on the link`);
   }
 });
 
@@ -175,6 +188,47 @@ test('ch05: every line of Python is a line of the practice script', () => {
   for (const line of quoted) assert.ok(script.includes(line.replace(/ {2}#.*/, '').trim()), line);
 });
 
+// ---------- Chapters 6 and 7 ----------
+
+const sceneOf = (id, step) => chapter(id).steps.find(item => item.id === step).scene;
+
+test('ch06: the whole request answers everything the earlier chapters showed was missing', () => {
+  const { text } = sceneOf('ch06', 'proof').props.messages[0];
+  for (const part of [/только об успешных/, /как числа: 5\.10 новее/, /версии нет.*CHECK MANUALLY/, /Меняй только <code>find_software\.py/, /на файле <code>example\.jsonl<\/code> с вымышленными записями, другие логи не открывай.*команду и её полный вывод/]) assert.match(text, part);
+  const rows = [...text.matchAll(/<tr><td>(.*?)<\/td><td[^>]*>(.*?)<\/td><\/tr>/g)].map(([, record, answer]) => [record.replace(/\u00a0/g, ' '), answer]);
+  assert.deepEqual(rows, [
+    ['NetPult 5.1, успешно', 'сообщить'], ['NetPult 5.1.3, успешно', 'сообщить'], ['NetPult 5.2, успешно', 'молчать'], ['NetPult 5.10, успешно', 'молчать'],
+    ['NetPult 4.9, ошибка 1603', 'молчать'], ['Zip 1.0, успешно', 'молчать'], ['NetPult без версии, успешно', 'проверить вручную']
+  ]);
+});
+
+test('ch06: the agent has fewer things to guess with every part of the request', () => {
+  const open = ['gaps', 'goal', 'criteria', 'limits'].map(step => sceneOf('ch06', step).props.guesses.filter(({ closed }) => !closed).length);
+  assert.deepEqual(open, [8, 7, 4, 2]);
+  assert.match(chapter('ch06').steps.find(({ id }) => id === 'proof').body, /каждый из восьми вопросов/);
+});
+
+test('ch06: both variants need all seven parts, and the length of a phrase does not give it away', () => {
+  for (const { parts: [{ items }] } of taskOf(chapter('ch06')).variants) {
+    assert.deepEqual(ids(items.filter(({ correct }) => correct)), ['goal', 'status', 'compare', 'unknown', 'examples', 'limits', 'proof']);
+    const lengths = right => items.filter(({ correct }) => correct === right).map(({ text }) => text.replace(/<[^>]*>/g, '').length).sort((a, b) => a - b);
+    const [right, wrong] = [lengths(true), lengths(false)];
+    assert.ok(wrong.at(-1) > right[3] && wrong[0] < right.at(-2), `${right} and ${wrong}`);
+  }
+});
+
+test('ch07: the expectation before the run is the answer of the correct script', () => {
+  const { records, expected, fact } = sceneOf('ch07', 'before').props;
+  assert.deepEqual([records, expected, fact], [7, ['011', '017'], undefined]);
+  for (const host of expected) assert.match(chapter('ch07').steps.find(({ id }) => id === 'before').body, new RegExp(`PC-${host}`));
+  assert.equal(sceneOf('ch07', 'flock').props.sheep.length, 7);
+  assert.equal(sceneOf('ch07', 'flock').props.sheep.filter(({ mark }) => mark).length, 2);
+});
+
+test('ch07: on the step about failed installations only the old version gives the script away', () => {
+  assert.deepEqual(sceneOf('ch07', 'failed').props.records, [{ text: '4.9' }, { text: '6.0', stop: 2 }]);
+});
+
 // ---------- Chapter 10 ----------
 
 test('ch10: real records are never connected, not even for reading', () => {
@@ -287,4 +341,11 @@ test('route, zones and cards: a missing part is an error that names the problem'
   assert.throws(draw('cards', { cards: [card] }), /cards: no title/);
   assert.throws(draw('cards', { title: 'Запись', cards: [] }), /cards: no cards/);
   assert.throws(draw('cards', { title: 'Запись', cards: [card, { tag: 'host.ip' }] }), /cards: card 2 has no code/);
+});
+
+test('trays: a wrong number of trays or records is an error that names the problem', () => {
+  const trays = (count, records) => () => Course.scene.draw({ type: 'trays', props: { title: 'x', trays: Array.from({ length: count }, () => ({ text: 'x', records })) } }, true);
+  assert.doesNotThrow(trays(3, ['5.1']));
+  assert.throws(trays(4, ['5.1']), /trays: 4 trays with up to 1 records/);
+  assert.throws(trays(2, ['1', '2', '3', '4', '5']), /trays: 2 trays with up to 5 records/);
 });
