@@ -32,7 +32,7 @@ function chapter(change = () => {}, count = 7) {
   const last = steps[count - 1];
   last.takeaway = true;
   delete last.scene;
-  const result = { id: 'ch07', number: 7, title: 'Глава', minutes: 15, steps, takeaway: { thought: 'Мысль', action: 'Приём', links: ['git-book'] } };
+  const result = { id: 'ch00', number: 7, title: 'Глава', minutes: 15, steps, takeaway: { thought: 'Мысль', action: 'Приём', links: ['git-book'] } };
   change(result);
   return result;
 }
@@ -140,6 +140,6 @@ test('chapters are added once', () => {
   const before = Course.chapters.length;
   Course.addChapter(chapter());
   assert.equal(Course.chapters.length, before + 1);
-  assert.throws(() => Course.addChapter(chapter()), /ch07/);
+  assert.throws(() => Course.addChapter(chapter()), /ch00/);
   Course.chapters.pop();
 });

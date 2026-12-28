@@ -393,23 +393,26 @@
 
   const types = new Map();
 
-  // draw(props, { iso, narrow, state }) returns HTML or SVG.
-  // mount(el, props, { narrow, state }) is optional and may add behaviour. It is called after every draw with a new
+  const NO_NOTES = { get: () => null, set() {} }; // a scene outside a chapter, for example in tests
+
+  // draw(props, { iso, narrow, state, notes }) returns HTML or SVG.
+  // mount(el, props, { narrow, state, notes }) is optional and may add behaviour. It is called after every draw with a new
   // element: listeners go on `el` or inside it. What the reader has entered is kept in `state`,
-  // one object for the whole life of the scene on the page.
+  // one object for the whole life of the scene on the page. notes.get() and notes.set({ text, checks }) keep one text
+  // of the reader for the chapter between visits.
   function register(type, draw, { mount = null } = {}) {
     types.set(type, { draw, mount });
   }
 
   // The markup of a scene, without a page.
-  function draw({ type, props = {} }, narrow, state = {}) {
+  function draw({ type, props = {} }, narrow, state = {}, notes = NO_NOTES) {
     const scene = types.get(type);
     if (!scene) throw new Error(`unknown scene: ${type}`);
-    return scene.draw(props, { iso: kit(narrow), narrow, state });
+    return scene.draw(props, { iso: kit(narrow), narrow, state, notes });
   }
 
   // Draws a scene into an element. A broken scene leaves a note: the text of the step explains the same.
-  function render(el, { type, props = {} }) {
+  function render(el, { type, props = {} }, { notes = NO_NOTES } = {}) {
     const state = {};
     let box = null;
     let narrow = null;
@@ -422,9 +425,9 @@
 
     function fill() {
       try {
-        box.innerHTML = draw({ type, props }, narrow, state);
+        box.innerHTML = draw({ type, props }, narrow, state, notes);
         const { mount } = types.get(type);
-        if (mount) mount(box, props, { narrow, state });
+        if (mount) mount(box, props, { narrow, state, notes });
       } catch (error) {
         console.error(error);
         box.innerHTML = '<p class="muted scene__failed">Схема не открылась. Всё нужное есть в тексте шага.</p>';

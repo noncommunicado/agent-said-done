@@ -180,3 +180,28 @@ test('an update that would not load again is rejected', () => {
   assert.deepEqual(C.createStore(m).get().chapters, { ch01: { done: true } });
   assert.equal(m.getItem(BROKEN), null);
 });
+
+// ---------- Notes: free text the reader writes for a chapter ----------
+
+test('a note survives export, import and a new visit, and a fresh state has none', () => {
+  const a = C.createStore(memory()), m = memory(), b = C.createStore(m);
+  assert.equal('notes' in a.get(), false);
+  a.update(s => { s.notes = { ch06: { text: 'Исправь скрипт', checks: ['goal'] } }; });
+  assert.equal(b.import(a.export()).ok, true);
+  assert.deepEqual(C.createStore(m).get().notes, { ch06: { text: 'Исправь скрипт', checks: ['goal'] } });
+});
+
+test('damaged notes are dropped and the progress stays', () => {
+  const load = notes => {
+    const s = C.createStore(memory());
+    assert.deepEqual(s.import(JSON.stringify({ version: 1, chapters: { ch06: { done: true } }, notes })), { ok: true, error: null });
+    assert.equal(s.get().chapters.ch06.done, true);
+    return s.get().notes;
+  };
+  for (const junk of [null, 5, 'text', [], {}, { ch06: null }, { ch06: 'text' }, { ch06: { text: 7 } }, { ch06: { checks: ['goal'] } }]) {
+    assert.equal(load(junk), undefined, JSON.stringify(junk));
+  }
+  assert.deepEqual(load({ ch06: { text: 'a', checks: [1, 'goal', null], more: 1 }, ch07: [] }), { ch06: { text: 'a', checks: ['goal'] } });
+  assert.deepEqual(load({ ch06: { text: 'a', checks: 'goal' } }), { ch06: { text: 'a', checks: [] } });
+  assert.equal(load({ ch06: { text: 'я'.repeat(100000), checks: [] } }).ch06.text.length, 5000);
+});

@@ -26,6 +26,23 @@
       put(el, part, answer) {
         for (const input of el.querySelectorAll('input')) if (answer[input.closest('[data-id]').dataset.id] === input.value) set(input, true);
       }
+    },
+    catch: {
+      // One record for every faulty script of the course, and two sets that miss something: an expectation, a script.
+      right: () => [['5.10', 0, 'silent'], ['4.9', 1603, 'silent'], ['5.2', 0, 'silent'], [null, 0, 'manual']],
+      wrong: () => [[['5.1', 0, 'report'], ['5.10', 0, 'report'], [null, 0, 'manual'], ['5.3', 1603, 'silent']], [['5.10', 0, 'silent'], ['5.3', 1603, 'silent']]],
+      put(el, part, answer) {
+        const buttons = name => el.querySelectorAll(`[data-key^="${name}"]`);
+        while (buttons('remove-').length > 1) buttons('remove-')[0].click();
+        while (buttons('remove-').length < answer.length) buttons('add')[0].click();
+        answer.forEach(([version, status, expected], index) => {
+          for (const [field, value] of Object.entries({ name: 'NetPult', version: version ?? 'none', status, expected })) {
+            const select = el.querySelector(`[data-key="${field}-${index}"]`);
+            select.value = value;
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        });
+      }
     }
   };
 
