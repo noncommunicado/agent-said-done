@@ -1,0 +1,74 @@
+'use strict';
+
+// Rules for every chapter of the site. New chapters are covered as soon as they are in index.html.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadCourse } = require('./helpers/load.js');
+const { rightAnswer, carelessAnswers } = require('./helpers/answers.js');
+
+const Course = loadCourse();
+const ids = list => list.map(item => item.id);
+const known = { terms: ids(Course.glossary), links: ids(Course.links), scenes: Course.scene.types() };
+const chapter = id => Course.chapters.find(item => item.id === id);
+const taskOf = ({ steps }) => steps.find(step => step.task).task;
+
+test('the site has chapters, in the order of the contents', () => {
+  assert.ok(Course.chapters.length);
+  assert.deepEqual(ids(Course.chapters), ids(Course.outline).slice(0, Course.chapters.length));
+  for (const { id, number, title } of Course.chapters) {
+    const row = Course.outline.find(item => item.id === id);
+    assert.deepEqual([number, title], [row.number, row.title]);
+  }
+});
+
+test('terms and links have no repeats and every field is filled', () => {
+  for (const [list, fields] of [[Course.glossary, ['id', 'ru', 'en', 'text', 'example', 'chapter']], [Course.links, ['id', 'title', 'url', 'lang', 'level', 'why', 'chapter']]]) {
+    assert.equal(new Set(ids(list)).size, list.length);
+    for (const item of list) for (const field of fields) assert.ok(typeof item[field] === 'string' && item[field].trim(), `${item.id}: ${field}`);
+  }
+  for (const { id, url } of Course.links) assert.match(url, /^https:\/\//, id);
+});
+
+for (const item of Course.chapters) {
+  test(`${item.id}: follows the rules for chapters`, () => {
+    assert.deepEqual(Course.validateChapter(item, known), []);
+  });
+
+  test(`${item.id}: every scene can be drawn on a wide and on a narrow stage`, () => {
+    for (const step of item.steps.filter(({ scene }) => scene)) {
+      for (const narrow of [false, true]) assert.match(Course.scene.draw(step.scene, narrow), /^\s*<\w+/, `${step.id}, narrow: ${narrow}`);
+    }
+  });
+
+  taskOf(item).variants.forEach(({ parts }, index) => {
+    test(`${item.id}, variant ${index + 1}: only the right answer earns the credit`, () => {
+      const right = parts.map(rightAnswer);
+      assert.equal(Course.grading.submit({}, { parts }, right).ok, true);
+      assert.equal(Course.grading.submit({}, { parts }, []).ok, false);
+      parts.forEach((part, place) => {
+        for (const careless of carelessAnswers(part)) {
+          const answers = right.with(place, careless); // the other parts are right, so one careless part is enough to fail
+          const result = Course.grading.submit({}, { parts }, answers);
+          assert.equal(result.state.done, false, `part ${place + 1}: ${JSON.stringify(careless)}`);
+        }
+      });
+    });
+  });
+}
+
+// ---------- Chapter 1 ----------
+
+test('ch01: the task shows the report of the first script, and the answers come from the rule', () => {
+  const extra = [['PC-014', 'PC-019'], ['PC-045', 'PC-053']];
+  taskOf(chapter('ch01')).variants.forEach(({ parts: [part] }, index) => {
+    assert.equal(part.items.length, 5);
+    assert.deepEqual(rightAnswer(part), extra[index]);
+    for (const { id, text } of part.items) for (const word of [id, 'NetPult', /\d+\.\d+/, /успешно|код\s1603/]) assert.match(text, new RegExp(word), id);
+  });
+});
+
+test('ch01: 5.10 and 5.12 are not named before the solution', () => {
+  const { steps } = chapter('ch01');
+  const before = JSON.stringify(steps.map(({ task, ...step }) => [step, task && task.prompt, task && task.hint]));
+  assert.doesNotMatch(before, /5\.1\d/);
+});

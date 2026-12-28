@@ -401,6 +401,13 @@
     types.set(type, { draw, mount });
   }
 
+  // The markup of a scene, without a page.
+  function draw({ type, props = {} }, narrow, state = {}) {
+    const scene = types.get(type);
+    if (!scene) throw new Error(`unknown scene: ${type}`);
+    return scene.draw(props, { iso: kit(narrow), narrow, state });
+  }
+
   // Draws a scene into an element. A broken scene leaves a note: the text of the step explains the same.
   function render(el, { type, props = {} }) {
     const state = {};
@@ -415,17 +422,16 @@
 
     function fill() {
       try {
-        const scene = types.get(type);
-        if (!scene) throw new Error(`unknown scene: ${type}`);
-        box.innerHTML = scene.draw(props, { iso: kit(narrow), narrow, state });
-        if (scene.mount) scene.mount(box, props, { narrow, state });
+        box.innerHTML = draw({ type, props }, narrow, state);
+        const { mount } = types.get(type);
+        if (mount) mount(box, props, { narrow, state });
       } catch (error) {
         console.error(error);
         box.innerHTML = '<p class="muted scene__failed">Схема не открылась. Всё нужное есть в тексте шага.</p>';
       }
     }
 
-    function draw() {
+    function update() {
       const { width } = box.getBoundingClientRect();
       const isNarrow = width < NARROW_BELOW;
       if (!width || isNarrow === narrow) return;
@@ -448,15 +454,15 @@
     }
 
     const observer = new ResizeObserver(() => {
-      if (box.isConnected) draw();
+      if (box.isConnected) update();
       else observer.disconnect();
     });
     box = fresh(true);
     el.replaceChildren(box);
-    draw();
+    update();
     observer.observe(box);
   }
 
   Course.iso = kit(false);
-  Course.scene = { register, render, kit, types: () => [...types.keys()] };
+  Course.scene = { register, draw, render, kit, types: () => [...types.keys()] };
 })(globalThis.Course = globalThis.Course || {});

@@ -82,6 +82,12 @@
     return `<progress class="progress" max="${sum.total}" value="${sum.done}" aria-label="Выполнено глав">${sum.percent} %</progress>`;
   }
 
+  // One record of the log in a row of a task. A record is described in core/sim.js.
+  function recordHtml({ host, name, version, status }) {
+    return `<span class="record"><code>${esc(host)}</code> <span>${esc(name)} ${version === null ? 'без версии' : esc(version)}</span>
+      <span class="record__status">${status === 0 ? 'установка: успешно' : `установка: ошибка, код\u00a0${esc(status)}`}</span></span>`;
+  }
+
   // Native confirmation. Esc and «Отмена» change nothing; focus returns to the button that opened it.
   function confirm({ title, text, action }, onConfirm) {
     const dialog = document.createElement('dialog');
@@ -341,6 +347,6 @@
     return { stage: slot('stage'), step: slot('step'), side: slot('side'), next: el.querySelector('[data-next]') };
   }
 
-  Course.ui = { esc, quote, icon, badge, paragraphs, keepFocus, showEdges, progressBar, confirm };
+  Course.ui = { esc, quote, icon, badge, paragraphs, keepFocus, showEdges, progressBar, recordHtml, confirm };
   Course.shell = { mount, sync, lesson, rows, courseSummary, primaryAction, neighbours };
 })(globalThis.Course = globalThis.Course || {});

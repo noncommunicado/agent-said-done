@@ -1,0 +1,9 @@
+[
+  { "host": "PC-011", "name": "NetPult", "version": "5.1", "status": 0, "expected": "report", "checks": "an ordinary case" },
+  { "host": "PC-012", "name": "NetPult", "version": "5.2", "status": 0, "expected": "silent", "checks": "the border" },
+  { "host": "PC-014", "name": "NetPult", "version": "5.10", "status": 0, "expected": "silent", "checks": "versions compared as text" },
+  { "host": "PC-017", "name": "NetPult", "version": "5.1.3", "status": 0, "expected": "report", "checks": "a version of three parts" },
+  { "host": "PC-019", "name": "NetPult", "version": "4.9", "status": 1603, "expected": "silent", "checks": "the result of the installation" },
+  { "host": "PC-021", "name": "Zip", "version": "1.0", "status": 0, "expected": "silent", "checks": "the name" },
+  { "host": "PC-023", "name": "NetPult", "version": null, "status": 0, "expected": "manual", "checks": "a doubtful case" }
+]
