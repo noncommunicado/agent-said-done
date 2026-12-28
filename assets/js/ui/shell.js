@@ -212,14 +212,18 @@
       </div>`;
   }
 
-  // Scrolls only the given box, and only as far as the current chapter needs.
+  // Scrolls only the given box, and only as far as the current chapter needs to stand clear of the fades.
+  // At the very start and end the list cannot scroll further, and there is no fade there.
   function showCurrent(box) {
     const current = box.querySelector('.tree__item[aria-current]');
     if (!current) return;
     const item = current.getBoundingClientRect();
     const frame = box.getBoundingClientRect();
-    if (item.top < frame.top) box.scrollTop -= frame.top - item.top;
-    else if (item.bottom > frame.bottom) box.scrollTop += item.bottom - frame.bottom;
+    const fade = parseFloat(getComputedStyle(box).scrollPaddingTop) || 0;
+    const above = frame.top + fade - item.top;
+    const below = item.bottom - (frame.bottom - fade);
+    if (above > 0) box.scrollTop -= above;
+    else if (below > 0) box.scrollTop += below;
   }
 
   function redrawTree(tree, state) {
@@ -228,8 +232,8 @@
     tree.innerHTML = treeHtml(state);
     const list = tree.querySelector('.tree__nav');
     list.scrollTop = scrollTop;
+    showEdges(list); // first: the height of the fade comes with it
     showCurrent(list);
-    showEdges(list);
   }
 
   // What it does is in ui/terms.js.

@@ -88,7 +88,7 @@
   --bar: 0.375rem;
   --tree-row: 2.75rem; /* two lines, so a long title does not make its row taller */
   --stage-min: 16rem;
-  --lesson-min: 36rem;
+  --lesson-min: 37rem; /* lower, the text of a drawing gets under 12 px */
   --header-height: 3.5rem;
   --notice-height: 2.5rem;
   --tree-width: 16.5rem;
