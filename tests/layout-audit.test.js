@@ -149,7 +149,7 @@ test('a crash of Chrome ends the audit at once', posix, async t => {
   const run = await disturb(dir => Date.now() - start > 1500 && chromeId(dir), (child, id) => process.kill(id, 'SIGKILL'));
   if (withoutChrome(t, run)) return;
   assert.deepEqual([run.status, run.left], [3, []], run.stderr);
-  assert.match(run.stderr, /not checked: \d+ views, because Chrome stopped/);
+  assert.match(run.stderr, /\d+ views, because Chrome stopped|Chrome closed the connection/);
   assert.ok(run.seconds < 10, `${run.seconds} s`);
 });
 

@@ -1121,8 +1121,15 @@ async function main() {
         }
       }
     };
+    const workInNewTab = async () => {
+      try {
+        await work(await openTab(browser, options));
+      } catch (error) {
+        if (!browser.isLost()) throw error;
+      }
+    };
     const others = Math.min(TABS, jobs.length) - 1;
-    await Promise.all([work(firstTab), ...Array.from({ length: others }, async () => work(await openTab(browser, options)))]);
+    await Promise.all([work(firstTab), ...Array.from({ length: others }, workInNewTab)]);
 
     if (browser.isLost()) broken.push(`${jobs.length - results.filter(result => result !== undefined).length} views, because Chrome stopped`);
     for (const place of places.filter(item => item.run && !item.optional)) {
