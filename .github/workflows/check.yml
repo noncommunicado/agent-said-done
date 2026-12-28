@@ -1,0 +1,67 @@
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        python: ['3.9', '3.15']
+        # There is no Python 3.9 for the Ubuntu of ubuntu-latest (26.04), so it runs on 24.04.
+        # On Windows and on macOS arm64 '3.9' gives 3.9.13, the last release with a build for them.
+        exclude:
+          - os: ubuntu-latest
+            python: '3.9'
+        include:
+          - os: ubuntu-24.04
+            python: '3.9'
+    env:
+      CHROME_TIMEOUT: '90' # seconds; the runners are slow when several Chromes start at once
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the privacy check reads the whole history
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Tests of the practice project
+        working-directory: practice
+        run: python -m unittest
+
+      - name: Tests of the reference solution and the tools
+        run: python -m unittest
+
+      - name: Built files are up to date
+        run: python tools/build_practice.py --check
+
+      - name: Privacy check of the files and the history
+        run: python tools/check_privacy.py
+
+      # The browser tests among them are skipped where Chrome is not installed.
+      - name: Node tests
+        run: node --test "tests/*.test.js"
+
+      - name: Layout audit of the whole site
+        if: runner.os == 'Linux' && matrix.python == '3.15'
+        run: |
+          if command -v google-chrome >/dev/null; then
+            node tools/layout_audit.mjs
+          else
+            echo "::notice::Google Chrome is not on this runner, the layout audit is skipped"
+          fi
