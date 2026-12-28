@@ -705,6 +705,27 @@ function auditPage(width) {
     }
   }
 
+  // A fade at an edge (data-above, data-below) says that there is more behind it. Checked before anything is scrolled here.
+  function checkFades() {
+    const more = {
+      above: el => el.scrollTop > TOLERANCE,
+      below: el => el.scrollTop + el.clientHeight < el.scrollHeight - TOLERANCE
+    };
+    for (const el of elements) {
+      if (!visible(el) || isPageBox(el) || inSvg(el)) continue;
+      const canScroll = scrolls(el, 'Y');
+      const signed = el.matches('.edges, [data-above], [data-below]');
+      if (!signed && (!canScroll || isField(el))) continue;
+      for (const [side, isMore] of Object.entries(more)) {
+        const marked = el.hasAttribute(`data-${side}`);
+        const expected = canScroll && isMore(el);
+        const sizes = `content ${el.scrollHeight} px, box ${el.clientHeight} px, scrolled by ${px(el.scrollTop)} px`;
+        if (marked && !expected) report('fade', el, `a fade ${side}, but there is nothing more: ${sizes}`);
+        if (!marked && expected) report('fade', el, `there is more ${side} without a sign: ${sizes}`);
+      }
+    }
+  }
+
   function checkTargets() {
     if (width > 768) return;
     for (const el of elements) {
@@ -722,6 +743,7 @@ function auditPage(width) {
   probe.textContent = '* { pointer-events: auto !important; scroll-behavior: auto !important; }';
   document.head.append(probe);
   try {
+    checkFades();
     scrollAll(false);
     const items = overlapItems();
     if (!items.length) return { empty: true, found };
@@ -967,7 +989,8 @@ async function openTab(browser, options) {
       source: `if (location.protocol !== 'about:') { localStorage.clear(); localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(state)}); (${injectBeforeStart})(${JSON.stringify(options.inject)}); }`
     }));
     await send('Emulation.setDeviceMetricsOverride', { width, height: heightFor(width), deviceScaleFactor: 1, mobile: false });
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: theme }] });
+    // With animations, as most readers see it: settle() jumps to their end, and what they leave behind is checked too.
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'prefers-color-scheme', value: theme }] });
     await visit(options.url + route);
     await evaluate(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}`);
     await evaluate(`(${settle})()`);
