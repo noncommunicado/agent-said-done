@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 
 const tool = path.join(__dirname, '..', 'tools', 'layout_audit.mjs');
 const fixture = name => path.join(__dirname, 'fixtures', name);
@@ -74,6 +74,95 @@ test('a page without violations gives 0, a wrong address and a wrong state do no
     assert.ok(fs.statSync(path.join(dir, 'finish-1280-dark.png')).size > 1000);
     assert.equal(audit([...common, '--routes', '#/99/1']).status, 3);
     assert.equal(audit([...common, '--routes', '#/finish', '--state', state]).status, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a state that never opened and a course without steps stop the audit', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'layout-audit-test-'));
+  const script = (name, code) => {
+    fs.writeFileSync(path.join(dir, name), code);
+    return ['--inject', path.join(dir, name), '--widths', '1280', '--themes', 'dark'];
+  };
+  try {
+    const state = optional => `Course.auditStates = [{ route: '#/finish', name: 'lost', optional: ${optional}, run() { return false; } }];`;
+    const lost = audit([...script('lost.js', state(false)), '--routes', '#/finish']);
+    if (withoutChrome(t, lost)) return;
+    assert.equal(lost.status, 3);
+    assert.match(lost.stderr, /never opened: #\/finish \[lost\]/);
+    assert.equal(audit([...script('optional.js', state(true)), '--routes', '#/finish']).status, 0);
+
+    const none = 'Course.chapters = [];';
+    const early = audit(script('none.js', none));
+    assert.equal(early.status, 0, early.stdout + early.stderr);
+    assert.match(early.stderr, /warning: .*no steps/);
+    const broken = audit(script('broken.js', `${none} document.head.append(Object.assign(document.createElement('script'), { type: 'text/plain', src: 'assets/js/content/chapters/ch01.js' }));`));
+    assert.equal(broken.status, 3);
+    assert.match(broken.stderr, /no steps/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Starts a long audit whose temporary files go to an own folder, and disturbs it once `ready` returns a value.
+async function disturb(ready, act) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'layout-audit-test-'));
+  try {
+    const child = spawn(process.execPath, [tool], { env: { ...process.env, TMPDIR: dir }, stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', data => { stderr += data; });
+    const ended = new Promise(resolve => { child.once('close', resolve); });
+    let value;
+    while (child.exitCode === null && !(value = ready(dir))) await new Promise(resolve => { setTimeout(resolve, 5); });
+    const started = Date.now();
+    if (value) act(child, value);
+    const status = await ended;
+    return { status, stderr, seconds: (Date.now() - started) / 1000, left: fs.readdirSync(dir).filter(name => name.startsWith('layout-audit-')) };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const posix = { skip: process.platform === 'win32' && 'signals work differently on Windows' };
+const profile = dir => fs.readdirSync(dir).find(name => name.startsWith('layout-audit-'));
+
+// The lock of the profile is a link that ends with the process id of Chrome.
+function chromeId(dir) {
+  try {
+    return Number(fs.readlinkSync(path.join(dir, profile(dir), 'SingletonLock')).split('-').pop());
+  } catch {
+    return 0;
+  }
+}
+
+test('a signal while Chrome starts leaves nothing behind', posix, async t => {
+  for (const [signal, code] of [['SIGHUP', 129], ['SIGINT', 130], ['SIGTERM', 143]]) {
+    const run = await disturb(profile, child => child.kill(signal));
+    if (withoutChrome(t, run)) return;
+    assert.deepEqual([run.status, run.left], [code, []], `${signal}: ${run.stderr}`);
+  }
+});
+
+test('a crash of Chrome ends the audit at once', posix, async t => {
+  const start = Date.now();
+  const run = await disturb(dir => Date.now() - start > 1500 && chromeId(dir), (child, id) => process.kill(id, 'SIGKILL'));
+  if (withoutChrome(t, run)) return;
+  assert.deepEqual([run.status, run.left], [3, []], run.stderr);
+  assert.match(run.stderr, /not checked: \d+ views, because Chrome stopped/);
+  assert.ok(run.seconds < 10, `${run.seconds} s`);
+});
+
+// Chrome can start its updater, which keeps the error stream open for minutes after Chrome itself is gone.
+test('a process left by Chrome does not hold the audit', posix, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'layout-audit-test-'));
+  try {
+    const browser = path.join(dir, 'browser');
+    fs.writeFileSync(browser, '#!/bin/sh\nsleep 8 >/dev/null &\nexit 1\n', { mode: 0o755 });
+    const started = Date.now();
+    const run = spawnSync(process.execPath, [tool], { env: { ...process.env, CHROME_PATH: browser }, stdio: 'ignore' });
+    assert.equal(run.status, 3);
+    assert.ok(Date.now() - started < 5000, `${Date.now() - started} ms`);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

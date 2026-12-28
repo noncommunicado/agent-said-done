@@ -3,7 +3,7 @@
 // Exit code: 0 no violations, 1 violations, 2 Chrome not found, 3 the audit itself could not be completed.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -20,19 +20,23 @@ const STORAGE_KEY = 'agent-said-done:v1';
 const BROKEN_KEY = 'agent-said-done:broken'; // the site moves a state it cannot read here
 const TABS = 6;
 const TIMEOUT = 30_000;
+const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const STATES_FILE = path.join(import.meta.dirname, 'audit_states.js');
 
 // ---------- Interactive states of the site shell ----------
 // Pages can add their own: Course.auditStates = [{ route, name, run() }].
 // run() works in the page, may be async, and returns false when the state does not exist at this width.
+// A state that returns false at every width stops the audit with code 3, unless it says optional: true.
 
 const SHELL_STATES = [
   {
     route: '#/',
     name: 'drawer',
+    optional: true, // only the widths from 1100 px have no drawer, and --widths may ask for nothing else
     run() {
+      if (window.innerWidth >= 1100) return false;
       const button = document.querySelector('[data-menu]');
-      if (!button.checkVisibility()) return false;
+      if (!button.checkVisibility()) throw new Error('the menu button is not visible');
       button.click();
       if (!document.querySelector('[data-drawer]').open) throw new Error('the drawer did not open');
     }
@@ -159,10 +163,13 @@ function auditPage(width) {
   const isMedia = el => el.matches('svg, img, canvas, video, progress, meter') && !inSvg(el);
   const hasColour = value => !/^(transparent|rgba\(.*, 0\)|.*\/ 0\))$/.test(value);
 
+  const isFilled = el => hasColour(style(el).backgroundColor) || style(el).backgroundImage !== 'none';
+
+  // One visible border is enough: a quote with a line on the left is a box too.
   function hasBox(el) {
     const s = style(el);
-    return hasColour(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none'
-      || ['Top', 'Right', 'Bottom', 'Left'].every(side => parseFloat(s[`border${side}Width`]) > 0 && hasColour(s[`border${side}Color`]));
+    return isFilled(el) || s.boxShadow !== 'none'
+      || ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(s[`border${side}Width`]) > 0 && hasColour(s[`border${side}Color`]));
   }
 
   const isChoice = el => el.matches('input[type=checkbox], input[type=radio]');
@@ -184,8 +191,19 @@ function auditPage(width) {
   const isPageBox = el => el === document.body || el === page;
 
   // An element that scrolls down also gets overflow-x: auto from the browser, so sideways scrolling has to be expected here.
+  // A box around a table may slide, but only because of the table: without it everything else has to fit.
   function maySlideSideways(el) {
-    return el.matches('pre, [data-scroll-x]') || [...el.children].some(child => child.matches('table, pre'));
+    if (el.matches('pre, [data-scroll-x]')) return true;
+    const tables = [...el.children].filter(child => child.matches('table'));
+    if (!tables.length) return false;
+    const before = tables.map(table => table.getAttribute('style'));
+    for (const table of tables) table.style.setProperty('display', 'none', 'important');
+    const fits = el.scrollWidth <= el.clientWidth + TOLERANCE;
+    tables.forEach((table, index) => {
+      if (before[index] === null) table.removeAttribute('style');
+      else table.setAttribute('style', before[index]);
+    });
+    return fits;
   }
 
   // data-overlap-ok="reason" allows the marked element, with everything in it, to lie over what is outside it.
@@ -504,8 +522,13 @@ function auditPage(width) {
     return whileInView(under.el, () => {
       const lines = under.el instanceof SVGElement || under.kind !== 'text' ? [under.el.getBoundingClientRect()] : [...under.el.getClientRects()];
       return lines.some(r => [0.1, 0.3, 0.5, 0.7, 0.9].some(share => above(under.el, { x: r.left + (r.right - r.left) * share, y: (r.top + r.bottom) / 2 })
-        .some(el => top.el.contains(el) && !(el === top.el && el.matches('svg')))));
+        .some(el => top.el.contains(el) && (inSvg(el) || el.matches('img, canvas, video') || (!el.matches('svg') && isFilled(el))))));
     });
+  }
+
+  // A caption may lie on a picture, but a filled box or button must not hide most of it.
+  function hidesPicture(top, under) {
+    return isMedia(under.el) && !isMedia(top.el) && area(cut(top.rect, under.rect)) > area(under.rect) / 2 && isOver(top, under);
   }
 
   function collide(a, b) {
@@ -517,9 +540,11 @@ function auditPage(width) {
     if (a.kind !== 'box' && b.kind !== 'box') return true;
     // Something that lies completely on a box is fine unless the box hides it.
     const [box, item] = a.kind === 'box' && (b.kind !== 'box' || area(a.rect) >= area(b.rect)) ? [a, b] : [b, a];
-    if (item.kind === 'control' && within(box.rect, item.rect)) return isField(item.el) && crossing(box.rect, contentBox(item.el)); // an icon in a field
+    if (item.kind === 'control' && within(box.rect, item.rect)) {
+      return (isField(item.el) && crossing(box.rect, contentBox(item.el))) || hidesPicture(item, box); // an icon in a field is fine
+    }
     if (!within(item.rect, box.rect)) return true;
-    return item.kind !== 'box' && isOver(box, item);
+    return item.kind === 'box' ? hidesPicture(a, b) || hidesPicture(b, a) : isOver(box, item);
   }
 
   function checkOverlap(items, atEnd) {
@@ -780,6 +805,8 @@ function limit(ms, promise, what) {
 
 // Starts Chrome with an empty temporary profile. close() always stops it and deletes the profile.
 async function startChrome(file) {
+  // Before anything exists that would have to be cleaned up.
+  for (const signal of SIGNALS) process.on(signal, stop);
   const profile = mkdtempSync(path.join(tmpdir(), 'layout-audit-'));
   const chrome = spawn(file, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
@@ -804,12 +831,28 @@ async function startChrome(file) {
   process.once('exit', lastResort);
 
   let connection;
-  async function close() {
-    if (connection) await limit(3000, connection.send('Browser.close'), 'Browser.close').catch(() => {});
-    await limit(3000, gone, 'exit').catch(() => chrome.kill('SIGKILL'));
+  async function shutDown() {
+    if (connection) {
+      await limit(3000, connection.send('Browser.close'), 'Browser.close').catch(() => {});
+      await limit(3000, gone, 'exit').catch(() => {});
+    }
+    chrome.kill('SIGKILL');
     await gone;
+    chrome.stderr?.destroy(); // Google's updater may hold the other end for minutes and would keep this process alive
     removeProfile();
     process.off('exit', lastResort);
+    for (const signal of SIGNALS) process.off(signal, stop);
+  }
+  let closing;
+  const close = () => (closing ||= shutDown());
+
+  // The first signal cleans up in order; a second one does not wait for that.
+  let stopped = false;
+  function stop(signal) {
+    const code = 128 + constants.signals[signal];
+    if (stopped) process.exit(code);
+    stopped = true;
+    close().finally(() => process.exit(code));
   }
 
   try {
@@ -825,7 +868,6 @@ async function startChrome(file) {
     connection = await connect(address);
     return { ...connection, close };
   } catch (error) {
-    chrome.kill('SIGKILL');
     await close();
     throw error;
   }
@@ -840,6 +882,10 @@ async function connect(address) {
   const waiting = new Map();
   const listeners = new Map();
   let last = 0;
+  let isLost = false;
+  let lose;
+  const lost = new Promise((resolve, reject) => { lose = reject; });
+  lost.catch(() => {}); // it matters only to those who wait for something
   socket.onmessage = ({ data }) => {
     const { id, result, error, method, params, sessionId } = JSON.parse(data);
     if (!id) {
@@ -853,18 +899,22 @@ async function connect(address) {
     else call.resolve(result);
   };
   socket.onclose = () => {
-    for (const call of waiting.values()) call.reject(new Error('Chrome closed the connection'));
+    isLost = true;
+    lose(new Error('Chrome closed the connection'));
     waiting.clear();
   };
   return {
+    lost, // rejects when Chrome is gone
+    isLost: () => isLost,
     listen: (sessionId, listener) => listeners.set(sessionId, listener),
     send(method, params = {}, sessionId = undefined) {
+      if (isLost) return lost;
       const answer = new Promise((resolve, reject) => {
         last += 1;
         waiting.set(last, { method, resolve, reject });
         socket.send(JSON.stringify({ id: last, method, params, sessionId }));
       });
-      return limit(TIMEOUT, answer, method);
+      return limit(TIMEOUT, Promise.race([answer, lost]), method);
     }
   };
 }
@@ -905,7 +955,7 @@ async function openTab(browser, options) {
     const load = new Promise(resolve => { loaded = resolve; });
     const { errorText } = await send('Page.navigate', { url });
     if (errorText) throw new Error(`cannot open ${url}: ${errorText}`);
-    await limit(TIMEOUT, load, `loading ${url}`);
+    await limit(TIMEOUT, Promise.race([load, browser.lost]), `loading ${url}`);
   }
 
   async function open({ route, width, theme }) {
@@ -959,13 +1009,19 @@ async function plan(tab, options) {
       pages: course.router ? course.router.views.filter(view => view !== 'step').map(view => course.router.href({ view })) : [''],
       steps: course.router ? [...(course.chapters || [])].sort((a, b) => a.number - b.number)
         .flatMap(chapter => chapter.steps.map((step, index) => course.router.href({ view: 'step', chapter: chapter.number, step: index + 1 }))) : [],
+      outline: (course.outline || []).length,
+      promised: document.querySelectorAll('script[src*="content/chapters/"]').length,
       hasShell: Boolean(course.shell),
-      states: (course.auditStates || []).map(({ route, name }, index) => ({ route, name, run: 'Course.auditStates[' + index + '].run()' }))
+      states: (course.auditStates || []).map(({ route, name, optional }, index) => ({ route, name, optional: Boolean(optional), run: 'Course.auditStates[' + index + '].run()' }))
     };
   })()`);
   if (options.isCourse && !site.pages[0]) throw new Error(`the course did not start: ${tab.errors().map(error => error.text).join('; ')}`);
+  if (!options.routes && site.outline && !site.steps.length) {
+    if (site.promised) throw new Error(`the page loads ${site.promised} chapter files, but the course has no steps`);
+    console.error('warning: the course has no steps yet, only the other pages are checked');
+  }
   const states = [
-    ...(site.hasShell ? SHELL_STATES.map(({ route, name, run }) => ({ route, name, run: `({ ${run} }).run()` })) : []),
+    ...(site.hasShell ? SHELL_STATES.map(({ route, name, optional, run }) => ({ route, name, optional, run: `({ ${run} }).run()` })) : []),
     ...site.states
   ];
   const routes = options.routes || [...site.pages, ...site.steps];
@@ -1045,13 +1101,10 @@ async function main() {
   if (options.shots) mkdirSync(options.shots, { recursive: true });
 
   const browser = await startChrome(file);
-  const stop = () => browser.close().finally(() => process.exit(130));
-  process.once('SIGINT', stop);
-  process.once('SIGTERM', stop);
   try {
     const firstTab = await openTab(browser, options);
     const places = await plan(firstTab, options);
-    const jobs = places.flatMap(place => options.widths.flatMap(width => options.themes.map(theme => ({ ...place, width, theme }))));
+    const jobs = places.flatMap(place => options.widths.flatMap(width => options.themes.map(theme => ({ ...place, place, width, theme }))));
     const results = [];
     const broken = [];
     let next = 0;
@@ -1063,12 +1116,19 @@ async function main() {
         try {
           results[index] = await check(tab, job, options);
         } catch (error) {
+          if (browser.isLost()) return; // reported once below
           broken.push(`${label(job)} | ${job.width} | ${job.theme}: ${error.message}`);
         }
       }
     };
     const others = Math.min(TABS, jobs.length) - 1;
     await Promise.all([work(firstTab), ...Array.from({ length: others }, async () => work(await openTab(browser, options)))]);
+
+    if (browser.isLost()) broken.push(`${jobs.length - results.filter(result => result !== undefined).length} views, because Chrome stopped`);
+    for (const place of places.filter(item => item.run && !item.optional)) {
+      const views = jobs.flatMap((job, index) => (job.place === place ? [results[index]] : []));
+      if (views.every(result => result === null)) broken.push(`never opened: ${label(place)}`);
+    }
 
     let violations = 0;
     results.forEach((result, index) => {
@@ -1084,8 +1144,6 @@ async function main() {
     if (broken.length) return 3;
     return violations ? 1 : 0;
   } finally {
-    process.off('SIGINT', stop);
-    process.off('SIGTERM', stop);
     await browser.close();
   }
 }

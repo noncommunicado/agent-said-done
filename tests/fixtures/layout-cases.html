@@ -49,6 +49,13 @@
 <template id="uneven-inside" data-expect="row-height"><ul data-equal style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;list-style:none"><li><div class="card">Один</div></li><li><div class="card">Две строки в карточке, она выше</div></li></ul></template>
 <template id="narrow-field" data-expect="target"><input aria-label="Поле" style="min-height:0;height:30px"></template>
 <template id="narrow-link" data-expect="target"><a class="button" href="#x" style="display:inline-flex;min-height:0;height:32px;padding:0 16px">Ссылка-кнопка</a></template>
+<template id="column-with-pre" data-expect="clipped"><div style="width:200px;height:120px;overflow-y:auto"><pre>ls</pre><div class="card" style="width:300px">Карточка шире колонки</div></div></template>
+<template id="column-with-table" data-expect="clipped"><div style="width:200px;height:120px;overflow-y:auto"><table style="white-space:nowrap"><tr><td>Первая длинная ячейка</td><td>Вторая длинная ячейка</td></tr></table><div class="card" style="width:300px">Карточка шире колонки</div></div></template>
+<template id="column-with-table-deep" data-expect="clipped"><div style="width:200px;height:120px;overflow-y:auto"><table style="white-space:nowrap"><tr><td>Первая длинная ячейка</td><td>Вторая длинная ячейка</td></tr></table><div><div class="card" style="width:300px">Карточка шире колонки</div></div></div></template>
+<template id="picture-covered" data-expect="overlap"><div class="relative"><svg viewBox="0 0 300 100"><rect width="300" height="100" fill="silver"/></svg><div style="position:absolute;inset:0;background:gray"></div></div></template>
+<template id="icon-covered" data-expect="overlap"><div class="relative"><svg viewBox="0 0 16 16" style="width:16px;height:16px"><circle cx="8" cy="8" r="5"/></svg><div class="card" style="position:absolute;top:-8px;left:-8px;width:60px;height:60px"></div></div></template>
+<template id="icon-under-button" data-expect="overlap"><div class="relative"><svg viewBox="0 0 16 16" style="width:16px;height:16px"><circle cx="8" cy="8" r="5"/></svg><button type="button" aria-label="Кнопка" style="position:absolute;top:-8px;left:-8px;width:60px;height:60px;background:silver"></button></div></template>
+<template id="one-border" data-expect="outside"><div style="border-left:4px solid;padding-left:12px;width:200px"><div class="card" style="width:260px">Шире цитаты</div></div></template>
 
 <!-- Must stay silent -->
 <template id="ok-hidden-text" data-expect=""><p>Видимый текст<span class="hidden-text">Скрытый текст для программы чтения с экрана</span></p></template>
@@ -65,6 +72,10 @@
 <template id="ok-isometric" data-expect=""><svg viewBox="0 0 300 200" style="height:200px"><g transform="matrix(0.866 0.5 -0.866 0.5 150 20)"><rect data-plate width="150" height="60" fill="silver"/><text x="12" y="24" font-size="16">Первая строка</text><text x="12" y="48" font-size="16">Вторая строка</text></g></svg></template>
 <template id="ok-caption" data-expect=""><div class="relative card"><svg viewBox="0 0 300 100"><rect width="300" height="100" fill="silver"/></svg><p style="position:absolute;top:32px;left:40px">Имитация</p></div></template>
 <template id="ok-equal" data-expect=""><div data-equal style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="card">Один</div><div class="card">Две строки в карточке</div><div class="card">Три</div></div></template>
+<template id="ok-column-table" data-expect=""><div style="width:200px;height:120px;overflow-y:auto"><p>Обычный текст</p><table style="white-space:nowrap"><tr><td>Первая длинная ячейка</td><td>Вторая длинная ячейка</td></tr></table></div></template>
+<template id="ok-column-pre" data-expect=""><div style="width:200px;height:120px;overflow-y:auto"><p>Обычный текст</p><pre style="overflow-x:auto">{"host.name": "PC-014", "package.name": "NetPult"}</pre></div></template>
+<template id="ok-frame" data-expect=""><div class="relative"><svg viewBox="0 0 300 100"><rect width="300" height="100" fill="silver"/></svg><div style="position:absolute;inset:0;border:2px solid"></div></div></template>
+<template id="ok-one-border" data-expect=""><div style="border-left:4px solid;padding-left:12px"><p>Цитата</p><div class="card">Карточка</div></div></template>
 
 <!-- Fine until the state below is opened -->
 <template id="with-state" data-expect=""><button type="button">Показать</button><p>Первый абзац</p></template>
@@ -76,7 +87,7 @@
   globalThis.Course = {
     auditStates: [
       { route: '#with-state', name: 'collision', run() { main.insertAdjacentHTML('beforeend', '<p style="margin-top:-16px">Второй абзац</p>'); } },
-      { route: '#with-state', name: 'not here', run() { return false; } }
+      { route: '#with-state', name: 'not here', optional: true, run() { return false; } }
     ]
   };
 </script>
