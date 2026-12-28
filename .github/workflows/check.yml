@@ -2,6 +2,7 @@ name: check
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -26,6 +27,9 @@ jobs:
         include:
           - os: ubuntu-24.04
             python: '3.9'
+          - os: ubuntu-latest
+            python: '3.15'
+            audit: true # the audit of the whole site runs on this leg only
     env:
       CHROME_TIMEOUT: '90' # seconds; the runners are slow when several Chromes start at once
 
@@ -57,11 +61,7 @@ jobs:
       - name: Node tests
         run: node --test "tests/*.test.js"
 
+      # Without Chrome the tool exits with 2 and the step fails.
       - name: Layout audit of the whole site
-        if: runner.os == 'Linux' && matrix.python == '3.15'
-        run: |
-          if command -v google-chrome >/dev/null; then
-            node tools/layout_audit.mjs
-          else
-            echo "::notice::Google Chrome is not on this runner, the layout audit is skipped"
-          fi
+        if: matrix.audit
+        run: node tools/layout_audit.mjs

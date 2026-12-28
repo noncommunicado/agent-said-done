@@ -125,7 +125,7 @@ class Patterns(Repository):
         ] + [
             NOREPLY, "noreply" + AT + "anthropic.com", "noreply" + AT + "github.com",
             "/" + "Users/<name>/x", "/" + "Users/username/x", "C:\\" + "Users\\<имя>\\x",
-            "https://site.example/home/page", "--token " + "8f1c27", "netpult --token ***", "10." + "20.4.31",
+            "https://site.example/home/page", "--token " + "8f1c27", "netpult --token ***", "10." + "20.4.31", "C:\\\\" + "Users\\\\PC-999",
             "version 10.0.19045.1234", "const token = readToken(); password: hidden",
         ]
         self.commit("add", {"notes.txt": "\n".join(allowed)})
@@ -158,9 +158,65 @@ class Patterns(Repository):
         self.commit("add", {"downloads/practice.zip": archive({"practice/README.md": f"x\n{MAIL}\n"})})
         self.assertIn(f"downloads/practice.zip!practice/README.md:2 | email | {MAIL}", self.found())
 
-    def test_broken_archive_is_not_skipped(self):
-        self.commit("add", {"downloads/practice.zip": b"not an archive"})
-        self.assertTrue(any(line.startswith("downloads/practice.zip | archive | ") for line in self.found()))
+    def not_checked(self, place):
+        code, lines, errors = self.check()
+        self.assertEqual(code, 2, lines or errors)
+        self.assertIn(f"not checked: {place}", errors)
+        self.assertNotIn("Traceback", errors)
+        return lines
+
+    def test_broken_archive(self):
+        self.commit("add", {"downloads/practice.zip": b"not an archive", "a.txt": MAIL})
+        self.assertIn(f"a.txt:1 | email | {MAIL}", self.not_checked("downloads/practice.zip"))
+
+    def test_damaged_compressed_data(self):
+        data = bytearray(archive({"a.txt": "text " * 100}))
+        start = 30 + len("a.txt")
+        data[start:start + 4] = b"\xff" * 4
+        self.commit("add", {"old.zip": bytes(data)})
+        self.not_checked("old.zip")
+
+    @unittest.skipIf(os.name == "nt" or os.geteuid() == 0, "needs a file that cannot be read")
+    def test_file_without_read_permission(self):
+        self.commit("add", {"closed.txt": "x\n"})
+        (self.repo / "closed.txt").chmod(0)
+        self.not_checked("closed.txt")
+
+    def test_utf16_and_utf32_without_bom(self):
+        text = f"Обычный текст\n{MAIL}\n"
+        names = ("utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be", "utf-32")
+        self.commit("add", {f"{name}.txt": text.encode(name) for name in names})
+        lines = self.found()
+        for name in names:
+            self.assertIn(f"{name}.txt:2 | email | {MAIL}", lines)
+
+    def test_binary_file_is_not_called_clean(self):
+        self.commit("add", {"picture.bin": bytes(range(256)) * 4 + b"\0 " + MAIL.encode() + b" "})
+        lines = self.not_checked("picture.bin")
+        self.assertTrue(any(line.endswith(f"| email | {MAIL}") for line in lines), lines)
+
+    def test_exclamation_mark_in_a_path(self):
+        self.commit("add", {f"{MAIL}!/notes.txt": "x\n"})
+        self.assertIn(f"{MAIL}!/notes.txt:name | email | {MAIL}", self.found())
+
+    def test_home_folders_behind_drives_and_mounts(self):
+        user = "ivanpetrov"
+        samples = [
+            "/c/" + "Users/" + user, "/mnt/c/" + "Users/" + user, "/cygdrive/c/" + "Users/" + user,
+            "/Volumes/Macintosh HD/" + "Users/" + user, "/System/Volumes/Data/" + "Users/" + user,
+            "/" + "users/" + user, "c:\\" + "users\\" + user, "C:/" + "USERS/" + user,
+            "file://localhost/" + "Users/" + user,
+        ]
+        self.commit("add", {"notes.txt": "".join(f"cd {sample}/x\n" for sample in samples)})
+        lines = self.found()
+        for number, sample in enumerate(samples, 1):
+            sample = sample.replace("file://localhost", "")
+            self.assertIn(f"notes.txt:{number} | home-path | {sample}", lines)
+
+    def test_addresses_of_pages_are_not_home_folders(self):
+        self.commit("add", {"notes.txt": "https://site.example/home/page\nhttps://site.example/" + "users/42\n"
+                                         "docs/" + "users/guide.md\n"})
+        self.clean()
 
 
 class History(Repository):
@@ -204,10 +260,55 @@ class History(Repository):
         self.commit("remove", remove=["merged.txt"])
         self.assertEqual(self.found(), [f"commit {merge} merged.txt:1 | email | {MAIL}"])
 
-    def test_other_branches_are_not_scanned(self):
+    def side_commit(self):
         self.git("checkout", "-q", "-b", "side")
-        self.commit("side", {"side.txt": MAIL})
+        added = self.commit("side", {"side.txt": MAIL})
         self.git("checkout", "-q", "main")
+        return added
+
+    def test_other_branches_are_scanned(self):
+        added = self.side_commit()
+        self.assertEqual(self.found(), [f"commit {added} side.txt:1 | email | {MAIL}"])
+
+    def test_tags_and_remote_branches_are_scanned(self):
+        added = self.side_commit()
+        for ref in ("refs/tags/v0", "refs/remotes/origin/side"):
+            with self.subTest(ref=ref):
+                self.git("update-ref", ref, "side")
+                self.git("update-ref", "-d", "refs/heads/side")
+                self.assertEqual(self.found(), [f"commit {added} side.txt:1 | email | {MAIL}"])
+                self.git("update-ref", "refs/heads/side", ref)
+                self.git("update-ref", "-d", ref)
+
+    def test_annotated_tag(self):
+        self.git("tag", "-a", "v1", "-m", f"release\n\nwrite to {MAIL}", GIT_COMMITTER_EMAIL=MAIL)
+        self.git("tag", "-a", "v2", "-m", f"again {MAIL}", "v1")
+        self.git("tag", "-d", "v1")
+        self.assertEqual(self.found(), [
+            f"tag v2 message:1 | email | {MAIL}",
+            f"tag v2 > v1 tagger | email | {MAIL}",
+            f"tag v2 > v1 message:3 | email | {MAIL}",
+        ])
+
+    def test_tag_of_a_file(self):
+        (self.folder / "loose.txt").write_text(MAIL, encoding="utf-8")
+        self.git("tag", "loose", self.git("hash-object", "-w", str(self.folder / "loose.txt")))
+        self.assertEqual(self.found(), [f"tag loose:1 | email | {MAIL}"])
+
+    def test_names_of_refs(self):
+        words = self.folder / "w.txt"
+        words.write_text("Acme\n", encoding="utf-8")
+        self.git("branch", "for-acme")
+        self.git("tag", "acme-1")
+        self.assertEqual(self.found("--words", words), [
+            "ref refs/heads/for-acme | word | acme",
+            "ref refs/tags/acme-1 | word | acme",
+        ])
+
+    def test_stash_and_notes_are_not_scanned(self):
+        (self.repo / "readme.txt").write_text(MAIL, encoding="utf-8")
+        self.git("stash")
+        self.git("notes", "add", "-m", MAIL)
         self.clean()
 
     def test_shallow_clone_is_refused(self):
@@ -232,6 +333,22 @@ class Words(Repository):
         words = self.words(b"\xef\xbb\xbf" + "Семён\r\n".encode("utf-8"))
         self.commit("add", {"notes.txt": "Семе\u0308н\n"})
         self.assertIn("notes.txt:1 | word | Семён", self.found("--words", words))
+
+    def test_phrase_written_in_other_ways(self):
+        words = self.words("Зелёный берег\nac\u00adme\n")
+        forms = ["зеленыйберег", "Зелёный_Берег", "зеленый-берег", "зеленый.берег", "Зелё\u00adный берег", "Ac\u00adm\u200be"]
+        self.commit("add", {"notes.txt": "".join(f"{form}\n" for form in forms)})
+        lines = self.found("--words", words)
+        for number in range(1, len(forms) + 1):
+            self.assertTrue(any(line.startswith(f"notes.txt:{number} | word | ") for line in lines), (number, lines))
+
+    def test_words_file_inside_reached_by_another_spelling(self):
+        (self.repo / "w.txt").write_text("Secretword\n", encoding="utf-8")
+        other = self.repo.with_name("REPO")
+        if not other.exists():
+            self.skipTest("this file system tells the case of letters apart")
+        code, lines, errors = self.check("--words", other / "w.txt")
+        self.assertEqual((code, lines), (2, []), errors)
 
     def test_history_message_and_names(self):
         words = self.words("Acme\n")

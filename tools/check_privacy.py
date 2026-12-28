@@ -4,14 +4,16 @@
     python3 tools/check_privacy.py                              built-in patterns
     python3 tools/check_privacy.py --words ../private-words.txt  and your own words
 
-Scanned: tracked files, the archives among them, and every commit reachable from HEAD:
-messages, authors, committers and all versions of all files.
+Scanned: tracked files and the archives among them; every commit reachable from HEAD, a branch,
+a tag or a remote branch (messages, authors, committers and all versions of all files); the names
+of those refs and the annotated tags. Not scanned: untracked files, the stash and notes.
 
 The words file has one word or phrase per line, lines starting with # are comments. Keep it
 outside the repository. Case and the difference between ё and е do not matter.
 
 Output: where | rule | text. Keys and passwords are shown only in part.
-Exit code: 0 nothing found, 1 something found, 2 the check could not be done.
+Exit code: 0 nothing found, 1 something found, 2 the check could not be done, in whole or in part
+(what could not be read is listed on the error stream).
 """
 
 import argparse
@@ -35,11 +37,15 @@ PLACEHOLDERS = {"name", "username", "user", "you", "имя", "пользоват
 ALLOWED = {
     ("token", "8f1c27"): "chapter 3: the made-up token in the command line of a training log",
     ("private-ip", "10.20.4.31"): "chapter 3: the made-up address of a computer in the same training log",
+    ("home-path", r"C:\\Users\\PC-999"): "test of the pasted output: a prompt on an invented computer of the course",
 }
 
 EMAIL = re.compile(r"(?<![\w.+%-])[\w.+%-]+@(?:[\w-]+\.)+[^\W\d_]{2,}")
+# Home folders of macOS (also behind a drive or a mount: /c, /mnt/c, /Volumes/Disk), Windows and Linux.
 HOME = re.compile(
-    r"(?:(?<![\w.])/(?:Users|home)/|(?<![A-Za-z])[A-Za-z]:(?:\\{1,2}|/)Users(?:\\{1,2}|/))"
+    r"(?:(?:(?<![\w.])|(?<=localhost))(?:(?:/mnt|/cygdrive)?/[A-Za-z]|(?:/System)?/Volumes/[^/\r\n\"'<>|]+)?/(?i:users)/"
+    r"|(?<![\w.])/home/"
+    r"|(?<![A-Za-z])[A-Za-z]:(?:\\{1,2}|/)(?i:users)(?:\\{1,2}|/))"
     r"([^\\/\s\"'`<>|:*?,;()\[\]{}$%]+)"
 )
 PRIVATE_IP = re.compile(
@@ -60,32 +66,39 @@ class Problem(Exception):
     """The check cannot be done."""
 
 
+def visible(text):
+    """The text without soft hyphens, zero-width spaces and other format characters."""
+    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+
+
 def plain(text):
     """Text in the form in which words are compared, and for each of its characters the place in the source."""
     characters, places = [], []
     for place, character in enumerate(text):
-        for part in character.casefold().replace("ё", "е"):
-            characters.append(part)
-            places.append(place)
+        if unicodedata.category(character) != "Cf":
+            for part in character.casefold().replace("ё", "е"):
+                characters.append(part)
+                places.append(place)
     return "".join(characters), places
 
 
 def read_words(path, root):
     """The pattern for the words of the file. Its content never gets into messages."""
     path = Path(path).resolve()
-    if root == path or root in path.parents:
-        raise Problem("the words file must be kept outside the repository")
     try:
         content = path.read_text(encoding="utf-8-sig")
     except UnicodeError:
         raise Problem("the words file is not in UTF-8") from None
     except OSError as error:
         raise Problem(f"cannot read the words file: {error.strerror}") from None
+    # The folders are compared as files: one folder can be spelled in several ways.
+    if any(os.path.samefile(parent, root) for parent in path.parents):
+        raise Problem("the words file must be kept outside the repository")
     words = set()
     for line in unicodedata.normalize("NFC", content).splitlines():
         parts = plain(re.split(r"(?:^|\s)#", line)[0])[0].split()
         if parts:
-            words.add(r"\s+".join(map(re.escape, parts)))
+            words.add(r"[\s_.-]*".join(map(re.escape, parts)))  # a phrase may be written together
     if not words:
         raise Problem("the words file has no words")
     return re.compile("|".join(sorted(words, key=len, reverse=True)))
@@ -111,7 +124,7 @@ def matches(text, words):
         compared, places = plain(text)
         for match in words.finditer(compared):
             start, end = places[match.start()], places[match.end() - 1] + 1
-            yield start, "word", " ".join(text[start:end].split())
+            yield start, "word", " ".join(visible(text[start:end]).split())
 
 
 def private(text, words):
@@ -124,36 +137,64 @@ def private(text, words):
     return list(found)
 
 
+def is_text(text):
+    """Whether a decoding gave text and not noise: Latin, Cyrillic and punctuation."""
+    usual = sum(c in "\t\n\r" or " " <= c <= "~" or "\xa0" <= c <= "\u024f" or "\u0400" <= c <= "\u04ff"
+                or "\u2000" <= c <= "\u206f" or c == "\ufeff" for c in text)
+    return "\0" not in text and usual >= 0.9 * len(text)
+
+
 def decoded(data):
-    """The readings of a file: a second one if it may be in the old Windows encoding."""
-    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
-        return [data.decode("utf-16", errors="replace")]
+    """(readings of a file, whether it is text). There are two readings if it may be in the old Windows encoding."""
+    for marks, encoding in (((b"\xff\xfe\0\0", b"\0\0\xfe\xff"), "utf-32"), ((b"\xff\xfe", b"\xfe\xff"), "utf-16")):
+        if data.startswith(marks):
+            return [data.decode(encoding, errors="replace")], True
+    if b"\0" in data:
+        for encoding in ("utf-32-le", "utf-32-be", "utf-16-le", "utf-16-be"):
+            try:
+                text = data.decode(encoding)
+            except UnicodeError:
+                continue
+            if is_text(text):
+                return [text], True
+        return [data.decode("utf-8", errors="replace")], False  # searched, but not counted as checked
     try:
-        return [data.decode("utf-8-sig")]
+        return [data.decode("utf-8-sig")], True
     except UnicodeError:
-        return [data.decode("utf-8-sig", errors="replace"), data.decode("cp1251", errors="replace")]
+        return [data.decode("utf-8-sig", errors="replace"), data.decode("cp1251", errors="replace")], True
 
 
-def scan_file(name, data, words):
-    """Yields (path inside the repository, line or mark, rule, text) for a file and what is packed in it."""
-    for _, rule, value in private(name.rpartition("!")[2], words):
-        yield name, "name", rule, value
+def scan_file(name, data, words, prefix=""):
+    """Yields (place, line or mark, rule, text) for a file and what is packed in it.
+
+    The prefix names the archives around the file. The rule "unchecked" tells what could not be read.
+    """
+    label = prefix + name
+    for _, rule, value in private(name, words):
+        yield label, "name", rule, value
     if name.lower().endswith(".zip") or data.startswith(b"PK\x03\x04"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
                 members = [(item, archive.read(item)) for item in archive.infolist()]
                 comments = [archive.comment] + [item.comment for item, _ in members]
-        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, OSError, ValueError):
-            yield name, None, "archive", "cannot be read, so it is not checked"
+        except Exception as error:  # damaged data ends in many kinds of errors, none may pass as checked
+            yield label, None, "unchecked", f"the archive cannot be read ({type(error).__name__})"
             return
         for item, content in members:
-            yield from scan_file(f"{name}!{item.filename}", content, words)
-        for _, rule, value in private(decoded(b"\n".join(comments))[0], words):
-            yield name, "comment", rule, value
+            yield from scan_file(item.filename, content, words, f"{label}!")
+        for _, rule, value in private(decoded(b"\n".join(comments))[0][0], words):
+            yield label, "comment", rule, value
         return
-    for text in decoded(data):
+    readings, readable = decoded(data)
+    for text in readings:
         for line, rule, value in private(text, words):
-            yield name, line, rule, value
+            yield label, line, rule, value
+    if not readable:
+        yield label, None, "unchecked", "not a text in a known encoding"
+
+
+def finding(place, line, rule, value):
+    return place if line is None else f"{place}:{line}", rule, value
 
 
 def git(root, *arguments, stdin=None):
@@ -175,20 +216,59 @@ def scan_tree(root, words):
     """Tracked files as they are in the working folder."""
     for name in filter(None, text_of(git(root, "ls-files", "-z")).split("\0")):
         path = root / name
-        if path.is_symlink():
-            data = os.fsencode(os.readlink(path))
-        elif path.is_file():
-            data = path.read_bytes()
-        else:
-            continue  # deleted but not committed, or a submodule
-        for found, line, rule, value in scan_file(name, data, words):
-            yield found if line is None else f"{found}:{line}", rule, value
+        try:
+            if path.is_symlink():
+                data = os.fsencode(os.readlink(path))
+            elif path.is_file():
+                data = path.read_bytes()
+            else:
+                continue  # deleted but not committed, or a submodule
+        except OSError as error:
+            yield name, "unchecked", f"cannot read the file ({error.strerror})"
+            continue
+        for item in scan_file(name, data, words):
+            yield finding(*item)
+
+
+# Where the history is looked for. The stash and notes are personal and are not published.
+REVISIONS = ("HEAD", "--branches", "--tags", "--remotes")
+
+
+def scan_refs(root, words):
+    """Names of branches and tags, annotated tags, and tags of something that is not a commit."""
+    listed = git(root, "for-each-ref", "--format=%(refname)%00%(objectname)%00%(objecttype)",
+                 "refs/heads", "refs/tags", "refs/remotes")
+    for entry in text_of(listed).splitlines():
+        ref, target, kind = entry.split("\0")
+        for _, rule, value in private(ref, words):
+            yield f"ref {ref}", rule, value
+        where = "tag " + ref.split("/", 2)[2]
+        while kind == "tag":
+            headers, _, message = text_of(git(root, "cat-file", "tag", target)).partition("\n\n")
+            fields = dict(line.split(" ", 1) for line in headers.splitlines() if " " in line)
+            tagger = fields.get("tagger", "").rpartition(">")
+            for _, rule, value in private("".join(tagger[:2]), words):
+                yield f"{where} tagger", rule, value
+            for line, rule, value in private(message, words):
+                yield f"{where} message:{line}", rule, value
+            target, kind = fields["object"], fields["type"]
+            if kind == "tag":
+                where += " > " + text_of(git(root, "cat-file", "tag", target)).split("\ntag ", 1)[1].split("\n")[0]
+        if kind in ("blob", "tree"):  # no commit leads to it
+            files = [(where, target)]
+            if kind == "tree":
+                entries = filter(None, text_of(git(root, "ls-tree", "-r", "-z", target)).split("\0"))
+                files = [(f"{where} {path}", state.split()[2])
+                         for state, path in (entry.split("\t", 1) for entry in entries) if state.split()[1] == "blob"]
+            for path, blob in files:
+                for _, *rest in scan_file(ref.split("/", 2)[2], git(root, "cat-file", "blob", blob), words):
+                    yield finding(path, *rest)
 
 
 def versions(root):
     """[(commit, path, blob)] for every version of every file, oldest commit first."""
     log = git(root, "log", "--reverse", "--topo-order", "--raw", "--no-abbrev", "--no-renames",
-              "--diff-merges=first-parent", "--format=commit %H", "HEAD")
+              "--diff-merges=first-parent", "--format=commit %H", *REVISIONS, "--")
     result, commit = [], None
     for line in text_of(log).split("\n"):
         if line.startswith("commit "):
@@ -219,7 +299,7 @@ def scan_history(root, words):
     for commit, path, blob in listed:
         changes.setdefault(commit, []).append((path, blob))
 
-    log = git(root, "log", "--reverse", "--topo-order", "-z", "--format=%H%x00%an <%ae>%x00%cn <%ce>%x00%B", "HEAD")
+    log = git(root, "log", "--reverse", "--topo-order", "-z", "--format=%H%x00%an <%ae>%x00%cn <%ce>%x00%B", *REVISIONS, "--")
     fields = text_of(log).split("\0")
     scanned, reported = set(), set()
     for start in range(0, len(fields) - 3, 4):
@@ -237,18 +317,21 @@ def scan_history(root, words):
             for found, line, rule, value in scan_file(path, blobs[blob], words):
                 if (found, rule, value) not in reported:
                     reported.add((found, rule, value))
-                    yield f"{where} {found}" + ("" if line is None else f":{line}"), rule, value
+                    yield finding(f"{where} {found}", line, rule, value)
 
 
 def check(repository, words_file):
+    """(findings, what could not be checked), each as (where, rule, text)."""
     root = Path(text_of(git(repository, "rev-parse", "--show-toplevel")).rstrip("\r\n")).resolve()
     if text_of(git(root, "rev-parse", "--is-shallow-repository")).strip() != "false":
         raise Problem("this is a shallow clone, a part of the history is missing: git fetch --unshallow")
     words = read_words(words_file, root) if words_file else None
-    findings = [*scan_tree(root, words), *scan_history(root, words)]
-    # A secret must not be repeated in the log of the check.
-    return [(where, rule, value[:4] + "…" if rule == "token" and not value.startswith("-----") else value)
-            for where, rule, value in findings]
+    findings, unchecked = [], []
+    for where, rule, value in (*scan_tree(root, words), *scan_refs(root, words), *scan_history(root, words)):
+        if rule == "token" and not value.startswith("-----"):
+            value = value[:4] + "…"  # a secret must not be repeated in the log of the check
+        (unchecked if rule == "unchecked" else findings).append((where, rule, value))
+    return findings, unchecked
 
 
 def main():
@@ -260,15 +343,17 @@ def main():
         stream.reconfigure(encoding="utf-8", errors="replace")
 
     try:
-        findings = check(arguments.repo, arguments.words)
+        findings, unchecked = check(arguments.repo, arguments.words)
     except Problem as problem:
         print(f"check_privacy: {problem}", file=sys.stderr)
         return 2
     for finding in findings:
         print(" | ".join(finding))
+    for where, _, reason in unchecked:
+        print(f"check_privacy: not checked: {where}: {reason}", file=sys.stderr)
     note = "" if arguments.words else " No words file was given: names are not checked."
     print(f"Found: {len(findings)}.{note}", file=sys.stderr)
-    return 1 if findings else 0
+    return 2 if unchecked else 1 if findings else 0
 
 
 if __name__ == "__main__":
