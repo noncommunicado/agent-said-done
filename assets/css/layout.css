@@ -151,9 +151,14 @@ a.map__item:hover { background: var(--raised); }
 .lesson__stage { display: grid; place-items: center; min-height: var(--stage-min); overflow: hidden; }
 .lesson__side { display: grid; gap: var(--space-12); align-content: start; }
 .lesson__side .card { display: grid; gap: var(--space-8); }
+.lesson__side .lesson__extra { gap: var(--space-24); }
 .lesson__side .lesson__extra:empty { display: none; }
 .lesson__move { display: flex; gap: var(--space-8); }
-.lesson__move .button--primary { flex: 1; }
+.lesson__move [data-next] { flex: 1; }
+.lesson__scene { display: grid; justify-items: center; width: 100%; }
+.lesson__work { display: grid; justify-items: center; width: 100%; }
+.lesson__stage:has(> .lesson__scene) { gap: var(--space-16); }
+.lesson--task .lesson__stage { align-items: start; }
 
 @media (max-width: 899.98px) {
   [data-view="step"] { scroll-padding-bottom: calc(var(--control-lg) + var(--space-32)); }
@@ -172,6 +177,7 @@ a.map__item:hover { background: var(--raised); }
 }
 
 @media (max-width: 719.98px) {
+  .lesson__time { display: none; }
   /* Nine steps fit 320 px: the links share the width, and there is no room for the lines between them. */
   .rail__item, .rail__item:last-child { flex: 1 1 0; min-width: 0; }
   .rail__item:not(:last-child)::after { content: none; }
@@ -216,7 +222,14 @@ a.map__item:hover { background: var(--raised); }
     gap: var(--space-12) var(--space-16);
   }
   .lesson__head { grid-area: head; }
-  .lesson__stage { grid-area: stage; min-height: 0; }
+  .lesson__stage { grid-area: stage; min-height: 0; overflow-y: auto; }
+  .lesson__stage > .scene { display: grid; place-items: center; height: 100%; min-height: 0; }
+  .lesson__stage > .scene > .art { height: 100%; min-height: 0; }
+
+  /* The list of a task scrolls between its heading and its button. */
+  .lesson__stage > .task { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .lesson__stage > .task > .task__scroll { margin: calc(-1 * var(--space-4)); padding: var(--space-4); overflow-y: auto; } /* room for the focus ring */
+  .lesson__stage > .task > .task__foot { padding-top: var(--space-12); border-top: 1px solid var(--line); }
   .lesson__rail { grid-area: rail; align-self: center; }
   .lesson__side { grid-area: side; overflow-y: auto; }
   .lesson__move { grid-area: move; }

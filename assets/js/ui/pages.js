@@ -1,4 +1,4 @@
-// Pages by view name: Course.pages[view](el, ctx). Later tasks replace the placeholders.
+// Pages by view name: Course.pages[view](el, ctx). The step page is in lesson.js. Later tasks replace the placeholders.
 (function (Course) {
   'use strict';
 
@@ -148,16 +148,8 @@
     };
   }
 
-  function step(el, ctx) {
-    const chapter = ctx.chapters.find(item => item.number === ctx.route.chapter);
-    const slots = shell.lesson(el, ctx);
-    slots.stage.innerHTML = '<p class="muted">Схема готовится.</p>';
-    slots.step.innerHTML = `<h2 class="title" tabindex="-1" data-focus>${esc(chapter.steps[ctx.route.step - 1].title)}</h2><p>Текст шага готовится.</p>`;
-  }
-
   Course.pages = {
     home,
-    step,
     glossary: placeholder('Словарь', 'Здесь будут термины курса: короткое объяснение и пример к каждому.'),
     memos: placeholder('Памятки', 'Здесь будут памятки, которые можно распечатать и держать под рукой.'),
     links: placeholder('Ссылки', 'Здесь будет список того, что почитать дальше, с пояснением, зачем открывать каждую ссылку.'),

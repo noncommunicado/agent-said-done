@@ -1,0 +1,150 @@
+// One step of a chapter: the text, the code and the facts on the right, the scene or the task on the stage.
+(function (Course) {
+  'use strict';
+
+  const { esc } = Course.ui;
+  const href = route => Course.router.href(route);
+
+  // A text without tags is one paragraph.
+  const paragraphs = html => (/^\s*<(p|ul|ol|div|table)\b/i.test(html) ? html : `<p>${html}</p>`);
+
+  // ---------- Code ----------
+
+  const PYTHON_WORDS = 'and|as|break|class|continue|def|elif|else|except|False|finally|for|from|if|import|in|is|lambda|None|not|or|pass|raise|return|True|try|while|with|yield';
+  const RULES = {
+    python: [/#.*/, /[rbf]?(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/, new RegExp(`\\b(?:${PYTHON_WORDS})\\b`), /\b\d+(?:\.\d+)*\b/],
+    json: [null, /"(?:[^"\\]|\\.)*"(?!\s*:)/, /\b(?:true|false|null)\b/, /-?\b\d+(?:\.\d+)?\b/, /"(?:[^"\\]|\\.)*"(?=\s*:)/]
+  };
+  const PAINTS = ['comment', 'string', 'word', 'number', 'key'];
+  const PATTERNS = Object.fromEntries(Object.entries(RULES).map(([lang, rules]) => [
+    lang, new RegExp(rules.map(rule => `(${rule ? rule.source : '(?!)'})`).join('|'), 'g')
+  ]));
+
+  // Marks comments, strings, words of the language and numbers in one line.
+  function paint(text, lang) {
+    const pattern = PATTERNS[lang];
+    if (!pattern) return esc(text);
+    let html = '';
+    let from = 0;
+    for (const match of text.matchAll(pattern)) {
+      const kind = PAINTS[match.slice(1).findIndex(group => group !== undefined)];
+      html += `${esc(text.slice(from, match.index))}<span class="code__${kind}">${esc(match[0])}</span>`;
+      from = match.index + match[0].length;
+    }
+    return html + esc(text.slice(from));
+  }
+
+  const DIFF = { '+': 'added', '-': 'removed' };
+
+  // code: { title, lang: 'python' | 'json' | 'text' | 'diff', lines, highlight: [numbers from 1], explain }
+  function codeHtml({ title = '', lang = 'text', lines, highlight = [], explain = '' }) {
+    const list = Array.isArray(lines) ? lines : String(lines).split('\n');
+    const rows = list.map((text, index) => {
+      const names = ['code__line'];
+      if (highlight.includes(index + 1)) names.push('code__line--marked');
+      if (lang === 'diff' && DIFF[text[0]]) names.push(`code__line--${DIFF[text[0]]}`);
+      return `<span class="${names.join(' ')}">${paint(text, lang) || ' '}</span>`;
+    });
+    // Program text keeps its lines and may scroll; logs wrap.
+    const scrolls = ['python', 'diff'].includes(lang);
+    return `<div class="flow">${title ? `<h3 class="title title--small">${esc(title)}</h3>` : ''}
+      <pre class="code${scrolls ? '' : ' code--wrap'}"${scrolls ? ` tabindex="0" role="region" aria-label="${esc(title || 'Код')}"` : ''}><code>${rows.join('')}</code></pre>
+      ${explain ? `<p class="muted">${explain}</p>` : ''}</div>`;
+  }
+
+  // facts: { title, rows: [[name, value], …] }
+  function factsHtml({ title = '', rows }) {
+    return `<div class="flow">${title ? `<h3 class="title title--small">${esc(title)}</h3>` : ''}
+      <dl class="facts">${rows.map(([name, value]) => `<div class="facts__row"><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></div>`;
+  }
+
+  // ---------- The step card ----------
+
+  function noteHtml(note) {
+    return `<aside class="callout"><p class="tag">Обратите внимание</p>${paragraphs(note)}</aside>`;
+  }
+
+  function cardHtml(step, { chapter, isDone }) {
+    const taskStep = chapter.steps.findIndex(item => item.task) + 1;
+    return [
+      `<h2 class="title" tabindex="-1" data-focus>${esc(step.title)}</h2>`,
+      `<div class="prose">${paragraphs(step.body)}</div>`,
+      step.note ? noteHtml(step.note) : '',
+      step.task ? `<section class="callout callout--accent"><p class="tag">Задание</p>${paragraphs(step.task.prompt)}</section>` : '',
+      step.takeaway && !isDone ? `<section class="callout"><p>Задание этой главы ещё ждёт ответа.</p>
+        <p><a href="${href({ view: 'step', chapter: chapter.number, step: taskStep })}">Вернуться к заданию</a></p></section>` : ''
+    ].join('');
+  }
+
+  function sideHtml(step) {
+    return [step.code ? codeHtml(step.code) : '', step.facts ? factsHtml(step.facts) : ''].join('');
+  }
+
+  // ---------- The last step ----------
+
+  const LANGUAGES = { ru: 'На русском', en: 'На английском' };
+
+  function takeawayHtml({ thought, action, links }) {
+    const found = links.map(id => Course.links.find(item => item.id === id)).filter(Boolean);
+    return `<div class="takeaway">
+      <section><p class="tag">Главная мысль</p><p class="takeaway__thought">${thought}</p></section>
+      <section class="callout callout--accent"><p class="tag">Приём для работы</p>${paragraphs(action)}</section>
+      ${found.length ? `<section class="takeaway__links"><p class="tag">Что почитать</p><ul class="flow">${found.map(link => `<li>
+        <a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.title)}</a>
+        <p class="muted">${LANGUAGES[link.lang]}, уровень ${esc(link.level)}. ${link.why}</p></li>`).join('')}</ul></section>` : ''}
+    </div>`;
+  }
+
+  // ---------- The page ----------
+
+  function page(el, ctx) {
+    const { chapters, route, store } = ctx;
+    const chapter = chapters.find(item => item.number === route.chapter);
+    const step = chapter.steps[route.step - 1];
+    const slots = Course.shell.lesson(el, ctx);
+    const isDone = Course.progress.status(store.get(), chapter.id) === 'done';
+
+    slots.step.innerHTML = cardHtml(step, { chapter, isDone });
+    slots.side.innerHTML = sideHtml(step);
+
+    // A task and the takeaway may have a scene above them.
+    let place = slots.stage;
+    if (step.scene) {
+      if (step.task || step.takeaway) {
+        slots.stage.innerHTML = '<div class="lesson__scene"></div><div class="lesson__work"></div>';
+        place = slots.stage.lastElementChild;
+      }
+      Course.scene.render(slots.stage.firstElementChild || slots.stage, step.scene);
+    }
+    if (step.takeaway) place.innerHTML = takeawayHtml(chapter.takeaway);
+    if (step.task) {
+      // «Проверить» is the main button until the chapter gets its credit.
+      slots.next.classList.toggle('button--primary', isDone);
+      Course.tasks.mount(place, {
+        chapter,
+        task: step.task,
+        store,
+        onSolved() {
+          slots.next.classList.add('button--primary');
+          Course.shell.sync();
+        }
+      });
+    }
+
+    for (const term of el.querySelectorAll('a[data-term]')) term.href = href({ view: 'glossary', id: term.dataset.term });
+  }
+
+  // The step an arrow key leads to, or null. Arrows inside fields, dialogs and scrolling code keep their own meaning.
+  function turn(event, { chapters, route }) {
+    const shift = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!shift || route.view !== 'step' || event.defaultPrevented) return null;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+    if (event.target.closest && event.target.closest('input, select, textarea, [contenteditable], dialog, pre, [data-scroll-x]')) return null;
+    const { steps } = chapters.find(item => item.number === route.chapter);
+    const step = route.step + shift;
+    return step >= 1 && step <= steps.length ? { ...route, step } : null;
+  }
+
+  Course.pages.step = page;
+  Course.lesson = { turn, paint, codeHtml, factsHtml, takeawayHtml };
+})(globalThis.Course = globalThis.Course || {});

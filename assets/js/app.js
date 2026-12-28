@@ -60,6 +60,12 @@
     (main.querySelector('[data-focus]') || main).focus({ preventScroll: true });
   });
 
+  // Left and right arrows turn the steps.
+  document.addEventListener('keydown', event => {
+    const route = Course.lesson.turn(event, ctx);
+    if (route) ctx.go(route);
+  });
+
   // Another tab changed the progress. An open step is left alone: it may hold an unsent answer.
   window.addEventListener('storage', () => {
     const before = JSON.stringify(store.get());

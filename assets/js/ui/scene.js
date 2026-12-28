@@ -1,0 +1,435 @@
+// Scenes: a registry of drawings by type, and the building blocks of isometric ones.
+// A scene is drawn again when its place becomes narrow or wide, so it can use another layout there.
+(function (Course) {
+  'use strict';
+
+  const { esc } = Course.ui;
+  const num = value => Math.round(value * 10) / 10;
+
+  // ---------- Text size ----------
+
+  // One drawing is 640 units wide, or 300 on a narrow stage. The text never gets smaller than 12 px on the screen there.
+  // unit: the longest one block may be on the screen; art: the largest height of the picture without its labels.
+  const FRAMES = {
+    wide: { width: 640, art: 390, unit: 76, text: '--art-text', columns: 2, plate: 230 },
+    narrow: { width: 300, art: 250, unit: 56, text: '--art-text-narrow', columns: 1, plate: 280 }
+  };
+  const NARROW_BELOW = 440; // px of the place, not of the window
+  const MARGIN = 10;
+  const PAD = { x: 10, y: 7 };
+  const GAP = 10;
+  const LEADER = 26; // the shortest distance between the picture and a row of plates
+  const LINE = 1.3;
+  const DOT = 13; // radius of a numbered point
+
+  const NO_BROWSER = { '--art-text': 18, '--art-text-narrow': 16 }; // only for tests in Node
+  let brush = null;
+  let drawings = 0; // for ids that do not repeat on a page
+
+  function token(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function textSize(frame) {
+    return typeof document === 'undefined' ? NO_BROWSER[frame.text] : parseFloat(token(frame.text));
+  }
+
+  // System fonts are spaced wider at small sizes, and a drawing may be shown smaller than it is drawn.
+  // The widest of both is taken, so a label fits its plate at any scale.
+  function textWidth(text, size, { code = false, strong = false } = {}) {
+    if (typeof document === 'undefined') return [...text].length * size * 0.62;
+    brush ||= document.createElement('canvas').getContext('2d');
+    const font = `${strong ? 600 : 400} %px ${token(code ? '--font-code' : '--font-text')}`;
+    return Math.max(...[12, size].map(px => {
+      brush.font = font.replace('%', px);
+      return brush.measureText(text).width * size / px;
+    })) + 1;
+  }
+
+  // ---------- The isometric kit ----------
+
+  // x goes right and down, y goes left and down, z goes up. One unit is one step of the grid.
+  function project([x, y, z]) {
+    return [(x - y) * 0.866, (x + y) * 0.5 - z];
+  }
+
+  const corners = ({ min, max }) => [min[0], max[0]].flatMap(x => [min[1], max[1]].flatMap(y => [min[2], max[2]].map(z => [x, y, z])));
+  const line = points => `M${points.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}`;
+
+  function kit(narrow) {
+    const frame = narrow ? FRAMES.narrow : FRAMES.wide;
+    const size = () => textSize(frame);
+
+    const measure = (text, options) => textWidth(text, size(), options);
+    const lineHeight = () => size() * LINE;
+
+    // Splits a text into lines not wider than `max`. A single long word stays whole.
+    function wrap(text, max, options) {
+      const lines = [];
+      for (const word of String(text).split(' ')) {
+        const longer = lines.length ? `${lines.at(-1)} ${word}` : word;
+        if (lines.length && measure(longer, options) <= max) lines[lines.length - 1] = longer;
+        else lines.push(word);
+      }
+      return lines;
+    }
+
+    // The size of a plate for a text: { lines, width, height }.
+    function plate(text, { max = frame.plate, ...options } = {}) {
+      const lines = wrap(text, max - 2 * PAD.x, options);
+      return {
+        lines,
+        width: Math.max(...lines.map(item => measure(item, options)), size()) + 2 * PAD.x,
+        height: lines.length * lineHeight() + 2 * PAD.y
+      };
+    }
+
+    // Lines of text around the middle y.
+    function lettering(lines, x, y, name) {
+      const step = lineHeight();
+      const top = y - (lines.length - 1) * step / 2;
+      return `<text class="${name}">${lines.map((item, i) => `<tspan x="${num(x)}" y="${num(top + i * step)}">${esc(item)}</tspan>`).join('')}</text>`;
+    }
+
+    function plateSvg({ lines, width, height }, x, y, name, isCode) {
+      return `<rect class="art__plate ${name}" data-plate x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="6"/>${
+        lettering(lines, x + width / 2, y + height / 2, `art__text${isCode ? ' art__text--code' : ''}`)}`;
+    }
+
+    // ---------- Items of a drawing ----------
+
+    // A block. tone: paper, accent, dark, floor (flat ground), ghost (something that is not there).
+    // A short label lies on the top; when it does not fit there, it gets a plate.
+    function box({ at = [0, 0, 0], size: [w, d, h] = [1, 1, 1], tone = 'paper', hatch = !['floor', 'ghost'].includes(tone), label = '' } = {}) {
+      const [x, y, z] = at;
+      const min = [x, y, z];
+      const max = [x + w, y + d, z + h];
+      return {
+        min,
+        max,
+        draw(to, unit) {
+          const face = (name, points) => `<path class="iso__${name}" d="${line(points.map(to))}Z"/>`;
+          const parts = [];
+          if (h > 0) {
+            parts.push(face('left', [[x, max[1], max[2]], [max[0], max[1], max[2]], [max[0], max[1], z], [x, max[1], z]]));
+            parts.push(face('right', [[max[0], max[1], max[2]], [max[0], y, max[2]], [max[0], y, z], [max[0], max[1], z]]));
+            if (hatch) parts.push(`<path class="iso__hatch" d="${hatching(max[0], y, z, d, h, 7 / unit).map(points => line(points.map(to))).join('')}"/>`);
+          }
+          parts.push(face('top', [[x, y, max[2]], [max[0], y, max[2]], max, [x, max[1], max[2]]]));
+          if (label) {
+            const [cx, cy] = to([x + w / 2, y + d / 2, max[2]]);
+            const text = String(label);
+            const room = Math.min(w, d) * unit * 1.732 - size() * 1.732; // the width of the diamond at the height of the letters
+            if (measure(text, { strong: true }) <= room) parts.push(lettering([text], cx, cy, 'iso__label'));
+            else {
+              const sizes = plate(text);
+              parts.push(`<g>${plateSvg(sizes, cx - sizes.width / 2, cy - sizes.height / 2, '')}</g>`);
+            }
+          }
+          return `<g class="iso iso--${tone}">${parts.join('')}</g>`;
+        }
+      };
+    }
+
+    // Slanting lines over the right face, already cut to its edges.
+    function hatching(x, y, z, depth, height, step) {
+      const lines = [];
+      for (let sum = step; sum < depth + height - step / 2; sum += step) {
+        const from = Math.max(0, sum - height);
+        const till = Math.min(depth, sum);
+        lines.push([[x, y + from, z + sum - from], [x, y + till, z + sum - till]]);
+      }
+      return lines;
+    }
+
+    // A line through points of the grid, usually along the ground.
+    function path(points, { arrow = true, accent = false, dashed = false } = {}) {
+      const axis = (pick, i) => pick(...points.map(point => point[i]));
+      return {
+        min: [0, 1, 2].map(i => axis(Math.min, i)),
+        max: [0, 1, 2].map(i => axis(Math.max, i)),
+        draw(to) {
+          const flat = points.map(to);
+          let head = '';
+          if (arrow) {
+            const [[ax, ay], [bx, by]] = flat.slice(-2);
+            const angle = Math.atan2(by - ay, bx - ax);
+            const wing = turn => [bx - 11 * Math.cos(angle + turn), by - 11 * Math.sin(angle + turn)];
+            head = `<path class="iso__arrow" d="${line([wing(0.45), [bx, by], wing(-0.45)])}"/>`;
+          }
+          return `<g class="iso iso__path${accent ? ' iso__path--accent' : ''}"><path class="${dashed ? 'iso__dashed' : ''}" d="${line(flat)}"/>${head}</g>`;
+        }
+      };
+    }
+
+    // An arrow along the ground from one box to another. It turns once when the boxes stand on different lanes,
+    // and stops before the place that the second box hides from the reader.
+    function link(from, to, options) {
+      const middle = (item, i) => (item.min[i] + item.max[i]) / 2;
+      const z = Math.min(from.min[2], to.min[2]);
+      const space = 0.12;
+      const other = i => 1 - i;
+      const point = (i, along, across) => (i === 0 ? [along, across, z] : [across, along, z]);
+      // Leaves or enters a box along axis i at the given lane; the near sides of a box hide the ground behind it.
+      const forward = i => to.min[i] >= from.max[i];
+      const leave = (i, lane) => (middle(to, i) > middle(from, i) ? from.max[i] + space : from.min[i] - (from.max[other(i)] - lane) - space);
+      const enter = (i, lane, down) => (down ? to.min[i] - (to.max[other(i)] - lane) - space : to.max[i] + space);
+
+      const lanes = [0, 1].filter(i => middle(from, other(i)) > to.min[other(i)] && middle(from, other(i)) < to.max[other(i)]);
+      if (lanes.length) {
+        const i = lanes[0];
+        const lane = middle(from, other(i));
+        return path([point(i, leave(i, lane), lane), point(i, enter(i, lane, forward(i)), lane)], options);
+      }
+      const laneY = middle(from, 1);
+      const laneX = middle(to, 0);
+      return path([[leave(0, laneY), laneY, z], [laneX, laneY, z], [laneX, enter(1, laneX, middle(to, 1) > laneY), z]], options);
+    }
+
+    // Any flat picture standing at a point. width and height are in grid units; draw(x, y, width) gets units of the drawing.
+    function sprite(at, { width, height, draw }) {
+      const half = width / 2 / 1.732; // the ground it covers, for the order of drawing
+      return {
+        min: [at[0] - half, at[1] - half, at[2]],
+        max: [at[0] + half, at[1] + half, at[2] + height],
+        extent: { at, width, height },
+        draw(to, unit) {
+          const [x, y] = to(at);
+          return draw(x, y, width * unit);
+        }
+      };
+    }
+
+    function sheep(at, { size: width = 1.4, ...options } = {}) {
+      const room = options.number === undefined ? 1 : 1.6; // the tag with a number hangs at the side
+      return sprite(at, { width: width * room, height: width * Course.sheep.ratio, draw: (x, y, units) => Course.sheep(x, y, { ...options, size: units / room }) });
+    }
+
+    // A label with a line to a point of the picture or to a box. side: auto, top or bottom.
+    function callout({ to, text, side = 'auto', accent = false, code = false }) {
+      return { callout: true, to, text: String(text), side, accent, code };
+    }
+
+    // ---------- Placing the labels ----------
+
+    // Where the line touches: the point itself, or a place on the box that leaves its own label free.
+    function anchor({ to }, isTop) {
+      if (Array.isArray(to)) return to;
+      const { min, max } = to;
+      const inset = 0.05 * Math.min(max[0] - min[0], max[1] - min[1]);
+      return isTop ? [min[0] + inset, min[1] + inset, max[2]] : [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2];
+    }
+
+    // Puts plates into one row in the order of their points, each as close to its point as the others let it.
+    function arrange(widths, centres) {
+      const left = MARGIN;
+      const right = frame.width - MARGIN;
+      const total = widths.reduce((sum, width) => sum + width, 0) + GAP * (widths.length - 1);
+      if (total > right - left) return null;
+      const forward = [];
+      widths.forEach((width, i) => {
+        forward[i] = Math.max(centres[i] - width / 2, i ? forward[i - 1] + widths[i - 1] + GAP : left);
+      });
+      const backward = [];
+      for (let i = widths.length - 1; i >= 0; i -= 1) {
+        backward[i] = Math.min(centres[i] - widths[i] / 2, i < widths.length - 1 ? backward[i + 1] - GAP - widths[i] : right - widths[i]);
+      }
+      // Both rows keep the order and the gaps but may leave the drawing on one side; the middle one is moved back inside.
+      const row = forward.map((value, i) => (value + backward[i]) / 2);
+      for (let i = 0; i < row.length; i += 1) row[i] = Math.max(row[i], i ? row[i - 1] + widths[i - 1] + GAP : left);
+      for (let i = row.length - 1; i >= 0; i -= 1) row[i] = Math.min(row[i], i < row.length - 1 ? row[i + 1] - GAP - widths[i] : right - widths[i]);
+      return row;
+    }
+
+    function rowOf(labels) {
+      if (!labels.length) return { labels, height: 0 };
+      const sorted = [...labels].sort((a, b) => a.point[0] - b.point[0]);
+      const room = (frame.width - 2 * MARGIN - GAP * (sorted.length - 1)) / sorted.length;
+      const natural = sorted.map(item => plate(item.text, item));
+      const fits = natural.reduce((sum, item) => sum + item.width, 0) <= room * sorted.length;
+      const plates = fits ? natural : sorted.map(item => plate(item.text, { ...item, max: Math.min(room, frame.plate) }));
+      if (plates.some(item => item.lines.length > 3)) return null;
+      const row = arrange(plates.map(item => item.width), sorted.map(item => item.point[0]));
+      if (!row) return null;
+      const height = Math.max(...plates.map(item => item.height));
+      return { labels: sorted.map((item, i) => ({ ...item, plate: { ...plates[i], height }, x: row[i] })), height };
+    }
+
+    // The upper points get plates above the picture, the lower ones below it. Null: there is no room for all of them.
+    function rows(callouts, place, middle) {
+      const heights = new Map(callouts.map(item => [item, (place(anchor(item, true))[1] + place(anchor(item, false))[1]) / 2]));
+      const byHeight = [...callouts].sort((a, b) => heights.get(a) - heights.get(b));
+      const half = new Set(byHeight.slice(0, Math.ceil(callouts.length / 2)));
+      const isTop = item => heights.get(item) < middle;
+      for (const rule of [isTop, item => half.has(item)]) {
+        const goesUp = item => (item.side === 'auto' ? rule(item) : item.side === 'top');
+        const pinned = up => callouts.filter(item => goesUp(item) === up).map(item => ({ ...item, point: place(anchor(item, up)) }));
+        const top = rowOf(pinned(true));
+        const bottom = rowOf(pinned(false));
+        if (top && bottom) return { top, bottom };
+      }
+      return null;
+    }
+
+    // Numbered points that would touch are moved apart.
+    function spread(points) {
+      const places = points.map(point => [...point]);
+      for (let round = 0; round < 40; round += 1) {
+        for (let i = 0; i < places.length; i += 1) {
+          for (let j = i + 1; j < places.length; j += 1) {
+            const dx = places[j][0] - places[i][0] || 0.1;
+            const dy = places[j][1] - places[i][1];
+            const distance = Math.hypot(dx, dy);
+            const push = (2 * DOT + 3 - distance) / 2;
+            if (push <= 0) continue;
+            for (const [k, sign] of [[i, -1], [j, 1]]) {
+              places[k][0] += sign * push * dx / distance;
+              places[k][1] += sign * push * dy / distance;
+            }
+          }
+        }
+      }
+      return places;
+    }
+
+    // ---------- The drawing ----------
+
+    // What is farther from the reader is drawn first.
+    function inOrder(items) {
+      const isBehind = (a, b) => a.max.some((value, i) => value <= b.min[i] + 0.001);
+      const sorted = [];
+      const seen = new Set();
+      const visit = item => {
+        if (seen.has(item)) return;
+        seen.add(item);
+        for (const other of items) if (other !== item && isBehind(other, item) && !isBehind(item, other)) visit(other);
+        sorted.push(item);
+      };
+      items.forEach(visit);
+      return sorted;
+    }
+
+    // Puts everything together: finds the scale, places the labels and returns the whole <svg>.
+    // `keep` ([min, max] of the grid) holds the same scale while the contents change from step to step.
+    function drawing({ title, desc = '', items, keep = null }) {
+      const all = items.flat(Infinity).filter(Boolean);
+      const solids = all.filter(item => !item.callout);
+      const callouts = all.filter(item => item.callout);
+
+      const flat = [...solids.filter(item => !item.extent).flatMap(corners), ...(keep ? corners({ min: keep[0], max: keep[1] }) : [])].map(project);
+      for (const { extent } of solids.filter(item => item.extent)) {
+        const [x, y] = project(extent.at);
+        flat.push([x - extent.width / 2, y - extent.height], [x + extent.width / 2, y + extent.width * 0.08]);
+      }
+      const range = i => [Math.min(...flat.map(point => point[i])), Math.max(...flat.map(point => point[i]))];
+      const [[left, right], [top, bottom]] = [range(0), range(1)];
+      const unit = Math.min((frame.width - 2 * MARGIN) / (right - left), frame.art / (bottom - top), frame.unit);
+      const artHeight = (bottom - top) * unit;
+      const shiftX = frame.width / 2 - (left + right) / 2 * unit;
+      const place = shiftY => point => {
+        const [x, y] = project(point);
+        return [x * unit + shiftX, (y - top) * unit + shiftY];
+      };
+
+      const labels = callouts.map(item => ({ ...item, point: place(0)(anchor(item, true)) })); // for the list with numbers
+      const placed = rows(callouts, place(0), artHeight / 2);
+      const picture = to => inOrder(solids).map(item => item.draw(to, unit)).join('');
+      const { body, height } = placed ? withPlates(placed) : withList();
+
+      function withPlates({ top: above, bottom: below }) {
+        const shiftY = MARGIN + (above.height ? above.height + LEADER : 0);
+        const underArt = shiftY + artHeight + LEADER;
+        const draw = (row, y, edge) => row.labels.map(item => {
+          const [x, pointY] = item.point;
+          const end = Math.min(Math.max(x, item.x + PAD.x), item.x + item.plate.width - PAD.x);
+          return {
+            leader: `<path class="art__leader" d="${line([[x, pointY + shiftY], [end, edge]])}"/><circle class="art__dot" cx="${num(x)}" cy="${num(pointY + shiftY)}" r="4"/>`,
+            plate: `<g>${plateSvg(item.plate, item.x, y, item.accent ? 'art__plate--accent' : '', item.code)}</g>`
+          };
+        });
+        const marks = [...draw(above, MARGIN, MARGIN + above.height), ...draw(below, underArt, underArt)];
+        return {
+          body: picture(place(shiftY)) + marks.map(item => item.leader).join('') + marks.map(item => item.plate).join(''),
+          height: below.height ? underArt + below.height + MARGIN : shiftY + artHeight + MARGIN
+        };
+      }
+
+      // Too many labels for plates: numbers in the picture and a list under it.
+      function withList() {
+        const columnWidth = (frame.width - 2 * MARGIN - GAP * (frame.columns - 1)) / frame.columns;
+        const indent = 2 * DOT + 8;
+        const texts = labels.map(item => wrap(item.text, columnWidth - indent, item));
+        const count = Math.ceil(labels.length / frame.columns);
+        const points = spread(labels.map(item => item.point));
+        const over = Math.max(0, ...points.map(point => DOT - point[1]));
+        const shiftY = MARGIN + over;
+        const numbered = (x, y, i) => `<g><circle class="art__number${labels[i].accent ? ' art__number--accent' : ''}" data-plate cx="${num(x)}" cy="${num(y)}" r="${DOT}"/>${lettering([String(i + 1)], x, y, 'art__digit')}</g>`;
+        let y = shiftY + Math.max(artHeight, ...points.map(point => point[1] + DOT)) + LEADER / 2;
+        let list = '';
+        for (let row = 0; row < count; row += 1) {
+          const cells = texts.map((lines, i) => ({ lines, i })).filter(cell => cell.i % count === row);
+          const rowHeight = Math.max(2 * DOT, ...cells.map(cell => cell.lines.length * lineHeight()));
+          for (const { lines, i } of cells) {
+            const x = MARGIN + Math.floor(i / count) * (columnWidth + GAP);
+            list += numbered(x + DOT, y + rowHeight / 2, i);
+            list += lettering(lines, x + indent, y + rowHeight / 2, `art__text art__text--list${labels[i].code ? ' art__text--code' : ''}`);
+          }
+          y += rowHeight + GAP;
+        }
+        return { body: picture(place(shiftY)) + points.map(([x, pointY], i) => numbered(x, pointY + shiftY, i)).join('') + list, height: y };
+      }
+
+      const description = [desc, ...callouts.map(item => item.text)].filter(Boolean).join('; ');
+      drawings += 1;
+      const id = `art-${drawings}`;
+      return `<svg class="art${narrow ? ' art--narrow' : ''}" viewBox="0 0 ${frame.width} ${Math.ceil(height)}" role="img" aria-labelledby="${id}-title" aria-describedby="${id}-desc">
+        <title id="${id}-title">${esc(title)}</title><desc id="${id}-desc">${esc(description)}</desc>${body}</svg>`;
+    }
+
+    return { narrow, measure, lineHeight, wrap, plate, box, path, link, sprite, sheep, callout, drawing };
+  }
+
+  // ---------- The registry ----------
+
+  const types = new Map();
+
+  // draw(props, { iso, narrow }) returns HTML or SVG. mount(el, props, { narrow }) is optional and may add behaviour.
+  function register(type, draw, { mount = null } = {}) {
+    types.set(type, { draw, mount });
+  }
+
+  // Draws a scene into an element. A broken scene leaves a note: the text of the step explains the same.
+  function render(el, { type, props = {} }) {
+    const box = document.createElement('div');
+    box.className = 'scene scene--enter';
+    el.replaceChildren(box);
+    let narrow = null;
+
+    function draw() {
+      const { width } = box.getBoundingClientRect();
+      const isNarrow = width < NARROW_BELOW;
+      if (!width || isNarrow === narrow) return;
+      if (narrow !== null) box.classList.remove('scene--enter'); // the entrance is played once
+      narrow = isNarrow;
+      try {
+        const scene = types.get(type);
+        if (!scene) throw new Error(`unknown scene: ${type}`);
+        box.innerHTML = scene.draw(props, { iso: kit(narrow), narrow });
+        if (scene.mount) scene.mount(box, props, { narrow });
+      } catch (error) {
+        console.error(error);
+        box.innerHTML = '<p class="muted scene__failed">Схема не открылась. Всё нужное есть в тексте шага.</p>';
+      }
+    }
+
+    draw();
+    const observer = new ResizeObserver(() => {
+      if (box.isConnected) draw();
+      else observer.disconnect();
+    });
+    observer.observe(box);
+  }
+
+  Course.iso = kit(false);
+  Course.scene = { register, render, kit, types: () => [...types.keys()] };
+})(globalThis.Course = globalThis.Course || {});

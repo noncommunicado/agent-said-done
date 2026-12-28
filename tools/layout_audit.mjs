@@ -9,15 +9,18 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const USAGE = `node tools/layout_audit.mjs [--routes "#/,#/1/3"] [--widths 320,375,768,1024,1280,1440,1920] [--themes dark,light]
-    [--shots DIR] [--state FILE] [--url FILE_OR_URL]
+    [--shots DIR] [--state FILE] [--inject FILE]… [--url FILE_OR_URL]
 Without --routes: all pages, all steps of all chapters, and the interactive states.
 --state FILE: JSON that is put into localStorage before the page loads.
+--inject FILE: a script that runs in the page before app.js, for example a chapter that is not on the site. Can be repeated.
+tools/audit_states.js, if it exists, is always injected last.
 Output: route | width | theme | rule | selector | detail`;
 
 const STORAGE_KEY = 'agent-said-done:v1';
 const BROKEN_KEY = 'agent-said-done:broken'; // the site moves a state it cannot read here
 const TABS = 6;
 const TIMEOUT = 30_000;
+const STATES_FILE = path.join(import.meta.dirname, 'audit_states.js');
 
 // ---------- Interactive states of the site shell ----------
 // Pages can add their own: Course.auditStates = [{ route, name, run() }].
@@ -739,6 +742,21 @@ async function settle() {
   observer.disconnect();
 }
 
+// Runs in the page before its own scripts: waits for the tag of app.js and runs the given scripts just before it.
+// The parser waits for app.js there, so all other scripts of the site are ready and the site has not started.
+function injectBeforeStart(scripts) {
+  window.auditInjected = 0;
+  const observer = new MutationObserver(() => {
+    if (!document.querySelector('script[src$="/app.js"]')) return;
+    observer.disconnect();
+    for (const { name, code } of scripts) {
+      (0, eval)(`${code}\n//# sourceURL=${name}`);
+      window.auditInjected += 1;
+    }
+  });
+  observer.observe(document, { subtree: true, childList: true });
+}
+
 // ---------- Chrome ----------
 
 function findChrome() {
@@ -896,13 +914,17 @@ async function openTab(browser, options) {
     if (script) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
     const state = JSON.stringify({ version: 1, chapters: {}, ...options.state, theme });
     ({ identifier: script } = await send('Page.addScriptToEvaluateOnNewDocument', {
-      source: `if (location.protocol !== 'about:') { localStorage.clear(); localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(state)}); }`
+      source: `if (location.protocol !== 'about:') { localStorage.clear(); localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(state)}); (${injectBeforeStart})(${JSON.stringify(options.inject)}); }`
     }));
     await send('Emulation.setDeviceMetricsOverride', { width, height: heightFor(width), deviceScaleFactor: 1, mobile: false });
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: theme }] });
     await visit(options.url + route);
     await evaluate(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}`);
     await evaluate(`(${settle})()`);
+    const injected = await evaluate('window.auditInjected');
+    if (injected < options.inject.length && (options.isCourse || options.mustInject)) {
+      throw new Error(`${options.inject[injected].name} did not run before app.js: ${errors.map(error => error.text).join('; ') || 'the page has no app.js'}`);
+    }
     if (await evaluate(`localStorage.getItem(${JSON.stringify(BROKEN_KEY)}) !== null`)) throw new Error('the site did not accept the state from --state');
     const actual = await evaluate('location.hash');
     if (decodeURI(actual) !== decodeURI(route)) throw new Error(`no such page, the site opened ${actual || '#/'} instead`);
@@ -982,7 +1004,10 @@ function fileName({ route, name, width, theme }) {
 
 function readOptions() {
   const { values } = parseArgs({
-    options: Object.fromEntries(['routes', 'widths', 'themes', 'shots', 'state', 'url'].map(name => [name, { type: 'string' }]))
+    options: {
+      ...Object.fromEntries(['routes', 'widths', 'themes', 'shots', 'state', 'url'].map(name => [name, { type: 'string' }])),
+      inject: { type: 'string', multiple: true, default: [] }
+    }
   });
   const list = text => text.split(',').map(item => item.trim()).filter(Boolean);
   const site = values.url || path.join(import.meta.dirname, '..', 'index.html');
@@ -992,6 +1017,8 @@ function readOptions() {
     themes: list(values.themes || 'dark,light'),
     shots: values.shots,
     state: values.state ? JSON.parse(readFileSync(values.state, 'utf8')) : {},
+    inject: [...values.inject, ...(existsSync(STATES_FILE) ? [STATES_FILE] : [])].map(file => ({ name: path.basename(file), code: readFileSync(file, 'utf8') })),
+    mustInject: values.inject.length > 0,
     isCourse: !values.url,
     url: /^(https?|file):/.test(site) ? site : pathToFileURL(path.resolve(site)).href
   };

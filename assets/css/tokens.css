@@ -33,6 +33,15 @@
   --art-hatch: #7d786d;
   --art-floor: #1e2126;
   --art-line: #6d717a;
+  --art-dark: #565a64;
+  --art-dark-side: #41444d;
+  --art-dark-shade: #33363d;
+
+  /* Program text */
+  --code-word: #e97c61;
+  --code-string: #d6bd8a;
+  --code-number: #9fc0d8;
+  --code-comment: #9a978f;
 
   --overlay: rgb(5 6 8 / 0.72);
   --shadow-panel: 0 16px 48px rgb(0 0 0 / 0.4);
@@ -50,6 +59,8 @@
   --leading-tight: 1.2;
   --leading-snug: 1.4;
   --leading-text: 1.55;
+  --art-text: 18px; /* in units of a drawing 640 wide */
+  --art-text-narrow: 16px; /* in units of a drawing 300 wide */
   --weight-text: 400;
   --weight-strong: 600;
 
@@ -84,6 +95,8 @@
   --search-width: 14rem;
   --drawer-width: 20rem;
   --dialog-width: 28rem;
+  --scene-width: 52rem;
+  --scene-narrow-width: 24rem;
   --page-width: 70rem;
   --reading-width: 42rem;
 
@@ -120,6 +133,14 @@
   --art-hatch: #a39c8d;
   --art-floor: #eee9de;
   --art-line: #85817a;
+  --art-dark: #595b62;
+  --art-dark-side: #45474e;
+  --art-dark-shade: #36383e;
+
+  --code-word: #a63f20;
+  --code-string: #6f5410;
+  --code-number: #2b5f83;
+  --code-comment: #625f58;
 
   --overlay: rgb(37 38 42 / 0.48);
   --shadow-panel: 0 16px 48px rgb(37 38 42 / 0.18);

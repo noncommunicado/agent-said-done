@@ -35,7 +35,9 @@ function contrast(a, b) {
 const TEXT = [
   ['text', 'bg'], ['text', 'card'], ['text', 'raised'], ['muted', 'bg'], ['muted', 'card'], ['muted', 'raised'],
   ['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['accent-text', 'bg'], ['accent-text', 'card'],
-  ['accent-text', 'raised'], ['ok', 'card'], ['bad', 'card'], ['art-ink', 'art-paper'], ['art-ink', 'art-accent']
+  ['accent-text', 'raised'], ['ok', 'card'], ['bad', 'card'], ['art-ink', 'art-paper'], ['art-ink', 'art-accent'],
+  ['text', 'art-floor'], ['art-paper', 'art-dark'], ['ok', 'bg'], ['bad', 'bg'], ['bad', 'raised'],
+  ...['word', 'string', 'number', 'comment'].flatMap(name => [[`code-${name}`, 'bg'], [`code-${name}`, 'raised']])
 ];
 const SHAPES = [['control-line', 'bg'], ['control-line', 'card'], ['focus', 'bg'], ['focus', 'card']];
 

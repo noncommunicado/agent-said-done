@@ -23,6 +23,8 @@
     check: '<path d="m6 12.5 4 4 8-9"/>',
     back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
     next: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.5v4.5M12 8v.01"/>',
+    cross: '<path d="m7 7 10 10M17 7 7 17"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
     moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
@@ -249,11 +251,14 @@
 
   // ---------- Lesson layout ----------
 
+  const MINUTES = { one: 'минута', few: 'минуты', many: 'минут', other: 'минуты' };
+
   // Draws the chapter title, the step rail and Back/Next, and returns empty slots for the rest:
-  // stage (the drawing), step (the step card), side (code or log; the card hides while it is empty).
+  // stage (the drawing or the task), step (the step card), side (code or facts; the card hides while it is empty).
   function lesson(el, { chapters, route }) {
     const chapter = chapters.find(item => item.number === route.chapter);
     const total = chapter.steps.length;
+    const { tag, task } = chapter.steps[route.step - 1];
     const { back, next } = neighbours(chapters, route);
     const nextLabel = next.view === 'home' ? 'К карте глав' : next.chapter === route.chapter ? 'Далее' : `К главе ${next.chapter}`;
     const backLabel = back.view === 'home' ? 'К карте глав' : 'Назад';
@@ -265,20 +270,25 @@
         <span class="rail__dot" aria-hidden="true">${number}</span><span class="sr-only">Шаг ${number}: ${esc(step.title)}</span></a></li>`;
     });
 
-    el.innerHTML = `<div class="lesson">
+    const time = chapter.minutes ? `<span class="lesson__time"> · ${chapter.minutes} ${MINUTES[new Intl.PluralRules('ru').select(chapter.minutes)]}</span>` : '';
+    const stage = `<section class="lesson__stage card" aria-label="${task ? 'Задание' : 'Схема'}" data-slot="stage"></section>`;
+
+    // A task is answered after its text is read, so there the stage follows the step card.
+    el.innerHTML = `<div class="lesson${task ? ' lesson--task' : ''}">
       <header class="lesson__head">
         <h1 class="title title--page">${esc(chapter.title)}</h1>
-        <p class="muted">Глава ${chapter.number}</p>
+        <p class="muted">Глава ${chapter.number}${time}</p>
       </header>
-      <section class="lesson__stage card" aria-label="Схема" data-slot="stage"></section>
+      ${task ? '' : stage}
       <nav class="lesson__rail" aria-label="Шаги главы"><ol class="rail">${rail.join('')}</ol></nav>
       <div class="lesson__side">
         <article class="card">
-          <p class="tag">Шаг ${route.step} из ${total}</p>
+          <p class="tag">Шаг ${route.step} из ${total}${tag ? ` · ${esc(tag)}` : ''}</p>
           <div class="flow" data-slot="step"></div>
         </article>
-        <section class="card lesson__extra" aria-label="Лог или код" data-slot="side"></section>
+        <section class="card lesson__extra" aria-label="Подробности" data-slot="side"></section>
       </div>
+      ${task ? stage : ''}
       <nav class="lesson__move" aria-label="Соседние шаги">
         <a class="button button--large" href="${href(back)}" rel="prev">${icon('back')}<span>${backLabel}</span></a>
         <a class="button button--large button--primary" href="${href(next)}" rel="next" data-next><span>${nextLabel}</span>${icon('next')}</a>
