@@ -98,10 +98,13 @@
   --tree-width: 16.5rem;
   --side-width: 21rem;
   --search-width: 14rem;
+  --results-width: 24rem;
+  --popover-width: 20rem;
   --drawer-width: 20rem;
   --dialog-width: 28rem;
   --scene-width: 52rem;
   --scene-narrow-width: 24rem;
+  --empty-art-width: 8rem;
   --page-width: 70rem;
   --reading-width: 42rem;
 
