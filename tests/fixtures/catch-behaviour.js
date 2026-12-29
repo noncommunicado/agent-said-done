@@ -48,7 +48,7 @@
   check(TASK, 'an unfinished record is named and is not an attempt', () => {
     choose('version', 0, 'none');
     send();
-    equal(find('[data-pending]').textContent, 'Запись\u00a01: запишите ожидание', 'message');
+    equal(find('[data-pending]').textContent, 'Запись\u00a01: запишите ожидаемый результат', 'message');
     equal(saved().chapters.ch07.attempts || 0, 0, 'attempts');
   });
 

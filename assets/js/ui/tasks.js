@@ -245,7 +245,7 @@
     function drawSolved() {
       drawHead('Ответ принят');
       find('note').textContent = '';
-      find('result').innerHTML = resultHtml('ok', 'Верно, глава зачтена');
+      find('result').innerHTML = resultHtml('ok', 'Верно, глава пройдена');
       find('parts').innerHTML = reviewHtml(entry.lastAnswer);
       drawAction({ label: 'Решить ещё раз', run: startNext });
     }
@@ -256,7 +256,7 @@
       const isDone = Course.progress.status(store.get(), chapter.id) === 'done';
       drawHead('Разбор');
       find('result').innerHTML = resultHtml('note', 'Верные ответы с пояснениями', `<p>${isDone
-        ? `Глава уже зачтена. Если хотите, решите ${next}.`
+        ? `Глава уже пройдена. Если хотите, решите ${next}.`
         : `Прочитайте их и решите ${next}, чтобы глава засчиталась.`}</p>`);
       find('parts').innerHTML = reviewHtml(entry.lastAnswer);
       save(grading.afterSolution(entry, count));

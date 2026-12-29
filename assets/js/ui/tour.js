@@ -39,15 +39,15 @@
     {
       title: 'Как пользоваться сайтом',
       picture: chaptersMap,
-      text: () => `<p>В курсе ${Course.outline.length} глав. Идите по порядку: каждая следующая опирается на прежние.</p>
+      text: () => `<p>В курсе ${Course.outline.length} глав. Идите по порядку: каждая следующая опирается на предыдущие.</p>
         <p>Значок справа от главы показывает, как далеко вы продвинулись: пустой круг, половина или <strong>галочка</strong>, когда глава пройдена.</p>`
     },
     {
       title: 'Глава состоит из шагов',
       picture: stepMap,
-      text: () => `<ol class="tour__list"><li><strong>Схема.</strong> На некоторых есть кнопки, их можно нажимать.</li>
-        <li><strong>Пояснение.</strong> Слово с пунктиром откроет определение.</li>
-        <li><strong>«Назад» и «Далее»</strong> листают шаги. Стрелки на клавиатуре делают то же.</li></ol>`
+      text: () => `<ol class="tour__list"><li><strong>Схема.</strong> На некоторых схемах есть кнопки, их можно нажимать.</li>
+        <li><strong>Пояснение.</strong> Нажмите на слово с пунктиром, и появится определение.</li>
+        <li><strong>«Назад» и «Далее»</strong> листают шаги. То же делают стрелки на клавиатуре.</li></ol>`
     },
     {
       title: 'В каждой главе есть задание',
@@ -81,7 +81,7 @@
       <div class="tour__foot">
         ${isLast ? '<span></span>' : '<button class="button button--quiet" type="button" data-tour="close">Пропустить</button>'}
         <div class="actions">${index ? `<button class="button" type="button" data-tour="${index - 1}">Назад</button>` : ''}
-          <button class="button button--primary" type="button" data-tour="${isLast ? 'close' : index + 1}">${isLast ? 'Понятно' : 'Дальше'}</button></div>
+          <button class="button button--primary" type="button" data-tour="${isLast ? 'close' : index + 1}">${isLast ? 'Понятно' : 'Далее'}</button></div>
       </div>`;
   }
 

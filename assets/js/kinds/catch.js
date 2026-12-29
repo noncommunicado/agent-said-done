@@ -68,7 +68,7 @@
 
   function whyExpected({ name, version, status }) {
     if (name !== NAMES[0]) return 'Это другая программа, а правило говорит только о NetPult.';
-    if (!Course.sim.isInstalled(status)) return 'Установка закончилась ошибкой: она не доказывает, что эта версия стоит на компьютере.';
+    if (!Course.sim.isInstalled(status)) return 'Установка закончилась ошибкой: такая запись не доказывает, что эта версия стоит на компьютере.';
     if (version === null) return 'Это успешная установка NetPult, но версии в записи нет. Сравнить её с 5.2 нельзя.';
     return REASONS[version];
   }
@@ -125,7 +125,7 @@
     { key: 'status', label: 'Установка', options: Object.entries(STATUSES) },
     { key: 'expected', label: 'Ожидание', options: Object.entries(EXPECTED) }
   ];
-  const ASK = { name: 'выберите программу', version: 'выберите версию', status: 'выберите результат установки', expected: 'запишите ожидание' };
+  const ASK = { name: 'выберите программу', version: 'выберите версию', status: 'выберите результат установки', expected: 'запишите ожидаемый результат' };
 
   const valueOf = (key, record) => (record[key] === null ? NO_VERSION : String(record[key]));
 
@@ -222,7 +222,7 @@
     }
     const catching = part.mutants.map((script, index) => {
       const { example: [version, status], why } = SCRIPTS[script];
-      return [{ name: NAMES[0], version, status }, `Ловит скрипт\u00a0${'АБВГ'[index]}. ${why}`];
+      return [{ name: NAMES[0], version, status }, `Помогает поймать скрипт\u00a0${'АБВГ'[index]}. ${why}`];
     });
     return [...ORDINARY, ...catching].map(([record, why], index) => reviewRow(
       recordHtml({ ...record, host: `PC-10${index + 1}` }), `Ожидание: ${EXPECTED[decide('correct', record)]}`, why
@@ -245,8 +245,8 @@
       return index < 0 ? '' : `Запись\u00a0${index + 1}: ${ASK[CHOICES.find(({ key }) => answer[index][key] === '').key]}`;
     },
     summary: ({ expectations, missed }, { mutants }) => (expectations
-      ? `Неверных ожиданий:\u00a0${expectations}. Скрипты проверим, когда все ожидания будут верны.`
-      : `Ожидания верны. Поймано скриптов:\u00a0${mutants.length - missed} из\u00a0${mutants.length}.`),
+      ? `Неверных ожидаемых результатов:\u00a0${expectations}. Скрипты проверим, когда все ожидаемые результаты будут верны.`
+      : `Ожидаемые результаты верны. Поймано скриптов:\u00a0${mutants.length - missed} из\u00a0${mutants.length}.`),
     review,
     label(part, id, answer) {
       const [what, index] = id.split('-');

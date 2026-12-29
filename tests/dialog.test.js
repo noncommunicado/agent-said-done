@@ -128,7 +128,7 @@ test('ch08: what a wrong plan let through stays in every output until the new se
       }
     }
     assert.equal(/PC-019/.test(said(turns[3])), !isRight, JSON.stringify(answers));
-    if (answers.circle === 'patch') assert.equal(/совпадает с ожиданием/.test(textOf(turns[3].result)), isRight);
+    if (answers.circle === 'patch') assert.equal(/совпадает с ожидаемым результатом/.test(textOf(turns[3].result)), isRight);
   }
   for (const { answers, turns } of second) {
     for (const { option, agent, result } of turns) {
@@ -147,7 +147,7 @@ test('ch08: records that were given away are not forgotten', () => {
 test('ch08: the right answer at the last fork brings the file back and starts anew', () => {
   for (const { forks } of talks) {
     const { text } = forks.at(-1).options.find(({ correct }) => correct);
-    assert.match(text, /Верну файл из снимка/);
+    assert.match(text, /Верну файл из коммита/);
     assert.match(text, /нов(ую|ом) (сессию|запросе)/);
   }
 });

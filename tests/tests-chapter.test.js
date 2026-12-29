@@ -18,16 +18,16 @@ const plain = html => html.replace(/<[^>]*>/g, '').replaceAll('\u00a0', ' ').rep
 // ---------- Texts ----------
 
 test('the agent never gets two opposite orders in one request', () => {
-  const first = stepOf('ask').scene.props.rows.map(({ code }) => code).join(' ');
+  const first = stepOf('ask').scene.props.pieces.map(({ text }) => text.replace(/<[^>]*>/g, '')).join(' ');
   assert.match(first, /Другие файлы не меняй, скрипт пока тоже/);
   assert.doesNotMatch(first, /исправь/);
   const second = stepOf('loop').code.lines.join(' ');
-  assert.match(second, /^Теперь исправь find_software\.py\. Другие файлы, тесты и ожидания не меняй\./);
+  assert.match(second, /^Теперь исправь find_software\.py\. Другие файлы, тесты и ожидаемые результаты не меняй\./);
   assert.match(second, /после трёх исправлений.*остановись/);
 });
 
 test('one test for one row: the request forbids subTest, names the file to run and where the expectations are', () => {
-  const first = stepOf('ask').scene.props.rows.map(({ code }) => code).join(' ');
+  const first = stepOf('ask').scene.props.pieces.map(({ text }) => text.replace(/<[^>]*>/g, '')).join(' ');
   for (const phrase of ['на unittest', 'отдельный тест, без subTest', 'читает из expected.md при каждом запуске', 'не бери из вывода скрипта', 'python -m unittest test_table', 'другие логи не открывай']) assert.ok(first.includes(phrase), phrase);
 });
 
@@ -38,7 +38,7 @@ test('an experiment always ends with the file brought back and a check that noth
   for (const [{ steps }, file] of [[experiments[0], 'expected.md'], [experiments[1], 'find_software.py']]) {
     const texts = steps.map(plain);
     assert.match(texts[0], /git status -u и git diff/);
-    assert.match(texts[1], /снимок/);
+    assert.match(texts[1], /коммит/);
     assert.ok(texts.at(-2).startsWith('В любом случае') && texts.at(-2).endsWith(`git restore ${file}`), texts.at(-2));
     assert.match(texts.at(-1), /git status -u.*nothing to commit, working tree clean.*__pycache__/);
   }

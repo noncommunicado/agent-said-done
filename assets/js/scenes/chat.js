@@ -64,7 +64,7 @@
     const shown = messages.slice(0, till).map((message, i) => messageHtml({ ...message, late: i > from }));
     const field = sent < turns.length
       ? fieldHtml({ text: typed(paragraphs(messages[turns[sent]].text)), button: sendButton })
-      : fieldHtml({ hint: 'Разговор закончен.', button: '<button class="button" type="button" data-key="again" data-again>Сначала</button>' });
+      : fieldHtml({ hint: 'Разговор закончен.', button: '<button class="button" type="button" data-key="again" data-again>Заново</button>' });
     return html(shown.join(''), { field });
   }
 

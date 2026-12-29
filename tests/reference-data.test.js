@@ -77,20 +77,20 @@ test('the template that is copied is the one on the page: one text of a chat wit
 // [memo, chapter, phrase]: a rule that stands in both has the same words.
 const SAME = [
   ['git', 'ch04', 'Показать, какие файлы изменились или появились'],
-  ['git', 'ch04', 'Добавить в снимок все изменения в папке'],
-  ['git', 'ch04', 'Сделать снимок с описанием «до агента»'],
-  ['git', 'ch04', 'аролей и реальных логов в снимке быть не должно'],
-  ['git', 'ch04', 'Правки, которых нет ни в одном снимке, после отката пропадут насовсем. Сначала посмотрите git diff'],
+  ['git', 'ch04', 'Добавить в коммит все изменения в папке'],
+  ['git', 'ch04', 'Сделать коммит с описанием «до агента»'],
+  ['git', 'ch04', 'аролей и реальных логов в коммите быть не должно'],
+  ['git', 'ch04', 'Правки, которых нет ни в одном коммите, после отката пропадут насовсем. Сначала посмотрите git diff'],
   ['git', 'ch04', 'если после правки вы не делали git add'],
   ['git', 'ch04', 'git restore --source=0e52 find_software.py'],
-  ['git', 'ch04', '«Просили ли об этом?»'],
+  ['git', 'ch04', '«Об этом просили?»'],
   ['git', 'ch09', 'покажет изменённые и новые файлы'],
   ['git', 'ch09', 'покажет строки, но о новых файлах промолчит'],
   ['request', 'ch06', 'Сообщай только об успешных установках NetPult.'],
   ['request', 'ch06', 'Уязвимы версии ниже 5.2. Сравнивай версии по частям, как целые числа: 5.10 новее 5.2, потому что 10 больше 2.'],
   ['request', 'ch06', 'Если версии нет, выводи компьютер в раздел CHECK MANUALLY.'],
-  ['request', 'ch06', 'В версиях NetPult ниже 5.2 нашли уязвимость. По отчёту мы обновим программу. Сейчас отчёт неверный: в нём есть лишние компьютеры.'],
-  ['request', 'ch06', 'Меняй только find_software.py. Ожидания и проверки не трогай. Если понадобится изменить другой файл, сначала спроси.'],
+  ['request', 'ch06', 'Он составляет отчёт, по которому мы будем обновлять NetPult: в версиях ниже 5.2 нашли уязвимость. Сейчас в отчёт попадают лишние компьютеры.'],
+  ['request', 'ch06', 'Меняй только find_software.py. Файл с ожидаемыми результатами и тесты не трогай. Если понадобится изменить другой файл, сначала спроси.'],
   ['request', 'ch06', 'Запусти скрипт на файле example.jsonl с вымышленными записями, другие логи не открывай. Покажи команду и её полный вывод.'],
   ['request', 'ch06', 'Не вставляйте реальные данные: строки логов, имена компьютеров и людей, адреса, пароли.'],
   ['request', 'ch06', 'Покажите запрос коллеге, который не знает задачи. Каждый вопрос укажет место, где агент стал бы гадать.'],
@@ -100,12 +100,12 @@ const SAME = [
   ['tests', 'tests', 'пусть назовёт компьютер, ожидание и факт'],
   ['tests', 'tests', 'при каждом запуске'],
   ['tests', 'tests', 'так тест запускает скрипт'],
-  ['check', 'ch07', 'ожидания определяете вы'],
+  ['check', 'ch07', 'ожидаемые результаты определяете вы'],
   ['check', 'ch07', 'по частям она новее 5.2'],
   ['check', 'ch09', 'ядом поставьте ожидание и факт'],
-  ['check', 'ch09', 'Часть строк должна разойтись с ожиданием.'],
+  ['check', 'ch09', 'Часть строк должна разойтись с ожидаемым результатом.'],
   ['check', 'ch09', 'После слов «не работает» агент снова начнёт гадать'],
-  ['check', 'ch09', '«Файл с ожиданиями не меняй»'],
+  ['check', 'ch09', '«Файл с ожидаемыми результатами не меняй»'],
   ['data', 'ch03', 'олько скрипт и вымышленные логи'],
   ['data', 'ch03', 'чтение и запись вне'],
   ['data', 'ch03', 'Он должен получить отказ'],
@@ -146,7 +146,7 @@ test('the agent may change only the script: the rules of the practice project an
   const rules = fs.readFileSync(path.join(__dirname, '..', 'practice', 'AGENTS.md'), 'utf8');
   const request = plain(JSON.stringify(Course.chapters.find(({ id }) => id === 'ch11').steps.find(({ id }) => id === 'talk')));
   assert.match(rules, /Меняйте только `find_software\.py`\. .*`expected\.md`.* меняет человек/);
-  assert.match(request, /Менять только find_software\.py\. Ожидания и проверки не трогать/);
+  assert.match(request, /Менять только find_software\.py\. Файл с ожидаемыми результатами и тесты не трогать/);
   for (const text of [rules, request]) assert.match(text, /без сети и без записи файлов/);
 });
 
@@ -156,7 +156,7 @@ test('the template names the file of the logs and closes the others', () => {
 
 test('the memo about Git covers a new folder, the pager, and an agent that made a snapshot by itself', () => {
   const text = plain(memo('git').html);
-  for (const phrase of ['git status -u', 'Нажмите q', 'git log --oneline', 'git restore --source=HEAD --staged --worktree find_software.py', 'вместо 0e52 хеш вашего снимка']) assert.ok(text.includes(phrase), phrase);
+  for (const phrase of ['git status -u', 'Нажмите q', 'git log --oneline', 'git restore --source=HEAD --staged --worktree find_software.py', 'вместо 0e52 хеш вашего коммита']) assert.ok(text.includes(phrase), phrase);
   assert.ok(text.indexOf('git init') < text.indexOf('git status'), 'the history begins before the first snapshot');
 });
 

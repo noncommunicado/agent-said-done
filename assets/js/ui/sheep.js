@@ -83,7 +83,7 @@
   function tag(x, y, side, label, mark) {
     const text = Course.iso.measure(label, { strong: true });
     const width = Math.max(text, Course.iso.measure('0')) + 10;
-    const height = Course.iso.lineHeight() + 2;
+    const height = Course.iso.lineHeight() + 6;
     return `<g><rect class="sheep__plate${mark ? ' sheep__plate--mark' : ''}" data-plate x="${num(side > 0 ? x : x - width)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="4"/>
       <text class="sheep__number" x="${num(x + side * width / 2)}" y="${num(y + height / 2)}" dy="${Course.iso.TO_BASELINE}">${Course.ui.esc(label)}</text></g>`;
   }

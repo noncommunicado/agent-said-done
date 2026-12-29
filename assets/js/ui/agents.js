@@ -63,7 +63,7 @@
   }
 
   // Scene «where»: all topics at once, with its own switch. No props.
-  Course.scene.register('where', () => panel({ title: 'Мой агент', label: 'Где это в вашем агенте', aside: switchHtml('agent-scene') }, `<ul>${Course.agents[IDS[0]].items.map(({ topic, title }) => `<li class="panel__row where__row">
+  Course.scene.register('where', () => panel({ title: 'Ваш агент', label: 'Где это в вашем агенте', aside: switchHtml('agent-scene') }, `<ul>${Course.agents[IDS[0]].items.map(({ topic, title }) => `<li class="panel__row where__row">
       <p class="where__topic">${esc(title)}</p>
       ${Object.entries(PLACES).map(([place, label]) => `<div><p class="tag">${both(agent => pageLink(itemOf(agent, topic).links[place], label))}</p>
         ${whereHtml(topic, place)}</div>`).join('')}</li>`).join('')}</ul>

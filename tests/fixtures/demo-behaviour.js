@@ -157,7 +157,7 @@
     async 'the solution of a finished chapter and of a single variant'() {
       await reopen(TASK, { step: 8, done: true, attempts: 3, variant: 0, lastAnswer: [['edge']] });
       find('[data-solution]').click();
-      ok(find('.result').textContent.includes('Глава уже зачтена. Если хотите, решите похожий вариант'), 'no promise of a second credit');
+      ok(find('.result').textContent.includes('Глава уже пройдена. Если хотите, решите похожий вариант'), 'no promise of a second credit');
       demo().steps[7].task.variants.length = 1;
       await reopen(TASK, { step: 8, attempts: 3, variant: 0, lastAnswer: [['edge']] });
       ok(find('.task button[type=submit]') && find('.is-wrong'), 'the only variant stays open');

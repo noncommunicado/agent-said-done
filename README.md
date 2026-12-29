@@ -38,7 +38,7 @@ node tools/layout_audit.mjs --shard 1/3           # первая треть, ч�
 
 Код выхода 0 означает, что нарушений нет. Дизайн-система описана в `assets/css/README.md`.
 
-## Как проверить приватность
+## Как проверить, нет ли личных данных
 
 ```bash
 python3 tools/check_privacy.py --words ../private-words.txt

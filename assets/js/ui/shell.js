@@ -106,7 +106,7 @@
   }
 
   function progressBar(sum) {
-    return `<progress class="progress" max="${sum.total}" value="${sum.done}" aria-label="Выполнено глав">${sum.percent} %</progress>`;
+    return `<progress class="progress" max="${sum.total}" value="${sum.done}" aria-label="Пройдено глав">${sum.percent} %</progress>`;
   }
 
   // One record of the log in a row of a task. A record is described in core/sim.js.
@@ -148,7 +148,7 @@
 
   // ---------- Where the reader is (no DOM) ----------
 
-  const LABELS = { done: 'выполнена', started: 'начата', skipped: 'пропущена', new: 'не начата', soon: 'готовится' };
+  const LABELS = { done: 'пройдена', started: 'начата', skipped: 'пропущена', new: 'не начата', soon: 'готовится' };
 
   function savedStep(state, id) {
     const saved = state.chapters[id];
@@ -277,7 +277,7 @@
   function mount(root, context) {
     ctx = context;
     root.innerHTML = `<div class="app">
-      <a class="skip-link" href="#main" data-skip>К содержанию</a>
+      <a class="skip-link" href="#main" data-skip>Сразу к тексту</a>
       <header class="header">
         <a class="brand" href="#/">${icon('logo')}<span>Агент сказал «Готово»</span></a>
         <nav class="header__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>

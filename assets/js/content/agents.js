@@ -15,7 +15,7 @@
   const TITLES = {
     plan: 'Режим плана',
     permissions: 'Разрешения',
-    limits: 'Рамки папки',
+    limits: 'Доступ к папкам',
     diff: 'Что изменилось',
     'rules-file': 'Файл с правилами',
     'new-session': 'Новая сессия'

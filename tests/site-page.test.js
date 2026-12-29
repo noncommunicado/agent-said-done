@@ -53,7 +53,7 @@ test('a file: a wrong one changes nothing, a good one replaces the progress only
     await until(page, `document.querySelector('${QUESTION}')`, 'the question again');
     await press(page, `${QUESTION} button[value=confirm]`);
     await until(page, `document.querySelector('[data-message].message--ok')`, 'words about the loaded file');
-    assert.match(await text(page, '[data-message]'), /Прогресс загружен\. Выполнено: 2 главы/);
+    assert.match(await text(page, '[data-message]'), /Прогресс загружен\. Пройдено: 2 главы/);
     assert.deepEqual((await saved()).chapters, { ch03: { done: true }, ch04: { done: true } });
     assert.match(await total(), /^2 из/);
 

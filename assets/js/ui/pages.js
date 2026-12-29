@@ -116,7 +116,7 @@
     const apply = () => {
       ctx.store.import(text);
       ctx.refresh();
-      showMessage(el, 'ok', `Прогресс загружен. Выполнено: ${count(shell.courseSummary(ctx.store.get()).done, CHAPTERS)}.`);
+      showMessage(el, 'ok', `Прогресс загружен. Пройдено: ${count(shell.courseSummary(ctx.store.get()).done, CHAPTERS)}.`);
     };
     if (!Object.keys(ctx.store.get().chapters).length) {
       apply();
@@ -173,7 +173,7 @@
     el.innerHTML = `<section class="page card glossary">
       <h1 class="title title--page">Словарь</h1>
       <p>У каждого термина есть короткое объяснение, пример и ссылка на главу.</p>
-      ${isUnknown ? '<p class="callout">Такого термина в словаре нет. Поищите его по названию.</p>' : ''}
+      ${isUnknown ? '<p class="callout">Термин по этой ссылке не нашёлся. Поищите его по названию.</p>' : ''}
       <div class="search">${icon('search')}<input class="field" type="search" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Найти в словаре" placeholder="Найти в словаре" data-filter></div>
       <p class="muted" role="status" data-count></p>
       <div class="glossary__list" data-list></div>
@@ -281,7 +281,7 @@
       if (!isCopied) window.getSelection().selectAllChildren(box.querySelector('[data-request-text]')); // then Ctrl+C is enough
       const message = box.querySelector('[data-request-message]');
       message.className = `message message--${isCopied ? 'ok' : 'bad'}`;
-      message.textContent = isCopied ? 'Запрос скопирован. Вставьте его в поле запроса и заполните скобки.' : 'Браузер запретил копирование. Текст выделен: нажмите Ctrl+C, в macOS — Cmd+C.';
+      message.textContent = isCopied ? 'Запрос скопирован. Вставьте его в поле запроса и замените текст в квадратных скобках.' : 'Браузер запретил копирование. Текст выделен: нажмите Ctrl+C, в macOS — Cmd+C.';
     });
   }
 

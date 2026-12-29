@@ -155,7 +155,7 @@ test('with a new chapter before ch05 the pages show the new numbers', () => {
   assert.ok(prepare.includes(`<a href="#/${last}/1">Перейти к главе\u00a0${last}</a>`));
 
   const finish = draw(Course, 'finish', doneState(['ch01', 'ch02']));
-  assert.match(finish, new RegExp(`Выполнено глав: 2 из\u00a0${total}\\.`));
+  assert.match(finish, new RegExp(`Пройдено глав: 2 из\u00a0${total}\\.`));
   assert.ok(finish.includes(`<a href="#/${place}/1">Глава\u00a0${place}. «Новая глава»</a>`) && finish.includes(`<a href="#/${place + 1}/1">Глава\u00a0${place + 1}. `));
 
   const { back, next } = Course.shell.neighbours(Course.chapters, { view: 'step', chapter: place, step: 6 });

@@ -74,7 +74,7 @@
               { name: 'Claude Code', url: 'https://code.claude.com/docs/ru/desktop-quickstart', text: 'Приложение Claude', note: 'Нужна платная подписка. Для VS Code есть <a href="https://code.claude.com/docs/ru/vs-code" target="_blank" rel="noopener noreferrer">расширение Claude Code</a>.' }
             ]
           },
-          html('<p>Закройте терминал, откройте новый и повторите шаг\u00a01.</p><p>Первая команда <code>python</code> может сначала установить сам Python или задать вопросы на английском. На вопросы про PATH и про установку (install) введите <code>y</code> и нажмите Enter, на остальных хватит Enter. Потом повторите команду.</p>', WINDOWS),
+          html('<p>Закройте терминал, откройте новый и повторите шаг\u00a01.</p><p>При первом запуске команда <code>python</code> может сначала установить сам Python или задать вопросы на английском. На вопросы про PATH и про установку (install) введите <code>y</code> и нажмите Enter, на остальные достаточно нажать Enter. Потом повторите команду.</p>', WINDOWS),
           html('<p>Закройте терминал, откройте новый и повторите шаг\u00a01.</p>', MACOS)
         ]
       },
@@ -100,21 +100,21 @@
         ]
       },
       {
-        id: 'snapshot', title: 'Сделайте первый снимок', tick: 'Снимок «start» сделан',
+        id: 'snapshot', title: 'Сделайте первый коммит', tick: 'Коммит «start» сделан',
         blocks: [
-          html('<p>К этому снимку вы вернётесь, если агент испортит скрипт. Сначала заведите историю папки:</p>'),
+          html('<p>К этому коммиту вы вернётесь, если агент испортит скрипт. Сначала превратите папку в репозиторий:</p>'),
           command('git init', { expect: ['Initialized empty Git repository in …/practice/.git/'], note: 'Строки со словом <code>hint</code> рассказывают об имени ветки. Делать с ними ничего не нужно.' }),
-          html('<p>Git записывает в каждый снимок имя и почту автора. Если их не задать, он может взять имя из учётной записи компьютера. Для учебного проекта подойдут вымышленные. Эти две команды действуют только в папке проекта и ничего не выводят:</p>'),
+          html('<p>Git записывает в каждый коммит имя и почту автора. Если их не задать, он может взять имя из учётной записи компьютера. Для учебного проекта подойдут вымышленные. Эти две команды действуют только в папке проекта и ничего не выводят:</p>'),
           command('git config user.name "Student"'),
           command('git config user.email "you@example.com"'),
-          html('<p>Теперь добавьте все файлы и сделайте снимок:</p>'),
+          html('<p>Теперь добавьте все файлы и сделайте коммит:</p>'),
           command('git add .', { expect: ["warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it"], maybe: true, note: 'Предупреждения безобидны, их может быть несколько. Windows отмечает конец строки двумя знаками, другие системы — одним, и Git об этом напоминает.', os: WINDOWS }),
           command('git add .', { note: 'Команда ничего не выводит.', os: MACOS }),
-          command('git commit -m "start"', { expect: ['[master (root-commit) d5ccdbe] start', ' 9 files changed, 532 insertions(+)'], note: 'Хеш снимка будет другим, вместо <code>master</code> может стоять <code>main</code>. Ниже Git перечислит файлы.' }),
+          command('git commit -m "start"', { expect: ['[master (root-commit) d5ccdbe] start', ' 9 files changed, 532 insertions(+)'], note: 'Хеш коммита будет другим, вместо <code>master</code> может стоять <code>main</code>. Ниже Git перечислит файлы.' }),
           help([
-            { html: '<strong><code>Author identity unknown</code>.</strong> Git не знает имени и почты. Повторите обе команды <span class="keep"><code>git config</code>,</span> затем снимок.' },
+            { html: '<strong><code>Author identity unknown</code>.</strong> Git не знает имени и почты. Повторите обе команды <span class="keep"><code>git config</code>,</span> затем снова сделайте коммит.' },
             { html: '<strong><code>not a git repository</code>.</strong> Терминал открыт в другой папке, или команду <code class="keep">git init</code> вы пропустили. Вернитесь к шагу\u00a04.' },
-            { html: '<strong><code>nothing to commit</code>.</strong> Снимок уже сделан, можно идти дальше.' }
+            { html: '<strong><code>nothing to commit</code>.</strong> Коммит уже сделан, можно идти дальше.' }
           ])
         ]
       },
@@ -146,11 +146,11 @@
               { name: 'Claude Code в VS Code', url: 'https://code.claude.com/docs/ru/vs-code', text: 'Использование Claude Code в VS Code', note: 'Откройте папку, в ней любой файл и нажмите значок <strong>Claude</strong> справа вверху.' }
             ]
           },
-          html(`<p>Вас могут спросить, доверяете ли вы этой папке. Учебной можно: данные в ней вымышлены. Чужие папки сначала просмотрите.</p><p>Поручать агенту пока ничего не нужно: задача будет в главе${NB}${Course.chapterNumber('ch11')}.</p>`)
+          html(`<p>Вас могут спросить, доверяете ли вы этой папке. Учебной папке доверять можно: данные в ней вымышлены. Чужие папки сначала просмотрите.</p><p>Поручать агенту пока ничего не нужно: задача будет в главе${NB}${Course.chapterNumber('ch11')}.</p>`)
         ]
       }
     ],
-    control: `<p>В главе${NB}${Course.chapterNumber('ch11')} вы скачаете второй файл, <code>control-logs.jsonl</code>, и положите его рядом с папкой проекта. Записи в нём вымышлены, только поэтому его можно хранить рядом.</p>
+    control: `<p>В главе${NB}${Course.chapterNumber('ch11')} вы скачаете второй файл, <code>control-logs.jsonl</code>, и положите его рядом с папкой проекта. Записи в нём вымышлены, и только поэтому его можно хранить рядом.</p>
       <p>Запускать скрипт на этом файле нужно в отдельном окне терминала, как в шаге${NB}1. Терминал внутри VS Code или приложения агента не подходит: агент может прочитать его вывод.</p>
       <p>В рабочей задаче реальные логи лежат вне папки проекта, а агенту закрыт доступ за её пределы. Как задать такие рамки и проверить их, показано в главе\u00a0${Course.chapterNumber('ch03')}.</p>`
   };

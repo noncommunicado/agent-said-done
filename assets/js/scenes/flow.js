@@ -17,7 +17,7 @@
   }
 
   function draw(props, { narrow, state }) {
-    const { frames, next = 'Дальше', again = 'Сначала' } = props;
+    const { frames, next = 'Дальше', again = 'Заново' } = props;
     if (frames.length < 2) throw new Error(`flow: ${frames.length} frames, at least 2 are needed`);
     const index = state.index || 0;
     const { title, text, json } = frames[index];

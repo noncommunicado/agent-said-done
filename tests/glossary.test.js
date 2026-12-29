@@ -65,7 +65,7 @@ const FORMS = {
   permission: ['разрешении', 'разрешения', 'разрешений', 'разрешениями'],
   condition: ['условии', 'условия', 'условием', 'условиями'],
   'plan-mode': ['режима', 'режиме', 'режимы', 'режимом', 'режимами', 'режимов'],
-  commit: ['снимки', 'снимка', 'снимков', 'снимками'],
+  commit: ['коммиты', 'коммита', 'коммитов', 'коммитами'],
   test: ['проверки', 'проверок', 'проверкой', 'проверками'],
   autotest: ['автотесты', 'автотестов', 'автотестами'],
   coverage: ['покрытия', 'покрытием'],
@@ -110,7 +110,7 @@ test('small words and question words do not empty the result', () => {
 });
 
 test('a term whose name was typed comes first, whatever stands around it', () => {
-  const pairs = { 'ветка в git': 'branch', 'ветки в git': 'branch', 'diff в git': 'diff', 'снимок перед агентом': 'commit', 'что такое репозиторий в git': 'repository', 'окно контекста агента': 'context-window' };
+  const pairs = { 'ветка в git': 'branch', 'ветки в git': 'branch', 'diff в git': 'diff', 'коммит перед агентом': 'commit', 'что такое репозиторий в git': 'repository', 'окно контекста агента': 'context-window' };
   for (const [query, id] of Object.entries(pairs)) {
     assert.equal(first(query), `#/glossary/${id}`, query);
     assert.equal(find(query)[0].id, id, query);

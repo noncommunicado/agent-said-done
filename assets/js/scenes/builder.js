@@ -36,9 +36,9 @@
       ? html([
         messageHtml({ from: 'you', text: `${old ? `<details class="chat__more"><summary>${icon('next')}Начало запроса</summary><div class="prose">${old}</div></details>` : ''}<div class="prose">${fresh}</div>` }),
         messageHtml({ from: 'agent', late: true, ...reply })
-      ].join(''), { field: fieldHtml({ button: '<button class="button" type="button" data-key="send" data-again>Вернуться к тексту запроса</button>', hint: open ? 'Следующий кусок допишем на следующем шаге.' : 'Запрос готов.' }) })
+      ].join(''), { field: fieldHtml({ button: '<button class="button" type="button" data-key="send" data-again>Вернуться к тексту запроса</button>', hint: open ? 'Продолжение допишем на следующем шаге.' : 'Запрос готов.' }) })
       : html('', { field: fieldHtml({ text: `${old}${added}`, button: sendButton }), title: 'Новый разговор' });
-    const title = !open ? 'За кадром: гадать не о чем' : isSent ? `За кадром: ${guessesLeft(open)}` : `В запросе не хватает: ${open}`;
+    const title = !open ? 'За кадром: гадать не о чем' : isSent ? `За кадром: ${guessesLeft(open)}` : `Вопросов без ответа: ${open}`;
     return `<div class="builder"><div class="builder__columns">${chat}
       ${panel({ title, label: 'Что агент решает сам' }, `<ul class="guesses">${guesses.map(item => guessHtml(item, isSent)).join('')}</ul>`)}</div></div>`;
   }

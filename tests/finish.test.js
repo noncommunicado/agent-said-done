@@ -19,7 +19,7 @@ function page(done) {
 
 test('nothing is done: a calm word and the way to the chapters', () => {
   const html = page([]);
-  assert.match(html, /Пока ни одна глава не выполнена/);
+  assert.match(html, /Пока ни одна глава не пройдена/);
   assert.match(html, /href="#\/"/);
   assert.doesNotMatch(html, /умеете|понедельник|data-flock/);
 });

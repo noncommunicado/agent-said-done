@@ -40,7 +40,7 @@ test('the main button starts, continues and finishes', () => {
   assert.deepEqual(primaryAction(state(), all), { label: 'Начать', href: C.stepHref('ch01') });
   assert.deepEqual(primaryAction(state(['ch01'], { ch05: { step: 3 } }, { chapter: 'ch05', step: 3 }), all),
     { label: `Продолжить: глава ${C.chapterNumber('ch05')},`, title: '«Как устроен скрипт»', href: C.stepHref('ch05', 'condition') });
-  assert.equal(primaryAction(state(['ch01', 'ch02', 'ch03']), all).title, '«Git: снимки и откат»');
+  assert.equal(primaryAction(state(['ch01', 'ch02', 'ch03']), all).title, '«Git: коммиты и откат»');
   assert.equal(primaryAction(state(all.map(c => c.id)), all).href, '#/finish');
 });
 
