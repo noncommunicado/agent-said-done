@@ -92,7 +92,7 @@
           iso.path([[code.min[0] - 0.12, back, 0], [lane, back, 0], [lane, laptop.max[1] + 0.25, 0]]),
           iso.path([[lane, back + 0.15, 0], [lane, you.min[1] - 0.1, 0]], { accent: true }),
           iso.callout({ to: laptop, text: captions.run, side: 'top' }),
-          iso.callout({ to: [report.max[0], report.min[1] + 0.3, report.max[2] - 0.1], text: captions.read, side: 'top' }),
+          iso.callout({ to: [report.max[0], report.max[1] - 0.25, report.max[2]], text: captions.read, side: 'top' }),
           iso.callout({ to: code, text: captions.fix, side: 'bottom' }),
           iso.callout({ to: [you.max[0] - 0.3, you.max[1] - 0.3, 0.3], text: captions.stop, side: 'bottom', accent: true })
         ];
