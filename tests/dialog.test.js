@@ -73,14 +73,16 @@ test('ch08: the second conversation repeats neither the situations nor the answe
   assert.deepEqual(words[0].filter(text => text && words[1].includes(text)), []);
 });
 
-test('a new run shows the answers in another order', () => {
-  for (const { forks, items } of talks) {
-    const orders = [0, 1, 2].map(attempt => {
-      const list = shuffle(items, `ch08/0/${attempt}/0`).map(({ id }) => id);
-      return forks.map(fork => list.filter(id => id.startsWith(`${fork.id}.`)).join()).join('|');
-    });
-    assert.equal(new Set(orders).size, 3);
-  }
+test('a new run shows the answers in another order, and no place on the screen is right at more than two forks', () => {
+  talks.forEach(({ forks, items }, variant) => {
+    const orders = [0, 1, 2].map(attempt => Course.dialogOrder(forks, shuffle(items, `ch08/${variant}/${attempt}/0`)));
+    assert.equal(new Set(orders.map(lists => lists.map(list => list.map(({ id }) => id).join()).join('|'))).size, 3);
+    for (const lists of orders) {
+      lists.forEach((list, index) => assert.deepEqual(new Set(list), new Set(forks[index].options)));
+      const places = lists.map(list => list.findIndex(({ correct }) => correct));
+      for (const place of [0, 1, 2]) assert.ok(places.filter(at => at === place).length <= 2, places.join());
+    }
+  });
 });
 
 // ---------- What an early choice changes later ----------

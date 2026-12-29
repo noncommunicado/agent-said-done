@@ -32,8 +32,8 @@ test('the layout audit gives up on a browser that does not answer', posix, () =>
   assert.match(run.stderr, /Chrome start: no answer in 1 s/);
 });
 
-test('printing gives up on a browser that does not answer', posix, () => {
-  const helper = JSON.stringify(path.join(__dirname, 'helpers', 'print.js'));
+test('the browser tests give up on a browser that does not answer', posix, () => {
+  const helper = JSON.stringify(path.join(__dirname, 'helpers', 'chrome.js'));
   const run = withSilentBrowser(['-e', `require(${helper}).withChrome(() => true).catch(error => { console.error(error.message); process.exitCode = 3; });`]);
   assert.equal(run.status, 3, `after ${run.seconds} s: ${run.stderr}`);
   assert.match(run.stderr, /no answer in 1 s/);
