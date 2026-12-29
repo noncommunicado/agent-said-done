@@ -1023,7 +1023,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .finder__line > .icon { align-self: start; width: var(--space-16); height: calc(1em * var(--leading-snug)); color: var(--muted); } /* beside the first line */
 .finder__line code { line-height: inherit; }
 .finder__accent { color: var(--accent-text); }
-.finder__query [data-live] { display: block; } /* in the middle of the line, also where there is room for a longer query */
+.finder__query .finder__room > [data-live] { display: block; } /* in the middle of the line, also where there is room for a longer query */
 .finder__head { display: grid; gap: var(--space-4); }
 .finder__scope { font-weight: var(--weight-strong); }
 .finder__status { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-12); font-variant-numeric: tabular-nums; }
