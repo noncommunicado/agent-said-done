@@ -862,7 +862,11 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 @container (min-width: 32rem) {
   .run__controls { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
   .panel--table.run .table :is(th, td) { padding-block: var(--space-8); }
-  .run__message { grid-column: 1 / -1; min-height: calc(3 * var(--leading-snug) * var(--size-sm)); }
+  .run__message { grid-column: 1 / -1; min-height: calc(4 * var(--leading-snug) * var(--size-sm)); }
+  /* The columns keep their places whatever stands in them. */
+  .run .table { table-layout: fixed; }
+  .run .table th:first-child { width: 36%; }
+  .run .table th:last-child { width: 27%; }
 }
 @container (max-width: 31.999rem) {
   /* A record and its test in one line, what was expected and what came out under them. */

@@ -45,11 +45,11 @@
       items() {
         const screen = iso.least(1.9, narrow ? 74 : 124);
         const laptop = props.laptop(iso, [1.2, 1.3, 0], { axis: 'x', width: screen });
-        const [right, front] = [1.2 + screen * 0.66, 1.3 + screen];
+        const [right, front] = [1.2 + screen * 0.66, 1.3 + screen + (narrow ? iso.least(0.4, 12) : 0)];
         const notes = props.notebook(iso, [0.9, front + 0.9, 0], { axis: 'x', rows: narrow ? rows.map(row => row.split(' ')[0]) : rows, accent: true });
         const you = props.person(iso, [0.95, notes.max[1] + iso.least(0.8, narrow ? 30 : 34), 0], { pose: 'show', size: iso.least(2.95, narrow ? 92 : 130) });
         const robot = props.robot(iso, [right + 1.05, 1.1, 0], { state: 'work', facing: 'left', size: iso.least(2.2, narrow ? 76 : 104) });
-        const report = props.clipboard(iso, [right + iso.least(1.5, narrow ? 50 : 74), front + 0.1, 0], { axis: 'x', title: 'Тесты', rows: [result], mark: 'ok' });
+        const report = props.clipboard(iso, [right + iso.least(1.5, narrow ? 50 : 74), front + (narrow ? iso.least(0.9, 26) : 0.1), 0], { axis: 'x', title: 'Тесты', rows: [result], mark: 'ok' });
         return [
           iso.box({ size: [Math.max(report.max[0], robot.max[0]) + 0.5, you.max[1] + 0.35, 0], tone: 'floor' }),
           laptop, notes, you, robot, report,
@@ -72,25 +72,28 @@
       desc: `Робот повторяет цикл: запускает тесты, читает ошибку, исправляет скрипт. На табличке у выхода написано: «${limit.join(' ')}». После трёх неудачных исправлений он останавливается и рассказывает вам`,
       art: narrow ? 300 : 0,
       items() {
-        const side = iso.least(narrow ? 3.8 : 4.2, narrow ? 104 : 235); // of the square the way goes along
-        const laptop = props.laptop(iso, [0.1, 0.1, 0], { axis: 'x', width: iso.least(1.5, narrow ? 50 : 90) });
+        const side = iso.least(4.2, narrow ? 122 : 235); // of the square the way goes along
+        const laptop = props.laptop(iso, [0.1, 0.1, 0], { axis: 'x', width: iso.least(1.5, narrow ? 46 : 90) });
         const report = props.clipboard(iso, [side - 0.3, 0.1, 0], { axis: 'x', ...(narrow ? { lines: 3, size: [iso.least(1.3, 42), iso.least(1.6, 52)] } : { title: 'Тест', rows: ['упал'] }), mark: 'bad' });
-        const code = props.page(iso, [side - 0.3, side - 0.5, 0], { axis: 'x', lines: narrow ? 5 : 7, size: [iso.least(1.15, narrow ? 40 : 66), iso.least(1.45, narrow ? 50 : 84)] });
-        const robot = props.robot(iso, [side * 0.56, side * 0.56, 0], { state: 'work', size: iso.least(2.2, narrow ? 74 : 112) });
+        const code = props.page(iso, [side - (narrow ? 0 : 0.3), side - (narrow ? 0.2 : 0.5), 0], { axis: 'x', lines: narrow ? 5 : 7, size: [iso.least(1.15, narrow ? 40 : 66), iso.least(1.45, narrow ? 50 : 84)] });
         const words = narrow ? limit.slice(-1) : limit;
         const board = props.signSize(iso, words);
         const sign = props.sign(iso, [0.1, side + 0.3, 0], { lines: words, axis: 'x', under: iso.least(0.6, 18), accent: true });
-        const you = props.person(iso, [0.9, side + 0.3 + board.width + (narrow ? iso.least(0.9, 26) : iso.least(1.1, 44)), 0], { size: iso.least(2.95, narrow ? 84 : 128) });
+        // On a phone the agent stands a bit to the right of the middle, clear of the laptop, and the reader in front of the sign.
+        const robot = props.robot(iso, narrow ? [side * 0.76, side * 0.62, 0] : [side * 0.56, side * 0.56, 0], { state: 'work', size: iso.least(narrow ? 1.9 : 2.2, narrow ? 58 : 112) });
         const lane = 0.95;
+        const spot = narrow ? [lane + iso.least(2.4, 78), side + 0.3 + board.width * 0.75] : [0.9, side + 0.3 + board.width + iso.least(1.1, 44)];
+        const you = props.person(iso, [...spot, 0], { size: iso.least(narrow ? 2.4 : 2.95, narrow ? 74 : 128) });
         const back = code.min[1] + 0.35;
+        const exit = narrow ? [[lane, back + 0.15, 0], [lane, spot[1], 0], [you.min[0] - 0.05, spot[1], 0]] : [[lane, back + 0.15, 0], [lane, you.min[1] - 0.1, 0]];
         return [
-          iso.box({ size: [report.max[0] + 0.5, side + 0.3, 0], tone: 'floor' }),
-          iso.box({ at: [0, side + 0.3, 0], size: [2.1, you.max[1] - side, 0], tone: 'floor' }),
+          iso.box({ size: [code.max[0] + 0.5, side + 0.3, 0], tone: 'floor' }),
+          iso.box({ at: [0, side + 0.3, 0], size: [narrow ? you.max[0] + 0.2 : 2.1, you.max[1] - side, 0], tone: 'floor' }),
           laptop, report, code, robot, sign, you,
           iso.path([[laptop.max[0] + 0.2, lane, 0], [report.min[0] - (narrow ? 0.3 : 0.8), lane, 0]]),
           iso.path([[side - 0.05, report.max[1] + 0.2, 0], [side - 0.05, code.min[1] - 0.12, 0]]),
           iso.path([[code.min[0] - 0.12, back, 0], [lane, back, 0], [lane, laptop.max[1] + 0.25, 0]]),
-          iso.path([[lane, back + 0.15, 0], [lane, you.min[1] - 0.1, 0]], { accent: true }),
+          iso.path(exit, { accent: true }),
           iso.callout({ to: laptop, text: captions.run, side: 'top' }),
           iso.callout({ to: [report.max[0], report.max[1] - 0.25, report.max[2]], text: captions.read, side: 'top' }),
           iso.callout({ to: code, text: captions.fix, side: 'bottom' }),
@@ -129,9 +132,14 @@
     return `<span class="run__test run__test--ok">${icon('check')}<span>прошёл${past}</span></span>`;
   }
 
-  const aboutHtml = ({ host, name, version, status }) => `<code class="keep">${esc(host)}</code> ${esc(name)}\u00a0${version === null ? 'без версии' : esc(version)}, ${Course.sim.isInstalled(status) ? 'успешно' : `ошибка\u00a0${status}`}`;
+  const aboutHtml = ({ host, name, version, status }) => `<code class="keep">${esc(host)}</code> ${esc(name)}\u00a0${version === null ? 'без версии' : esc(version)}, ${Course.sim.isInstalled(status) ? 'успешно' : `ошибка <span class="keep">${status}</span>`}`;
 
-  const messageOf = ({ says }, { shown, ran }) => (!shown && !ran.length ? says.start : ran.length > 1 ? says.both : says[ran[0]]);
+  // The words are always about the script that is chosen now: after a change of it the old results say nothing.
+  function messageOf({ says, scripts }, { script, shown, ran }) {
+    if (!shown && !ran.length && script === scripts[0].id) return says.start;
+    if (!shown) return `Выбран скрипт «${esc(scripts.find(({ id }) => id === script).name)}». Нажмите «Запустить тесты».`;
+    return ran.length > 1 ? says.both : says[shown];
+  }
 
   function tableOf(props, state) {
     return Course.lesson.tableHtml({
@@ -263,10 +271,10 @@
 
   const seenHtml = ({ note = '', ...code }) => `${note ? `<p>${note}</p>` : ''}${Course.lesson.codeHtml(code)}`;
 
-  const caseHtml = ({ steps, seen, cause, action }) => `${steps ? `<section class="signs__part"><h3 class="tag">Опыт</h3><ol class="signs__steps">${steps.map(text => `<li>${text}</li>`).join('')}</ol></section>` : ''}
-      <section class="signs__part"><h3 class="tag">Что видно</h3>${seen.map(seenHtml).join('')}</section>
+  const caseHtml = ({ steps, seen, cause, action }) => `<section class="signs__part"><h3 class="tag">Что видно</h3>${seen.map(seenHtml).join('')}</section>
       <section class="signs__part"><h3 class="tag">Что случилось</h3><p>${cause}</p></section>
-      <section class="signs__part"><h3 class="tag">Что сделать</h3><p>${action}</p></section>`;
+      <section class="signs__part"><h3 class="tag">Что сделать</h3><p>${action}</p></section>
+      ${steps ? `<section class="signs__part"><h3 class="tag">Как провести опыт</h3><ol class="signs__steps">${steps.map(text => `<li>${text}</li>`).join('')}</ol></section>` : ''}`;
 
   // One panel for all tabs: its contents are replaced, so the scrolling box around it learns about the new height.
   function drawSigns({ title, cases }, { state }) {

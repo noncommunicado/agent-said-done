@@ -3,6 +3,8 @@
 // The chapter about tests: its answers are those of the scripts, nothing gives the task away, and its scenes answer to the reader.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { withChrome } = require('./helpers/chrome.js');
 const { loadCourse } = require('./helpers/load.js');
 
@@ -38,9 +40,25 @@ test('an experiment always ends with the file brought back and a check that noth
     assert.match(texts[0], /git status -u и git diff/);
     assert.match(texts[1], /снимок/);
     assert.ok(texts.at(-2).startsWith('В любом случае') && texts.at(-2).endsWith(`git restore ${file}`), texts.at(-2));
-    assert.match(texts.at(-1), /git status -u.*nothing to commit, working tree clean/);
+    assert.match(texts.at(-1), /git status -u.*nothing to commit, working tree clean.*__pycache__/);
   }
+  // The border as it is written in the script: a search for «5.2» finds only a comment and the help.
+  const script = fs.readFileSync(path.join(__dirname, '..', 'practice', 'find_software.py'), 'utf8');
+  const [, from, till] = plain(experiments[1].steps[2]).match(/^Замените в скрипте (.+) на (.+)\.$/);
+  assert.ok(script.includes(`\n${from}`), from);
+  assert.equal(till, from.replace('(5, 2)', '(5, 0)'));
+  // Which tests fail when the border is 5.0: the simulator has no such script, so the versions are compared here.
+  const isUnder = (version, border) => { const [a, b] = version.split('.').map(Number); return a < border[0] || (a === border[0] && b < border[1]); };
+  const changed = stepOf('red-green').scene.props.records.filter(({ name, version, status }) => name === 'NetPult' && version && status === 0 && isUnder(version, [5, 2]) !== isUnder(version, [5, 0])).map(({ host }) => host);
+  assert.deepEqual(plain(experiments[1].steps[3]).match(/PC-\d+/g), changed);
+  assert.deepEqual(plain(experiments[0].steps[3]).match(/PC-\d+/g), plain(experiments[0].steps[2]).match(/PC-\d+/g));
   assert.match(plain(chapter.takeaway.action), /в любом случае верните скрипт: git restore find_software\.py/);
+});
+
+test('the request for deliberate errors has one for every test of the table, and names the file to run', () => {
+  const { text } = Course.memos.find(({ id }) => id === 'tests').requests.find(({ title }) => title === 'Намеренная ошибка');
+  for (const error of ['граница ниже', 'граница выше', 'сравнивать версии как текст', 'не смотреть на результат установки', 'не смотреть на название программы', 'молчать о записях без версии']) assert.ok(text.includes(error), error);
+  assert.ok(text.includes('После каждой запусти python -m unittest [test_имя]'));
 });
 
 test('no real logs for the agent: neither in a request of the memo nor for an end-to-end test', () => {
@@ -48,7 +66,8 @@ test('no real logs for the agent: neither in a request of the memo nor for an en
   for (const { text } of requests) assert.doesNotMatch(text, /ELK|рабоч/i);
   const e2e = stepOf('levels').scene.props.levels.find(({ id }) => id === 'e2e');
   assert.match(plain(e2e.example), /На стенде вымышленная запись/);
-  assert.match(plain(e2e.who), /К боевому ELK агента не подключают.*никуда не ставят/);
+  assert.match(plain(e2e.who), /никуда не ставят/);
+  assert.match(plain(stepOf('levels').body), /на отдельном стенде с вымышленными записями.*Боевой ELK агенту не давайте/);
 });
 
 // ---------- The scene of 'red-green' ----------
@@ -80,6 +99,31 @@ test('before a run nothing is shown, and after both runs a test that never faile
   assert.deepEqual(never, ['PC-011', 'PC-017', 'PC-021']);
   assert.equal(both.filter(([, , , result]) => result === 'прошёл, раньше падал').length, 4);
   for (const host of never) assert.ok(stepOf('red-green').scene.props.says.both.includes(host), host);
+});
+
+test('the words above the table are about the script that is chosen now', () => {
+  const says = state => plain(draw('red-green', state).match(/data-run-message>(.*?)<\/p>/)[1]);
+  assert.match(says({}), /^Запустите тесты, пока/);
+  for (const [script, name, ran] of [['after', 'После правки', []], ['after', 'После правки', ['before']], ['before', 'До правки', ['after']], ['before', 'До правки', ['before', 'after']]]) {
+    assert.equal(says({ script, shown: null, ran }), `Выбран скрипт «${name}». Нажмите «Запустить тесты».`);
+  }
+  assert.match(says({ script: 'before', shown: 'before', ran: ['before'] }), /^Четыре теста упали: они.*снова запустите тесты\.$/);
+  assert.match(says({ script: 'after', shown: 'after', ran: ['after'] }), /^Все семь прошли\. Но/);
+  for (const shown of ['before', 'after']) assert.match(says({ script: shown, shown, ran: ['before', 'after'] }), /^Четыре теста упали до правки и прошли/);
+});
+
+test('a screen reader hears what changed and finds one tab', () => {
+  assert.match(draw('red-green'), /<p [^>]*role="status" data-run-message>/);
+  assert.match(draw('levels'), /<div [^>]*role="status" data-level-words>/);
+  const tabs = [...draw('signs').matchAll(/<button [^>]*role="tab"[^>]*>/g)].map(([tab]) => [/aria-selected="true"/.test(tab), /tabindex="0"/.test(tab), /tabindex="-1"/.test(tab)]);
+  assert.deepEqual(tabs, [[true, true, false], [false, false, true], [false, false, true], [false, false, true]]);
+});
+
+test('a case shows its sign first and the way of the experiment last', () => {
+  for (const { id, steps } of stepOf('signs').scene.props.cases) {
+    const heads = [...draw('signs', { open: id }).matchAll(/<h3 class="tag">(.*?)<\/h3>/g)].map(([, head]) => head);
+    assert.deepEqual(heads, ['Что видно', 'Что случилось', 'Что сделать', ...(steps ? ['Как провести опыт'] : [])], id);
+  }
 });
 
 // ---------- The task ----------
@@ -148,6 +192,8 @@ for (const [name, options] of [['a mouse', { size: [1280, 800] }], ['a finger', 
       await page.click('[data-run]');
       assert.match(await says(), /^Все семь прошли\. Но/);
       await pick('before');
+      assert.match(await says(), /Выбран скрипт «До правки»\. Нажмите «Запустить тесты»/);
+      assert.equal(await page.evaluate("[...document.querySelectorAll('.run .run__test')].filter(el => el.textContent === 'не запускали').length"), 7);
       assert.equal(await page.evaluate("document.querySelector('.run table').textContent.includes('упал')"), false, 'the results of the other script are gone');
       await page.click('[data-run]');
       assert.match(await says(), /^Четыре теста упали до правки/);
@@ -157,6 +203,28 @@ for (const [name, options] of [['a mouse', { size: [1280, 800] }], ['a finger', 
     if (!done) t.skip(NO_CHROME);
   });
 }
+
+test('the second request is copied with a button, and in a closed browser its text is selected', async t => {
+  const expected = stepOf('loop').code.lines.join('\n');
+  const done = await withChrome(async open => {
+    const press = `(async () => {
+      document.querySelector('[data-copy-what=request]').click();
+      const status = document.querySelector('[data-copy-status]');
+      while (!status.textContent) await new Promise(resolve => { setTimeout(resolve, 10); });
+      return [window.copied, status.textContent, String(getSelection()).split('\\n').map(line => line.trim()).filter(Boolean).join('\\n')];
+    })()`;
+    const page = await open(Course.stepHref('tests', 'loop'), { size: [1280, 800] });
+    await page.evaluate('navigator.clipboard.writeText = async text => { window.copied = text; }');
+    assert.deepEqual(await page.evaluate(press), [expected, 'Запрос скопирован', '']);
+    const closed = await open(Course.stepHref('tests', 'loop'), { size: [1280, 800] });
+    await closed.evaluate('navigator.clipboard.writeText = async () => { throw new Error("not allowed"); }; document.execCommand = () => false; 0');
+    const [, said, selected] = await closed.evaluate(press);
+    assert.match(said, /^Браузер запретил копирование\. Запрос выделен/);
+    assert.equal(selected, expected);
+    return true;
+  });
+  if (!done) t.skip(NO_CHROME);
+});
 
 test('the scenes work with the keyboard, and the arrows do not turn the step', async t => {
   const done = await withChrome(async open => {
