@@ -183,7 +183,7 @@
   props.coins = function coins(iso, [x, y, z], { count = 5, size = 1, step = 0.2, accent = false } = {}) {
     return iso.group(
       Array.from({ length: count }, (_, i) => iso.prism({
-        at: [x + [0, 0.02, -0.02][i % 3] * size, y + [0, -0.02, 0.02][i % 3] * size, z + i * step], size: [size, size, step], radius: size / 2, tone: accent ? 'accent' : 'paper', hatch: false,
+        at: [x, y, z + i * step], size: [size, size, step], radius: size / 2, tone: accent ? 'accent' : 'paper', hatch: false,
         face: i < count - 1 ? null : (pen, w) => pen.oval('line', w / 2, w / 2, w * 0.36)
       }))
     );

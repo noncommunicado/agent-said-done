@@ -79,14 +79,14 @@
     if (!TOOLS[tool] || tool === 'wrench') throw new Error(`toolBox: no tool "${tool}"`);
     const tone = accent ? 'accent' : 'paper';
     const T = 0.1;
-    const top = h + 0.62; // of the handle
+    const top = h + 0.32; // of the handle: under the glass of the lens
     const rod = iso.least(0.13, 5);
     const middle = y + d / 2;
     const end = from => iso.prism({ at: [from, middle - d * 0.2, z + h * 0.5], size: [T, d * 0.4, top - h * 0.5 + 0.06], axis: 'x', radius: [0, 0, 0.12, 0.12], tone, hatch: false });
-    const stand = (name, from, side, size) => iso.figure([x + from, side, z + 0.12], { size, tall: 74, wide: 40, draw: TOOLS[name] });
+    const stand = (name, from, side, size) => iso.figure([x + from, side, z + Math.max(0.12, h - 0.4)], { size, tall: 74, wide: 40, draw: TOOLS[name] });
     return iso.group(
       props.tray(iso, [x, y, z], { size: [w, d, h], tone }),
-      stand('wrench', w * 0.68, y + d * 0.2, 1.55), stand(tool, w * 0.36, y + d * 0.24, 1.65),
+      stand('wrench', w * 0.68, y + d * 0.2, 1.75), stand(tool, w * 0.36, y + d * 0.24, 2.05),
       end(x + T), end(x + w - 2 * T),
       iso.prism({ at: [x + T, middle - rod / 2, z + top - rod], size: [w - 2 * T, rod, rod], axis: 'x', radius: rod / 2, tone: 'dark', hatch: false })
     );

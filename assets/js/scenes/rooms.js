@@ -60,8 +60,8 @@
       const logs = [strong(samples) + iso.grid(14), Math.max(1.1, iso.grid(narrow ? 34 : 42))];
 
       // Outside, where no wall hides it: on a wide stage to the left of the room, on a narrow one higher than its walls.
-      const far = -thick - (narrow ? height : 2.5); // the sheet stands here
-      const page = narrow ? [far - 0.8, -sheet[0] - 1.35, 0] : [far, lane - 0.5, 0];
+      const far = -thick - (narrow ? height : 3.2); // the sheet stands here
+      const page = narrow ? [far - 0.8, -sheet[0] - 1.35, 0] : [far, lane - 0.05, 0];
       const robot = narrow ? [page[0] - 0.55, page[1] + sheet[0] + size * 0.46, 0] : [page[0] - size * 0.42, page[1] + sheet[0] + size * 0.12, 0];
       const stack = narrow ? [page[0] - 0.9, page[1] - logs[1] - 0.9, 0] : [robot[0] - logs[0] * 0.35, robot[1] + size * 0.3, 0];
       const back = Math.min(stack[0], robot[0] - size * 0.3) - 0.2;

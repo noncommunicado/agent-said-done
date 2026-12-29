@@ -15,8 +15,8 @@
       items() {
         // A wide stage goes down, up and down from left to right; on a narrow one the way goes from the top to the bottom.
         const spots = narrow
-          ? [[0, 0], [3.5, 0], [3.5, 6.4], [7.9, 6.4]]
-          : [[0, 0], [3.5, 0], [3.5, -3.5], [7.9, -3.5]];
+          ? [[0, 0], [3.5, 0], [3.5, 6.4], [8.4, 6.4]]
+          : [[0, 0], [3.5, 0], [3.5, -3.5], [8.4, -3.5]];
         const [one, two, three, four] = spots;
         const on = ([x, y], dx, dy, dz = 0) => [x + dx, y + dy, dz];
         // The first three stand behind the road, so nothing hides it, the last one where it ends.
@@ -33,8 +33,8 @@
         const page = [Math.max(1.4, iso.onFace(iso.measure(script, { strong: true }) + 22)), 1.2];
         const book = [iso.onFace(iso.measure(answers, { strong: true }) + 18), iso.onFace(iso.lineHeight() * 0.92 + 32)];
         return [
-          props.road(iso, spots, { beside, square: 2.6 }),
-          spots.map((spot, i) => props.stopNumber(iso, i < 3 ? spot : on(spot, 0.8, 0.8), i + 1)),
+          props.road(iso, spots, { beside, square: 2.8 }),
+          spots.map((spot, i) => props.stopNumber(iso, i < 3 ? spot : on(spot, 0.92, 0.92), i + 1)),
           props.notebook(iso, on(one, -0.95, -2.6), { axis: 'x', rows: [answers], size: book }), props.person(iso, on(one, narrow ? -2 : -1.7, narrow ? -0.35 : -0.75), { holds: 'pencil' }),
           props.page(iso, on(two, -0.85, -2.6), { axis: 'x', title: script, lines: 5, size: page }), props.robot(iso, on(two, -1.75, -0.75), { state: 'work', size: 2.5 }),
           props.clipboard(iso, on(three, -1.05, -2.5), { size: [1.5, 1.9], rows: 3 }), props.person(iso, on(three, -1.85, -0.75), { holds: 'lens' }),
@@ -42,11 +42,12 @@
           props.wall(iso, [wallX - 0.05, doorY - 0.14 - long, 0], { length: long, height: tall, thick: 0.3 }),
           props.wall(iso, [wallX - 0.05, doorY + door.width + 0.14, 0], { length: 0.35, height: tall, thick: 0.3 }),
           props.noRobots(iso, [wallX + 0.25, doorY - long, 1.4], { size: 1.45 }),
-          props.laptop(iso, on(four, 0, -1.45), { screen: 'logs' }), props.person(iso, on(four, -0.6, 0.4)),
+          // The person stands behind the laptop, away from the door.
+          props.laptop(iso, on(four, -0.72, -0.5), { screen: 'logs' }), props.person(iso, on(four, 0.35, -0.9), { facing: 'left' }),
           iso.callout({ to: on(one, narrow ? -2 : -1.7, narrow ? -0.35 : -0.75, 3), text: parts[0], side: 'top' }),
-          iso.callout(narrow ? { to: on(two, -1.75, -0.75, 2.6), text: parts[1], side: 'top' } : { to: on(two, 0.5, 0.5), text: parts[1], side: 'bottom' }),
-          iso.callout(narrow ? { to: on(three, -0.45, 0.5), text: parts[2], side: 'bottom' } : { to: on(three, -1.85, -0.75, 3), text: parts[2], side: 'top' }),
-          iso.callout({ to: on(four, -0.1, 1.3), text: parts[3], side: 'bottom', accent: true })
+          iso.callout({ to: on(two, -1.75, -0.75, 2.42), text: parts[1], side: 'top' }),
+          iso.callout({ to: on(three, narrow ? -0.45 : 0.5, 0.5), text: parts[2], side: 'bottom' }),
+          iso.callout({ to: on(four, 0, 1.4), text: parts[3], side: 'bottom', accent: true })
         ];
       }
     });

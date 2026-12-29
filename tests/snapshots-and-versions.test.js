@@ -32,6 +32,13 @@ test('restore: the file is on both photos and in the folder, the spoiled one is 
   assert.equal((svg.match(/ink__strike/g) || []).length, 1);
 });
 
+test('rope: the captions say what a number and a description are in the words of the step', () => {
+  const { body } = Course.chapters.find(({ id }) => id === 'ch04').steps.find(({ id }) => id === 'history');
+  const { notes } = sceneOf('ch04', 'history').props;
+  for (const words of [notes.id, notes.caption]) assert.ok(body.toLowerCase().includes(words.toLowerCase()), words);
+  for (const narrow of [false, true]) assert.equal((draw(sceneOf('ch04', 'history'), narrow).match(/class="art__dot"/g) || []).length, 3);
+});
+
 test('review: the change is not in the main branch yet, its place is empty', () => {
   const { main } = sceneOf('ch04', 'review').props;
   assert.deepEqual(main.map(({ empty = false }) => empty), [false, false, true]);

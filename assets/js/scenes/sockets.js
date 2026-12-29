@@ -25,6 +25,12 @@
     return iso.cable([from, [from[0] + dx * 0.25, from[1] + dy * 0.08, 0.06], [from[0] + dx * 0.7, from[1] + dy * 0.8, 0.06], till], look);
   }
 
+  // A plug that is not in its socket lies on the floor before it, and its wire lies there too.
+  function lying(iso, [x, y], till) {
+    const at = [x, y, 0.21];
+    return [iso.shadow([x + 0.12, y - 0.16, 0], [0.72, 0.5], 0.14), Course.props.plug(iso, at), wire(iso, Course.props.plugEnd(at), till)];
+  }
+
   // The floor: one part under the robot and the strip, another one under the things. Each is [x, y] of its back and of its front corner.
   function ground(iso, [[ax, ay], [bx, by]], [[cx, cy], [dx, dy]]) {
     const points = [[ax, ay], [bx, ay], [bx, cy], [dx, cy], [dx, dy], [cx, dy], [cx, by], [ax, by]];
@@ -52,22 +58,22 @@
 
         const plugAt = i => {
           const [x, y] = props.socket([0, 0, 0], i, hub);
-          return [x + 0.7, y, 0.24];
+          return [x + 0.7, y];
         };
-        const lying = (i, till) => [props.plug(iso, plugAt(i)), wire(iso, props.plugEnd(plugAt(i)), till)];
         const colleague = narrow ? [2.7, 0.1, 0] : [3.6, 1.3, 0];
-        const hand = [colleague[0] - 1.05, colleague[1] + 0.55, 1.75];
-        const hanging = iso.cable([props.plugEnd(hand), [elkAt[0] + 0.3, side, 1.3]], { sag: 0.7 });
+        const hand = [colleague[0] - 0.96, colleague[1] + 0.53, 1.8];
+        const behind = item => ({ ...item, max: [item.max[0], colleague[1] - 0.5, item.max[2]] }); // the hand lies over the plug, the body hides the wire
+        const hanging = narrow ? wire(iso, props.plugEnd(hand), [elkAt[0], elkAt[1] + 1, 0.1]) : iso.cable([props.plugEnd(hand), [elkAt[0] + 0.3, side, 1.3]], { sag: 0.7 });
         const strips = props.hub(iso, [0, 0, 0], { ...hub, accent: true });
         return [
           ground(iso, [[-1.3, colleague[1] - 0.6], [colleague[0] + 0.7, hub.length + 0.3]], [[siteAt[0] - 0.3, elkAt[1] - 0.3], [elkAt[0] + cabinet.size[0] + 0.3, left + 0.3]]),
           props.robot(iso, [-0.7, hub.length / 2 + 0.3, 0]), strips,
-          props.monitor(iso, siteAt, { title: words.site }), lying(0, [siteAt[0], siteAt[1] + monitor[1] / 2, 0.1]),
-          !narrow && [props.folder(iso, codeAt, { label: words.code, width: folder, height: folder * 0.72 }), lying(1, [codeAt[0], codeAt[1] + folder / 2, 0.1])],
+          props.monitor(iso, siteAt, { title: words.site }), lying(iso, plugAt(0), [siteAt[0], siteAt[1] + monitor[1] / 2, 0.1]),
+          !narrow && [props.folder(iso, codeAt, { label: words.code, width: folder, height: folder * 0.72 }), lying(iso, plugAt(1), [codeAt[0], codeAt[1] + folder / 2, 0.1])],
           props.cabinet(iso, elkAt, { title: words.logs, drawers }),
           // The wire of ELK hangs behind the colleague and touches no other wire.
-          narrow ? wire(iso, props.plugEnd(hand), [elkAt[0], elkAt[1] + 1, 0.1]) : { ...hanging, max: [hanging.max[0], colleague[1] - 0.5, hanging.max[2]] },
-          props.person(iso, colleague, { colleague: true, pose: 'show', facing: 'left' }), props.plug(iso, hand),
+          behind(hanging), behind(props.plug(iso, hand)),
+          props.person(iso, colleague, { colleague: true, pose: 'show', facing: 'left' }),
           iso.callout({ to: strips, text: strip, side: 'top', accent: true }),
           iso.callout(narrow ? { to: [elkAt[0] + cabinet.size[0], elkAt[1] + 0.8, 0.4], text: offered, side: 'bottom' } : { to: [colleague[0], colleague[1], 2.95], text: offered, side: 'top' })
         ];
@@ -108,12 +114,13 @@
           props.hub(iso, [0, 0, 0], hub),
           lines.map(([thing, till], i) => {
             const isIn = isOn(state, toolOf(thing));
-            const accent = isIn && Boolean(toolOf(thing).real);
+            const accent = Boolean(toolOf(thing).real);
             const [x, y, z] = props.socket([0, 0, 0], i, hub);
-            const plug = isIn ? [x - 0.18, y, z] : [x + 0.55, y, 0.24];
+            if (!isIn) return lying(iso, [x + 0.55, y], till);
+            const plug = [x - 0.18, y, z];
             return [
               props.plug(iso, plug, { accent }), wire(iso, props.plugEnd(plug), till, { tone: accent ? 'accent' : 'dark' }),
-              isIn && props.arrived(iso, [0.3, y - 0.4, HUB.height], { kind: PAGES[thing] })
+              props.arrived(iso, [0.3, y - 0.4, HUB.height], { kind: PAGES[thing] })
             ];
           }),
           props.folder(iso, codeAt, { label: words('folder'), width: folder, height: folder * 0.7 }),

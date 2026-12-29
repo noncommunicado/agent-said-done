@@ -18,7 +18,8 @@
       const shelf = props.cabinetSize(iso, chest).size;
       const robotSize = iso.least(2.2, narrow ? 70 : 82);
       const depth = Math.max(board.width + shelf[1] * 0.72, shelf[1] + 1.4);
-      const cabinet = props.cabinet(iso, [0.25, depth - shelf[1] - 0.25, 0], chest);
+      // Behind the sign the logs are open to anybody who walks around it, so there is no lock.
+      const cabinet = props.cabinet(iso, [0.25, depth - shelf[1] - 0.25, 0], { ...chest, real: false });
       const between = 0.25 + shelf[0] + 1.1; // where the sign or the wall stands
       const thick = iso.least(0.35, 12);
       const width = between + 1.1 + robotSize * 0.75;

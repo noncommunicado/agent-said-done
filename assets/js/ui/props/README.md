@@ -28,7 +28,7 @@
 
 | Смысл | Функция | Параметры и состояния |
 |---|---|---|
-| Запись лога | `card` | `name`, `version` (`null`: версии нет) или `text` («4625»); `outcome`: `ok`, `failed`; `state`: `paper`, `struck` (лишняя), `lost` (контур потерянной); `mark`: `ok`, `bad`. Общий размер: `cardSize(iso, карточки)` |
+| Запись лога | `card` | `name`, `version` (`null`: версии нет) или `text` («4625»); `outcome`: `ok`, `failed`; `state`: `paper`, `struck` (лишняя), `lost` (контур потерянной), `quiet` (бледнее, второй план); `mark`: `ok`, `bad`. Общий размер: `cardSize(iso, карточки)` |
 | Файл, страница | `page` | `title`, `rows`, `lines`, `real` (замок), `struck` (не вышло), `accent`, `size` |
 | Логи | `stack` | `size`, `height`, `title`, `real` (замок) |
 | Неудачный черновик | `crumple` | `size`, `side` |
@@ -38,7 +38,7 @@
 | Доступ | `pass` | `size`, `accent` |
 | Что вернул инструмент | `arrived` | `kind`: `code`, `site`, `real` (замок); `size` |
 | Отчёт, список проверок в руках | `clipboard` | `title`, `rows`: тексты или `{ text, done }`, `lines`, `mark`; `rows: 3` с `size`: три отмеченные строки без слов |
-| План, список проверок на доске | `board` | `title`, `rows`: `{ text, done }`, пустой `text`: просто строка; `foot`: `{ text }` с галочкой или `{ text, lost: true }`, место для штампа; `boardSize` |
+| План, список проверок на доске | `board` | `title`, `rows`: `{ text, done }`, пустой `text`: просто строка; `foot`: `{ text, done }` с галочкой или пустой клеткой или `{ text, lost: true }`, место для штампа; `boardSize` |
 | Принять работу | `stamp` | `size` |
 
 **Машины, ELK, подключения** (`machines.js`, `cabinet.js`, `connections.js`)
@@ -50,7 +50,7 @@
 | Модель, чужой сервер | `server` | `on`, `size`, `units` |
 | Лента, условие | `belt`, `frame` | `belt`: `thick`, `leg`; `frame` стоит на полу или на бортах ленты, вопрос смотрит влево (`'y'`), запись едет под ним: `span` вдоль ленты, `under` до вопроса, `lines`, `accent`, `off` (рамки нет); вернёт `{ sign, items }`. Куда едет запись, показывает `iso.hop` с `strong` и словом «да» или «нет» |
 | Скрипт целиком | `machine` | `on`, `button` («Пуск»), `label` |
-| ELK, картотека | `cabinet` | `state`: `closed`, `open`, `drawer`; `drawers`: подписи ящиков сверху вниз; `out`: какой выдвинут, с 1; `contents`: до четырёх карточек в нём; `real`: замок; `title`; `cabinetSize`. Выдвинутый ящик закрывает подписи ящиков под собой: нужны все подписи, выдвигайте нижний |
+| ELK, картотека | `cabinet` | `state`: `closed`, `open`, `drawer`; `drawers`: подписи ящиков сверху вниз; `out`: какой выдвинут, с 1; `contents`: до четырёх карточек в нём; `real`: замок у названия, `lockOn`: на ящике с этим номером; `title`; `cabinetSize`. Выдвинутый ящик закрывает подписи ящиков под собой: нужны все подписи, выдвигайте нижний |
 | ELK в узком месте | `smallCabinet` | `open`; `smallCabinetSize` |
 | Подключение | `hub`, `plug` | `plug`: `inserted` (вставлена, штырей не видно); `socket(at, номер)`: место вилки, `plugEnd(at)`: откуда идёт провод `iso.cable` |
 | Включено или нет | `toggle` | `on` |

@@ -53,7 +53,7 @@
           type: 'expect',
           props: {
             expected: Course.sim.run('correct', SET).report,
-            captions: { records: 'Семь записей', expected: 'Ожидание уже записано', run: 'Скрипт ещё не запускали', fact: 'Отчёта пока нет' }
+            captions: { expected: 'Ожидание уже записано', run: 'Скрипт ещё не запускали', fact: 'Отчёта пока нет' }
           }
         }
       },
@@ -112,8 +112,8 @@
         scene: {
           type: 'sorter',
           props: {
-            frames: [{ lines: ['Успешно?'], off: true, note: { text: 'Эту рамку забыли', accent: true } }, { lines: ['Ниже', '5.2?'] }],
-            records: FAILED.map(({ version }, i) => ({ version, outcome: 'failed', ...(isReported('ignore-status', FAILED[i]) ? { mark: 'bad', note: { text: `Сбойная${NB}${version} в${NB}отчёте` } } : { stop: 2 }) }))
+            frames: [{ lines: ['Успешно?'], off: true, note: { text: 'Этот вопрос забыли', accent: true } }, { lines: ['Ниже', '5.2?'] }],
+            records: FAILED.map(({ version }, i) => ({ version, outcome: 'failed', ...(isReported('ignore-status', FAILED[i]) ? { mark: 'bad', note: { text: `Не${NB}установилась, а${NB}в${NB}отчёте` } } : { stop: 2, state: 'quiet' }) }))
           }
         }
       },
