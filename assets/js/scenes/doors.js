@@ -37,7 +37,7 @@
           iso.sheet(floor.map(point => [...point, 0]), 'iso__ground'),
           block(0, wall - 0.14, 0, high),
           froms.map((y, i) => [block(y + width + 0.14, wall - 0.28 + (i === 2 ? more : 0), 0, high), block(y - 0.14, width + 0.28, DOOR + over, 0.25)]),
-          props.stack(iso, [-1.35, froms[0] - 0.75, 0], { size: [1, 1.2], height: 0.6, real: true }),
+          props.stack(iso, [narrow ? -1.1 : -1.35, froms[0] - (narrow ? 0.85 : 0.75), 0], { size: [1, 1.2], height: 0.6, real: true }),
           props.desk(iso, [-1.45, froms[1] - 0.7, 0], { size: [1, 1.5], height: 0.8 }), props.laptop(iso, [-1.35, froms[1] - 0.45, 0.8], { width: 1.05 }),
           doors, robot,
           props.person(iso, you, { pose: 'show', pass: false }),

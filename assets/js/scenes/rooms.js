@@ -32,7 +32,7 @@
       const machine = props.machine(iso, [chest[0] + (narrow ? 0.7 : 0.95), 0.35, 0], { on: true, button: 'Пуск' });
       const box = [narrow ? 0.9 : 1.2, Math.max(1.6, iso.onFace(iso.measure('Отчёт', { strong: true }) + 16)), Math.max(0.4, iso.onFace(iso.lineHeight() + 4))];
       const tray = [machine.max[0] + 0.3, 0.3, 0];
-      const size = iso.least(2.95, narrow ? 96 : 128);
+      const size = iso.least(2.95, narrow ? 90 : 128);
       const depth = Math.max(chest[1] + 0.7, machine.max[1] + size * 0.45) + (narrow ? 0.35 : 0);
       const width = tray[0] + box[0] + 0.3;
       const height = Math.max(3.1, chest[2] + 0.35);
