@@ -51,6 +51,12 @@ test('text sizes, spacing and radii come from tokens', () => {
   }
 });
 
+test('widths of the window are in em, so that larger text in the browser changes the layout', () => {
+  for (const name of [...styles, 'assets/css/tokens.css', ...scripts]) {
+    for (const [query] of read(name).matchAll(/(?:@media|matchMedia)[^{;]*(?:width|height)[^{;]*/g)) assert.doesNotMatch(query, /\d(?:px|rem)/, `${name}: ${query}`);
+  }
+});
+
 test('shadows and durations come from tokens', () => {
   for (const name of styles) {
     for (const [key, value] of declarations(read(name))) {

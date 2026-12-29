@@ -44,7 +44,7 @@
   // ---------- The conversation ----------
 
   const said = (from, value) => Course.chat.messageHtml({ ...(typeof value === 'string' ? { text: value } : value), from });
-  const RESTART = '<button class="button" type="button" data-once data-restart>Начать разговор заново</button>';
+  const RESTART = 'Начать разговор заново';
 
   // before: the answers to the forks above this one
   function forkHtml(fork, index, total, before) {
@@ -88,13 +88,14 @@
       ? `<p class="tag" id="talk-reply">Что вы ответите?</p>
         <ul class="talk__options" aria-labelledby="talk-reply">${inOrder(forks, items)[done].map(option => `<li>
           <button class="talk__option" type="button" data-once data-key="${esc(keyOf(current, option))}" data-option="${esc(option.id)}">${option.text}</button></li>`).join('')}</ul>`
-      : `<div class="talk__end" tabindex="-1" data-turn="${done}">${named ? RESTART : '<p>Разговор окончен. Нажмите «Проверить».</p>'}</div>`;
-    return `<div class="talk">${named ? `<div class="actions">${RESTART}</div>` : ''}
+      : `<div class="talk__end" tabindex="-1" data-turn="${done}"><p>${named ? `Взять ответ назад нельзя. Нажмите «${RESTART}».` : 'Разговор окончен. Нажмите «Проверить».'}</p></div>`;
+    // On a phone the main button is far below, so there is one more at the top.
+    return `<div class="talk">${named ? `<p class="task__shortcut"><button class="button" type="button" data-once data-restart>${RESTART}</button></p>` : ''}
       ${Course.chat.html(talk)}
       <div class="talk__reply">${reply}</div></div>`;
   }
 
-  // After a choice the reader continues from the answer of the agent, so the focus goes to the last choice, not to the new buttons.
+  // After a choice the reader continues from the answer of the agent, so the focus goes there, not to the new buttons.
   function goTo(box, target) {
     const el = box.querySelector(target);
     if (!el) return;
@@ -120,10 +121,16 @@
   Course.dialogOrder = inOrder;
   Course.tasks.register('dialog', {
     fields,
+    restart: RESTART,
     read: el => Object.fromEntries([...el.querySelectorAll('[data-choice]')].map(({ dataset }) => [dataset.fork, dataset.choice])),
     pending(part, answer) {
       const left = part.forks.length - Object.keys(answer).length;
       return left ? `Доведите разговор до конца: осталось развилок\u00a0${left}` : '';
+    },
+    // The end of the box can look like the end of the conversation.
+    note(part, answer) {
+      const left = part.forks.length - Object.keys(answer).length;
+      return left ? `Разговор не окончен, осталось развилок:\u00a0${left}` : '';
     },
     summary: ({ wrong }, part) => `Ошибок в разговоре:\u00a0${wrong.length} из\u00a0${part.forks.length}.`,
     label: (part, id) => esc(part.forks.find(fork => fork.id === id).title),
@@ -144,7 +151,7 @@
           const answer = Object.fromEntries([...el.querySelectorAll('[data-choice]')].map(({ dataset }) => [dataset.fork, dataset.choice]));
           const fork = part.forks[Object.keys(answer).length];
           change({ ...answer, [fork.id]: option.dataset.option });
-          goTo(box, `[data-fork="${fork.id}"]`);
+          goTo(box, `[data-fork="${fork.id}"] + li`);
         } else if (event.target.closest('[data-restart]')) {
           change({});
           goTo(box, '.chat');

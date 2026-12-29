@@ -1,9 +1,10 @@
 /* Placement of the header, the course tree and the pages.
    From 1100 px: tree, stage, side column. From 900 px: stage and side column.
-   Narrower: one column, Back/Next stay at the bottom edge. Below 720 px the sections move into the drawer. */
+   Narrower: one column, Back/Next stay at the bottom edge. Below 720 px the sections move into the drawer.
+   The widths are in em (16 px): with larger text in the browser the columns grow, and there is one column sooner. */
 
 html { scroll-padding-top: calc(var(--header-height) + var(--space-16)); }
-body { min-width: 20rem; }
+body { min-width: 320px; } /* not in rem: with large text a phone would slide sideways */
 
 .app { display: flex; flex-direction: column; min-height: 100dvh; }
 
@@ -164,7 +165,7 @@ a.map__item:hover { background: var(--raised); }
 .lesson__scroll { display: grid; align-content: safe center; justify-items: center; gap: var(--space-16); width: 100%; }
 .lesson--task .lesson__stage { align-items: start; overflow: clip; } /* not hidden: tabs inside may stick to the window */
 
-@media (max-width: 899.98px) {
+@media (max-width: 56.249em), (max-height: 29.999em) {
   [data-view="step"] { scroll-padding-bottom: calc(var(--control-lg) + var(--space-32)); }
   [data-view="step"] .main { display: grid; padding-inline: 0; padding-bottom: 0; }
   .lesson { grid-template-rows: auto auto auto 1fr auto; }
@@ -180,7 +181,7 @@ a.map__item:hover { background: var(--raised); }
   }
 }
 
-@media (max-width: 719.98px) {
+@media (max-width: 44.999em) {
   .brand { font-size: var(--size-sm); }
   .takeaway__thought { font-size: var(--size-xl); }
   .lesson__time { display: none; }
@@ -202,7 +203,7 @@ a.map__item:hover { background: var(--raised); }
   }
 }
 
-@media (min-width: 720px) {
+@media (min-width: 45em) {
   .header { gap: var(--space-24); }
   .header__nav { display: block; }
   .drawer__nav { display: none; }
@@ -214,14 +215,17 @@ a.map__item:hover { background: var(--raised); }
   .page, :is(.home, .prepare, .finish) > .card { padding: var(--space-24); } /* on a phone they keep the padding of any card */
 }
 
-@media (min-width: 900px) {
+@media (min-width: 56.25em) {
   .header__tools .agent-switch { display: grid; }
   .drawer__agent { display: none; }
 
   .home { grid-template-columns: var(--side-width) minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .home__map { grid-column: 2; grid-row: 1 / span 2; }
   .home__data { align-self: start; }
+}
 
+/* A window that is low for its text shows a step in one column, as on a phone. */
+@media (min-width: 56.25em) and (min-height: 30em) {
   /* The whole step fits the window; only the side column scrolls, inside itself. */
   [data-view="step"] .app { height: max(100dvh, var(--lesson-min)); }
   [data-view="step"] .workspace { min-height: 0; grid-template-rows: minmax(0, 1fr); }
@@ -250,7 +254,7 @@ a.map__item:hover { background: var(--raised); }
   .lesson__move { grid-area: move; }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 68.75em) {
   .header__menu { display: none; }
   .header__tools .search { display: block; width: var(--search-width); }
 
@@ -264,10 +268,41 @@ a.map__item:hover { background: var(--raised); }
     height: calc(100dvh - var(--header-height));
   }
 
+  @media (max-height: 29.999em) {
+    html[data-view="step"] .sidebar { position: sticky; top: var(--header-height); height: calc(100dvh - var(--header-height)); }
+  }
+
   /* The warning is one line here and stays under the header. */
   [data-unsaved] .notice { position: sticky; z-index: 2; top: var(--header-height); height: var(--notice-height); }
   html[data-unsaved]:not([data-view="home"], [data-view="step"]) .sidebar {
     top: calc(var(--header-height) + var(--notice-height));
     height: calc(100dvh - var(--header-height) - var(--notice-height));
   }
+}
+
+/* Large text on a phone: less than 20 letters «м» side by side, for example 375 px with text of 150 %.
+   Only the text grows there, the gaps keep their size (tokens.css). What stood side by side goes one under another. */
+@media (max-width: 19.999em) {
+  body { overflow-wrap: anywhere; hyphens: auto; }
+  code, .code, .title, .brand { hyphens: manual; } /* a hyphen inside a command would look like a part of it */
+  .pill { flex: 0 1 auto; border-radius: var(--radius-md); }
+  .keep { display: inline; }
+  .brand .icon, .lesson__move .icon { display: none; }
+  .header__tools { gap: 0; }
+
+  .rail { flex-wrap: wrap; justify-content: center; }
+  .rail__item, .rail__item:last-child { flex: none; }
+  .rail__link { width: var(--control); }
+
+  /* The buttons may take two rows, so they do not stay at the edge of the window. */
+  .lesson__move { position: static; flex-wrap: wrap; }
+  .lesson__move .button { flex: 1 1 auto; }
+  .lesson__head, .split, .task__head { flex-wrap: wrap; gap: 0 var(--space-16); }
+
+  .segments, .verdict__tabs { grid-auto-flow: row; }
+  .verdict__tabs { position: static; }
+  .actions--grid, .facts__row, .record, .sorting .record, .catch__row, .command, .drawer__nav .nav, .table td:not(:first-child) { grid-template-columns: minmax(0, 1fr); }
+  .facts__row { gap: var(--space-4); }
+  .catch__remove { grid-column: auto; }
+  .catch__choice .field { font-size: var(--size-sm); }
 }

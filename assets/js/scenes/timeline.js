@@ -11,9 +11,10 @@
   'use strict';
 
   // SIDE: of a snapshot; STEP: from one snapshot to the next; LANE: from the main line to the side track; TALL: height of the files in a snapshot; ARCH: of the arch.
-  // On a narrow stage snapshots are larger and stand closer, so their labels still fit.
+  // On a narrow stage snapshots are larger, lower and stand closer, so their labels and the arrows still fit.
   const WIDE = { SIDE: 1.1, STEP: 2.4, LANE: 2.4, TALL: 0.42, ARCH: 0.8 };
-  const NARROW = { SIDE: 1.5, STEP: 2.1, LANE: 2, TALL: 0.26, ARCH: 0.45 };
+  const NARROW = { SIDE: 1.5, STEP: 2.4, LANE: 2.2, TALL: 0.16, ARCH: 0.7 };
+  const UNDER_ARCH = 0.4; // on a narrow stage the side track with an arch stands this much farther, or the arch covers the main line
 
   function check({ snapshots, branch, back }) {
     const { length } = snapshots;
@@ -25,8 +26,10 @@
 
   function draw(props, { iso, narrow }) {
     check(props);
-    const { SIDE, STEP, LANE, TALL, ARCH } = narrow ? NARROW : WIDE;
+    const { SIDE, STEP, TALL, ARCH, ...size } = narrow ? NARROW : WIDE;
+    const LANE = size.LANE + (narrow && props.branch?.merge ? UNDER_ARCH : 0);
     const MIDDLE = SIDE / 2;
+    const EDGE = narrow ? 0.1 : 0.4; // of the floor around the snapshots
     const { snapshots, branch = null, back, backText = '' } = props;
 
     // A snapshot: a dark folder with its contents on it.
@@ -37,10 +40,11 @@
       return { folder, files, items: [folder, files, text && iso.callout({ to: files, text, accent, side })] };
     }
     const track = (list, first, lane, side) => list.map((item, i) => snapshot(item, first + i, lane, side));
-    // Between close snapshots there is no room for an arrow: a line runs under them there.
-    const joints = (list, first, lane) => (narrow
-      ? list.length > 1 && iso.path([[first * STEP + SIDE, lane + MIDDLE, 0], [(first + list.length - 1) * STEP, lane + MIDDLE, 0]], { arrow: false })
-      : list.slice(1).map((item, i) => iso.link(list[i].folder, item.folder)));
+    // Snapshots are low, so an arrow is seen almost to the edge of the next one.
+    const hidden = 0.16 + TALL;
+    const joints = (list, first, lane) => list.slice(1).map((item, i) => (narrow
+      ? iso.path([[(first + i) * STEP + SIDE + 0.05, lane + MIDDLE, 0], [(first + i + 1) * STEP - hidden, lane + MIDDLE, 0]])
+      : iso.link(list[i].folder, item.folder)));
 
     const main = track(snapshots, 0, 0, 'top');
     const middleOf = index => index * STEP + MIDDLE;
@@ -85,7 +89,7 @@
     return iso.drawing({
       title: `Лента снимков: ${names(snapshots)}`,
       desc: [branch && `Ветка от снимка ${snapshots[branch.from - 1].id}: ${names(branch.snapshots)}`, back !== undefined && `Возврат к снимку ${snapshots[back - 1].id}`].filter(Boolean).join('; '),
-      items: [iso.box({ at: [-0.4, -0.4, 0], size: [(columns - 1) * STEP + SIDE + 0.8, depth + 0.8, 0], tone: 'floor' }), items]
+      items: [iso.box({ at: [-EDGE, -EDGE, 0], size: [(columns - 1) * STEP + SIDE + 2 * EDGE, depth + 2 * EDGE, 0], tone: 'floor' }), items]
     });
   }
 

@@ -59,7 +59,7 @@
       text: ({ run }) => `Имя файла стоит в сообщении после слов <code>Cannot read</code>. Проверьте, на месте ли он и нет ли в имени лишнего, например <code class="keep">(1)</code>. Где должен лежать файл: ${last(run)}`
     },
     traceback: {
-      title: 'Скрипт остановился из-за ошибки',
+      title: 'Скрипт остановился <span class="keep">из-за</span> ошибки',
       text: ({ report }) => `<code>Traceback</code> — это сообщение Python о сбое. Запустите скрипт на <code>logs/training.jsonl</code>. Сбой повторился? Покажите агенту этот новый вывод. Не повторился? Опишите сбой своими словами: ${last(report)}`
     },
     'unknown-option': {

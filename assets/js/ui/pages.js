@@ -34,7 +34,7 @@
 
     el.innerHTML = `<div class="home">
       <section class="home__intro card" aria-labelledby="case-title">
-        <h1 class="title title--hero" id="case-title">Дело № 1: NetPult</h1>
+        <h1 class="title title--hero" id="case-title">Дело № 1: NetPult</h1>
         <p class="lead">Вы научитесь проверять работу <span class="keep">ИИ-агента</span> на вымышленных логах и обоснованно решать, принять её или вернуть. Уметь программировать для этого не нужно.</p>
         ${action
           ? `<a class="button button--primary button--large" href="${action.href}"><span>${esc(action.label)}${action.title ? ` <span class="keep">${esc(action.title)}</span>` : ''}</span></a>`

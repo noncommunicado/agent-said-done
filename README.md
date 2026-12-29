@@ -30,6 +30,7 @@ python3 -m unittest
 node tools/layout_audit.mjs                       # весь сайт, все ширины, обе темы
 node tools/layout_audit.mjs --routes "#/7/1"      # одна страница
 node tools/layout_audit.mjs --font Verdana        # то же с широким шрифтом
+node tools/layout_audit.mjs --text 150            # то же с текстом 150 % в настройках браузера
 node tools/layout_audit.mjs --shard 1/3           # первая треть, части можно запускать одновременно
 ```
 

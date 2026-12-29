@@ -19,7 +19,7 @@
   function picture({ host, client = {}, servers }, { iso, narrow }) {
     if (servers.length < 2 || servers.length > 3) throw new Error(`mcp: ${servers.length} servers, 2 or 3 are possible`);
     const block = narrow ? 2.4 : 2.2; // a server
-    const step = block + (narrow ? 0.2 : 0.5);
+    const step = block + 0.5;
     const width = narrow ? 2.2 : 2.4; // of the host
     const length = step * (servers.length - 1) + block;
     const socket = narrow ? 0.5 : 0.6;
@@ -50,9 +50,10 @@
 
   const isOn = (state, { id }) => state.on.includes(id);
 
-  function accessPicture({ host, tools }, { iso, narrow, state }) {
+  // The words stand beside the picture, so it always has the narrow form.
+  function accessPicture({ host, tools }, state) {
     const servers = tools.map(tool => ({ text: tool.text, off: !isOn(state, tool), accent: Boolean(tool.real) && isOn(state, tool) }));
-    return picture({ host: { text: host }, servers }, { iso, narrow });
+    return picture({ host: { text: host }, servers }, { iso: Course.scene.kit(true), narrow: true });
   }
 
   // What the chosen tools give to the agent, in words.
@@ -64,26 +65,26 @@
     return [['Агент увидит', list('sees', 'только ваш запрос')], ['Агент сможет', list('can', 'только ответить текстом')], ['Уйдёт на сервер модели', leaves]];
   }
 
-  const outcomeHtml = ({ tools }, state) => `<dl class="access__outcome">${outcome(tools.filter(tool => isOn(state, tool)))
+  const outcomeHtml = ({ tools }, state) => `<dl class="access__words">${outcome(tools.filter(tool => isOn(state, tool)))
     .map(([name, value]) => `<div><dt class="tag">${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 
   function access(props, kit) {
     const { state } = kit;
     state.on ||= props.tools.filter(({ on }) => on).map(({ id }) => id);
-    return `<div class="access">
-      <div data-access-picture>${accessPicture(props, kit)}</div>
+    return `<div class="access"><div class="access__grid">
+      <div data-access-picture>${accessPicture(props, state)}</div>
       <fieldset class="access__switches"><legend class="tag">Инструменты агента</legend>
         ${props.tools.map(tool => `<label class="choice choice__label"><input class="check" type="checkbox" name="access" value="${esc(tool.id)}"${isOn(state, tool) ? ' checked' : ''}><span>${esc(tool.name)}</span></label>`).join('')}
       </fieldset>
-      <div role="status" data-access-outcome>${outcomeHtml(props, state)}</div>
-    </div>`;
+      <div class="access__outcome" role="status" data-access-outcome>${outcomeHtml(props, state)}</div>
+    </div></div>`;
   }
 
   // Only the picture and the words change, so the switch keeps the focus and a screen reader reads the new words.
-  function mountAccess(el, props, { narrow, state }) {
+  function mountAccess(el, props, { state }) {
     el.addEventListener('change', () => {
       state.on = [...el.querySelectorAll('input:checked')].map(({ value }) => value);
-      el.querySelector('[data-access-picture]').innerHTML = accessPicture(props, { iso: Course.scene.kit(narrow), narrow, state });
+      el.querySelector('[data-access-picture]').innerHTML = accessPicture(props, state);
       el.querySelector('[data-access-outcome]').innerHTML = outcomeHtml(props, state);
     });
   }

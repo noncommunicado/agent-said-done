@@ -14,7 +14,7 @@
     wide: { width: 640, art: 390, unit: 92, text: '--art-text', columns: 2, plate: 230 },
     narrow: { width: 300, art: 250, unit: 56, text: '--art-text-narrow', columns: 1, plate: 280 }
   };
-  const NARROW_BELOW = 440; // px of the place, not of the window
+  const NARROW_BELOW = 27.5; // rem of the place, not of the window: 440 px, more with larger text in the browser
   const MARGIN = 10;
   const PAD = { x: 10, y: 7 };
   const GAP = 10;
@@ -451,7 +451,7 @@
 
     function update() {
       const { width } = box.getBoundingClientRect();
-      const isNarrow = width < NARROW_BELOW;
+      const isNarrow = width < NARROW_BELOW * parseFloat(getComputedStyle(document.documentElement).fontSize);
       if (!width || isNarrow === narrow) return;
       const isFirst = narrow === null;
       narrow = isNarrow;

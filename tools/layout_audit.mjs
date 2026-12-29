@@ -8,9 +8,11 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const USAGE = `node tools/layout_audit.mjs [--routes "#/,#/1/3"] [--widths 320,375,768,1024,1280,1440,1920] [--themes dark,light]
-    [--font NAME_OR_FILE] [--code-font NAME_OR_FILE] [--shard 1/3] [--shots DIR] [--state FILE] [--inject FILE]… [--url FILE_OR_URL]
+const USAGE = `node tools/layout_audit.mjs [--routes "#/,#/1/3"] [--widths 320,375,768,1024,1280,1366x640,1440,1920] [--themes dark,light]
+    [--font NAME_OR_FILE] [--code-font NAME_OR_FILE] [--text 150] [--shard 1/3] [--shots DIR] [--state FILE] [--inject FILE]… [--url FILE_OR_URL]
 Without --routes: all pages, all steps of all chapters, and the interactive states.
+--widths: 1366x640 is a width with a height, here the window of a small laptop. Without a height the window is as high as usual.
+--text 150: the reader has set the text of the browser to 150 %.
 --font: measures the site with this font instead of the system one, for texts and for code: "Verdana", or a list of names
   like in CSS, or a file with a font. --code-font: another one for code. A font that is not there stops the audit with code 3.
 --shard 2/3: only the second third of the pages and states. The parts can run at the same time, together they are everything.
@@ -24,6 +26,7 @@ Output: route | width | theme | rule | selector | detail`;
 const STORAGE_KEY = 'agent-said-done:v1';
 const BROKEN_KEY = 'agent-said-done:broken'; // the site moves a state it cannot read here
 const TABS = 6;
+const TEXT = 16; // px, the text of a browser before the reader changes it
 const TIMEOUT = (Number(process.env.CHROME_TIMEOUT) || 30) * 1000; // one answer of Chrome; slow machines raise it
 const SLOWDOWN = Number(process.env.CHROME_SLOWDOWN) || 1;
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
@@ -41,7 +44,7 @@ const SHELL_STATES = [
     name: 'drawer',
     optional: true, // only the widths from 1100 px have no drawer, and --widths may ask for nothing else
     run() {
-      if (window.innerWidth >= 1100) return false;
+      if (matchMedia('(min-width: 68.75em)').matches) return false;
       const button = document.querySelector('[data-menu]');
       if (!button.checkVisibility()) throw new Error('the menu button is not visible');
       button.click();
@@ -934,7 +937,7 @@ function limit(ms, promise, what) {
 }
 
 // Starts Chrome with an empty temporary profile. close() always stops it and deletes the profile.
-async function startChrome(file) {
+async function startChrome(file, { text }) {
   // Before anything exists that would have to be cleaned up.
   for (const signal of SIGNALS) process.on(signal, stop);
   const profile = mkdtempSync(path.join(tmpdir(), 'layout-audit-'));
@@ -943,7 +946,7 @@ async function startChrome(file) {
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-component-update',
     '--disable-background-networking', '--use-mock-keychain', '--password-store=basic', '--mute-audio', '--hide-scrollbars',
     '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
-    '--disable-features=MacAppCodeSignClone', 'about:blank'
+    '--disable-features=MacAppCodeSignClone', ...(text === 100 ? [] : [`--blink-settings=defaultFontSize=${TEXT * text / 100},defaultFixedFontSize=${13 * text / 100}`]), 'about:blank'
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   const gone = new Promise(resolve => {
     chrome.once('exit', resolve);
@@ -1091,7 +1094,7 @@ async function openTab(browser, options) {
     await limit(TIMEOUT, Promise.race([load, browser.lost]), `loading ${url}`);
   }
 
-  async function open({ route, width, theme }) {
+  async function open({ route, width, height, theme }) {
     await visit('about:blank'); // otherwise a new #address would not reload the page
     errors = [];
     if (script) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
@@ -1099,12 +1102,14 @@ async function openTab(browser, options) {
     ({ identifier: script } = await send('Page.addScriptToEvaluateOnNewDocument', {
       source: `if (location.protocol !== 'about:') { localStorage.clear(); localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(state)}); (${injectBeforeStart})(${JSON.stringify(options.inject)}); }`
     }));
-    await send('Emulation.setDeviceMetricsOverride', { width, height: heightFor(width), deviceScaleFactor: 1, mobile: false });
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     // With animations, as most readers see it: settle() jumps to their end, and what they leave behind is checked too.
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'prefers-color-scheme', value: theme }] });
     await visit(options.url + route);
     await evaluate(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}`);
     await evaluate(`(${settle})()`);
+    const size = await evaluate('parseFloat(getComputedStyle(document.documentElement).fontSize)');
+    if (options.isCourse && size !== TEXT * options.text / 100) throw new Error(`the text is ${size} px, --text ${options.text} did not work`);
     const injected = await evaluate('window.auditInjected');
     if (injected < options.inject.length && (options.isCourse || options.mustInject)) {
       throw new Error(`${options.inject[injected].name} did not run before app.js: ${errors.map(error => error.text).join('; ') || 'the page has no app.js'}`);
@@ -1115,10 +1120,10 @@ async function openTab(browser, options) {
   }
 
   // The whole page in one picture. The window grows to the page, so a bottom bar stays at the bottom.
-  async function shoot(file, width) {
+  async function shoot(file, { width, height: usual }) {
     const { cssContentSize } = await send('Page.getLayoutMetrics');
     const inDialog = await evaluate(`document.querySelector('dialog:modal') !== null`);
-    const height = Math.max(heightFor(width), Math.ceil(cssContentSize.height));
+    const height = Math.max(usual, Math.ceil(cssContentSize.height));
     if (!inDialog) await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     const { data } = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(file, Buffer.from(data, 'base64'));
@@ -1127,16 +1132,17 @@ async function openTab(browser, options) {
   return { open, evaluate, shoot, errors: () => errors };
 }
 
-function heightFor(width) {
-  if (width >= 1024) return 800;
-  return width >= 720 ? 1024 : 812;
+// «1280» or «1366x640»
+function readSize(name) {
+  const [width, height] = name.split('x').map(Number);
+  return { size: name, width, height: height || (width >= 1024 ? 800 : width >= 720 ? 1024 : 812) };
 }
 
 // ---------- What to check ----------
 
 // Reads pages, chapters and states from the site itself.
 async function plan(tab, options) {
-  await tab.open({ route: '', width: 1280, theme: options.themes[0] });
+  await tab.open({ route: '', ...readSize('1280'), theme: options.themes[0] });
   const site = await tab.evaluate(`(() => {
     const course = globalThis.Course || {};
     return {
@@ -1184,7 +1190,7 @@ async function check(tab, job, options) {
     await tab.evaluate(`(${settle})()`);
   }
   const { empty, found } = await tab.evaluate(`(${auditPage})(${job.width})`);
-  if (options.shots) await tab.shoot(path.join(options.shots, `${fileName(job)}.png`), job.width); // last: it resizes the window
+  if (options.shots) await tab.shoot(path.join(options.shots, `${fileName(job)}.png`), job); // last: it resizes the window
   if (empty) throw new Error('the page is empty');
   for (const { where, text } of tab.errors()) failures.push({ rule: 'console', selector: where ? path.basename(where) : '-', detail: text });
   return [...found, ...failures];
@@ -1194,9 +1200,9 @@ function label({ route, name }) {
   return `${route || '(page)'}${name ? ` [${name}]` : ''}`;
 }
 
-function fileName({ route, name, width, theme }) {
+function fileName({ route, name, size, theme }) {
   const place = [route.replace(/^#\/?/, '') || 'home', name].filter(Boolean).join('-');
-  return `${place.replace(/[^\p{L}\p{N}]+/gu, '-')}-${width}-${theme}`;
+  return `${place.replace(/[^\p{L}\p{N}]+/gu, '-')}-${size}-${theme}`;
 }
 
 const GENERIC = /^(?:serif|sans-serif|monospace|system-ui)$/; // every browser has a font for these names
@@ -1220,7 +1226,7 @@ function readShard(text = '1/1') {
 function readOptions() {
   const { values } = parseArgs({
     options: {
-      ...Object.fromEntries(['routes', 'widths', 'themes', 'shots', 'state', 'url', 'font', 'code-font', 'shard'].map(name => [name, { type: 'string' }])),
+      ...Object.fromEntries(['routes', 'widths', 'themes', 'shots', 'state', 'url', 'font', 'code-font', 'text', 'shard'].map(name => [name, { type: 'string' }])),
       inject: { type: 'string', multiple: true, default: [] }
     }
   });
@@ -1228,7 +1234,8 @@ function readOptions() {
   const site = values.url || path.join(import.meta.dirname, '..', 'index.html');
   const options = {
     routes: values.routes === undefined ? null : list(values.routes),
-    widths: list(values.widths || '320,375,768,1024,1280,1440,1920').map(Number),
+    sizes: list(values.widths || '320,375,768,1024,1280,1366x640,1440,1920').map(readSize),
+    text: Number(values.text || 100),
     themes: list(values.themes || 'dark,light'),
     shots: values.shots,
     fonts: readFonts(values),
@@ -1240,7 +1247,8 @@ function readOptions() {
     url: /^(https?|file):/.test(site) ? site : pathToFileURL(path.resolve(site)).href
   };
   if (options.routes && !options.routes.length) throw new Error('--routes is empty');
-  if (!options.widths.length || options.widths.some(width => !Number.isInteger(width) || width < 200)) throw new Error('--widths needs whole numbers from 200');
+  if (!options.sizes.length || options.sizes.some(({ size, width, height }) => !/^\d+(x\d+)?$/.test(size) || width < 200 || height < 200)) throw new Error('--widths needs whole numbers from 200, or 1366x640');
+  if (!Number.isInteger(options.text) || options.text < 50 || options.text > 300) throw new Error('--text needs a whole number of percent from 50 to 300');
   if (!options.themes.length || options.themes.some(theme => !['dark', 'light'].includes(theme))) throw new Error('--themes takes dark and light');
   return options;
 }
@@ -1261,12 +1269,12 @@ async function main() {
   }
   if (options.shots) mkdirSync(options.shots, { recursive: true });
 
-  const browser = await startChrome(file);
+  const browser = await startChrome(file, options);
   try {
     const firstTab = await openTab(browser, options);
     const places = await plan(firstTab, options);
     if (!places.length) throw new Error('nothing to check in this shard');
-    const jobs = places.flatMap(place => options.widths.flatMap(width => options.themes.map(theme => ({ ...place, place, width, theme }))));
+    const jobs = places.flatMap(place => options.sizes.flatMap(size => options.themes.map(theme => ({ ...place, place, ...size, theme }))));
     const results = [];
     const broken = [];
     let next = 0;
@@ -1279,7 +1287,7 @@ async function main() {
           results[index] = await check(tab, job, options);
         } catch (error) {
           if (browser.isLost()) return; // reported once below
-          broken.push(`${label(job)} | ${job.width} | ${job.theme}: ${error.message}`);
+          broken.push(`${label(job)} | ${job.size} | ${job.theme}: ${error.message}`);
         }
       }
     };
@@ -1301,10 +1309,10 @@ async function main() {
 
     let violations = 0;
     results.forEach((result, index) => {
-      const { width, theme } = jobs[index];
+      const { size, theme } = jobs[index];
       for (const { rule, selector, detail } of result || []) {
         violations += 1;
-        console.log([label(jobs[index]), width, theme, rule, selector, detail].map(part => String(part).replace(/\s+/g, ' ').replaceAll('|', '/')).join(' | '));
+        console.log([label(jobs[index]), size, theme, rule, selector, detail].map(part => String(part).replace(/\s+/g, ' ').replaceAll('|', '/')).join(' | '));
       }
     });
     for (const line of broken) console.error(`not checked: ${line}`);

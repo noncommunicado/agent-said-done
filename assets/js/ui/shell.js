@@ -321,7 +321,7 @@
     els.drawer.addEventListener('click', event => {
       if (event.target === els.drawer || event.target.closest('a, [data-close]')) els.drawer.close();
     });
-    window.matchMedia('(min-width: 1100px)').addEventListener('change', event => {
+    window.matchMedia('(min-width: 68.75em)').addEventListener('change', event => {
       if (event.matches) els.drawer.close();
     });
     Course.terms.mount(root);

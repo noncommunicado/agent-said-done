@@ -11,10 +11,10 @@
     for (const { text, sheets } of desks) if (!sheets.length || sheets.length > 3) throw new Error(`desk: "${text}" has ${sheets.length} sheets, 1 to 3 are possible`);
     // On a narrow stage the sheets are larger against the gaps, so that a word still fits on them.
     const sheet = narrow ? 2.6 : 1.5;
-    const edge = narrow ? 0.15 : 0.25; // of the desk around the sheets
-    const floor = narrow ? 0.2 : 0.4;
-    const step = sheet + (narrow ? 0.15 : 0.25);
-    const apart = narrow ? 0.3 : 1.4;
+    const edge = narrow ? 0.1 : 0.25; // of the desk around the sheets
+    const floor = narrow ? 0.1 : 0.4;
+    const step = sheet + (narrow ? 0.1 : 0.25);
+    const apart = narrow ? 1.2 : 1.4; // two sessions must not look like one desk
     const width = sheet + 2 * edge;
     const longest = Math.max(...desks.map(({ sheets }) => sheets.length));
     const length = (longest - 1) * step + width;
@@ -31,7 +31,7 @@
       title: 'Два стола: две сессии агента',
       desc: desks.map(({ text, sheets }) => `${text}: ${sheets.map(sheet => sheet.text).join(', ')}`).join('; '),
       items: [
-        iso.box({ at: [-floor, -floor, 0], size: [2 * width + apart + 2 * floor, length + 2 * floor, 0], tone: 'floor' }),
+        desks.map((desk, i) => iso.box({ at: [i * (width + apart) - floor, -floor, 0], size: [width + 2 * floor, length + 2 * floor, 0], tone: 'floor' })),
         tops.map(({ parts }) => parts),
         desks.map(({ text, side = 'auto', accent = false }, i) => iso.callout({ to: tops[i].board, text, side, accent }))
       ]

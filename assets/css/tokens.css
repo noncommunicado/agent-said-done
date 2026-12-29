@@ -42,6 +42,8 @@
   --code-string: #d6bd8a;
   --code-number: #9fc0d8;
   --code-comment: #9a978f;
+  --code-added: #1d3527; /* behind a line of a diff; --ok and --bad stay for results */
+  --code-removed: #4a2026;
 
   --overlay: rgb(5 6 8 / 0.72);
   --shadow-panel: 0 16px 48px rgb(0 0 0 / 0.4);
@@ -104,10 +106,10 @@
   --drawer-width: 20rem;
   --dialog-width: 28rem;
   --scene-width: 52rem;
+  --task-width: 52rem; /* wider, an answer stands too far from its question */
   --scene-narrow-width: 24rem;
   --empty-art-width: 8rem;
-  --outcome-min: 8.5rem; /* the words under it: room for the longest answer, so the drawing stays in its place */
-  --scene-small-width: 28rem; /* a drawing with controls under it */
+  --outcome-min: 18rem; /* what the switches of 10.5 give: room for the longest answer, so nothing moves */
   --scene-page-width: 34rem; /* a drawing on a page of text: its labels are as large as the text */
   --hint-art-width: 20rem;
   --page-width: 70rem;
@@ -125,6 +127,8 @@
   --art-dash-ghost: 5 4;
   --art-dash-path: 6 5;
   --art-shadow-opacity: 0.28;
+
+  --off-opacity: 0.4; /* a sign that cannot be pressed now; it has no box that could say it */
 
   /* Motion */
   --fast: 120ms;
@@ -167,16 +171,31 @@
   --code-string: #6f5410;
   --code-number: #2b5f83;
   --code-comment: #625f58;
+  --code-added: #d9ecd9;
+  --code-removed: #f8d9d6;
 
   --overlay: rgb(37 38 42 / 0.48);
   --shadow-panel: 0 16px 48px rgb(37 38 42 / 0.18);
 }
 
-@media (min-width: 1280px) {
+/* Large text on a phone: see the end of layout.css */
+@media (max-width: 19.999em) {
+  :root {
+    --space-4: 4px;
+    --space-8: 8px;
+    --space-12: 12px;
+    --space-16: 16px;
+    --space-24: 24px;
+    --space-32: 32px;
+    --space-48: 48px;
+  }
+}
+
+@media (min-width: 80em) {
   :root { --side-width: 24rem; }
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 90em) {
   :root { --side-width: 25rem; }
 }
 
@@ -203,6 +222,8 @@
     --code-string: #000000;
     --code-number: #000000;
     --code-comment: #000000;
+    --code-added: #ffffff;
+    --code-removed: #ffffff;
     --art-floor: #ffffff;
 
     --size-xs: 0.71875rem;

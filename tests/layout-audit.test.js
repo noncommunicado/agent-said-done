@@ -203,3 +203,13 @@ test('a missing Chrome gives 2 and an unknown option gives 3', () => {
   assert.match(missing.stderr, /Chrome/);
   assert.equal(audit(['--width', '375']).status, 3);
 });
+
+test('--text and a width with a height are what the page sees', t => {
+  const args = ['--inject', fixture('text-size.js'), '--routes', '#/1/2', '--themes', 'dark'];
+  const run = audit([...args, '--widths', '1366x640', '--text', '200']);
+  if (withoutChrome(t, run)) return;
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const usual = audit([...args, '--widths', '1366x640']);
+  assert.deepEqual([usual.status, usual.found.map(({ width, rule }) => `${width} ${rule}`)], [1, ['1366x640 console']]);
+  for (const wrong of [['--text', 'big'], ['--text', '1000'], ['--widths', '1366x'], ['--widths', '100x640']]) assert.equal(audit([...args, ...wrong]).status, 3, wrong.join(' '));
+});

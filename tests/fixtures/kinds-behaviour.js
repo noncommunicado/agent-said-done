@@ -68,6 +68,23 @@
         ok(box().scrollTop === 0, 'not scrolled');
         ok(!find('[data-jump]'), 'no way to an answer that is not there');
       },
+      async 'after an error the main button begins the conversation anew'() {
+        const main = () => find('[data-actions] .button--primary');
+        choose(2);
+        ok(find('[data-note]').textContent.endsWith('развилок:\u00a02') && find('[data-note]').checkVisibility(), 'how much of the conversation is left');
+        ok(document.activeElement.matches('[data-choice] + li') && document.activeElement.getBoundingClientRect().top >= 0, 'the answer of the agent is in sight');
+        choose(1);
+        const { forks } = Course.chapters.find(({ id }) => id === 'ch08').steps.find(({ task }) => task).task.variants[0].parts[0];
+        find(`[data-option="${forks[3].options.find(({ correct }) => !correct).id}"]`).click();
+        ok(find('[data-note]').textContent === '' && main().matches('[type=submit]'), 'the end: the answer can be sent');
+        main().click();
+        ok(main().textContent === 'Начать разговор заново', `the main button after an error, got ${main().textContent}`);
+        ok(find('[data-restart]').checkVisibility() === isPhone(), 'the same button at the top on a phone only');
+        main().click();
+        ok(!find('[data-choice]') && find('[data-option]'), 'the conversation from its beginning');
+        ok(main().matches('[type=submit]') && document.activeElement.matches('.chat'), 'the button sends again, the focus is on the conversation');
+        await frames();
+      },
       async 'a conversation with errors opens at the result'() {
         choose(4);
         find('.task [type=submit]').click();

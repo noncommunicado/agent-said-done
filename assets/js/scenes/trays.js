@@ -4,7 +4,7 @@
   'use strict';
 
   const ROWS = 2; // records of a tray stand in two rows, so the picture stays compact on a phone
-  const SIZES = { wide: { gap: 0.25, between: 0.7, edge: 0.3 }, narrow: { gap: 0.08, between: 0.15, edge: 0.1 } }; // in cards
+  const SIZES = { wide: { gap: 0.25, between: 0.7, edge: 0.3 }, narrow: { gap: 0.04, between: 0.5, edge: 0.04 } }; // in cards
 
   function draw({ title, trays }, { iso, narrow }) {
     const most = Math.max(...trays.map(({ records }) => records.length));

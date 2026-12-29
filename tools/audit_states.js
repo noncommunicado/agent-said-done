@@ -395,7 +395,7 @@
 
   // From 1100 px the field is in the header, below that in the drawer.
   function search(text) {
-    if (window.innerWidth < 1100) need('[data-menu]').click();
+    if (!matchMedia('(min-width: 68.75em)').matches) need('[data-menu]').click();
     const field = [...document.querySelectorAll('[data-search] input')].find(input => input.checkVisibility());
     field.focus();
     type(field, text);

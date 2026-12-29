@@ -37,7 +37,8 @@ const TEXT = [
   ['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['accent-text', 'bg'], ['accent-text', 'card'],
   ['accent-text', 'raised'], ['ok', 'card'], ['bad', 'card'], ['art-ink', 'art-paper'], ['art-ink', 'art-accent'],
   ['text', 'art-floor'], ['art-paper', 'art-dark'], ['ok', 'bg'], ['bad', 'bg'], ['bad', 'raised'],
-  ...['word', 'string', 'number', 'comment'].flatMap(name => [[`code-${name}`, 'bg'], [`code-${name}`, 'raised']])
+  ...['word', 'string', 'number', 'comment'].flatMap(name => [[`code-${name}`, 'bg'], [`code-${name}`, 'raised']]),
+  ...['text', 'code-word', 'code-string', 'code-number', 'code-comment'].flatMap(name => [[name, 'code-added'], [name, 'code-removed']])
 ];
 const SHAPES = [['control-line', 'bg'], ['control-line', 'card'], ['focus', 'bg'], ['focus', 'card']];
 

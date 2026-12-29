@@ -162,17 +162,18 @@
     await open(chapter, `#/${number}/${chapter.steps.findIndex(step => step.task) + 1}`, variant);
     if (manner !== 'nothing') parts.forEach((part, index) => CARELESS[part.kind].start(boxOf(index), part, manner));
     let sent = 0;
-    while (sent < 12 && find('.task button[type=submit]') && !saved(number).done && !find('[data-pending]').textContent) {
+    const isClosed = () => Boolean(find('[data-actions] [data-solution]'));
+    while (sent < 12 && !isClosed() && !saved(number).done && !find('[data-pending]').textContent) {
       send();
       sent += 1;
-      if (saved(number).done || !find('.task button[type=submit]') || find('[data-pending]').textContent) continue;
+      if (saved(number).done || isClosed() || find('[data-pending]').textContent) continue;
       const wrong = find('.is-wrong');
       const index = parts.findIndex((part, i) => (wrong ? boxOf(i).contains(wrong) : part.kind === 'select' && !Course.grading.check(part, answersOf(number)[i]).ok));
       if (index < 0) break;
       CARELESS[parts[index].kind].follow(wrong, parts[index], boxOf(index));
     }
     const { done = false, attempts = 0 } = saved(number);
-    return { done, attempts, sent, isClosed: !find('.task button[type=submit]'), asksForMore: find('[data-pending]').textContent !== '' };
+    return { done, attempts, sent, isClosed: isClosed(), asksForMore: find('[data-pending]').textContent !== '' };
   }
 
   window.walk = { ...reader, careless, press, state };

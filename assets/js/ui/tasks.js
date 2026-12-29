@@ -14,9 +14,12 @@
   //                                                 named is the id of the wrong item to point at, or null
   //   read(el, part)          the answer that is in the controls now
   //   pending(part, answer)   why the answer is not complete yet, or ''
+  //   note(part, answer)      optional: what stands beside the button all the time, '' for nothing
   //   summary(result, part)   how many errors there are, without naming them
   //   message(result, part)   optional: { look: 'bad' | 'note', title } of the result, by default «Пока не сходится»
   //   review(part, answer, items)   the explained solution
+  //   restart                 optional: the words of a button that begins the answer anew. For answers that cannot be corrected:
+  //                           after an error it is the main button. The fields hold a button with data-restart that does it
   //   isSecret                optional: true when the solution is never offered; review is shown only after a right answer
   //   label(part, id, answer) optional: the text of a wrong item for the result; by default the text of the item
   //   bind(el, part, change)  optional: adds behaviour. It is called after every draw with a new element, so listeners go
@@ -84,7 +87,7 @@
         <div class="task__result" aria-live="polite" data-result></div>
         <fieldset class="task__parts" aria-labelledby="task-title" data-parts></fieldset>
       </div>
-      <footer class="task__foot"><p class="message message--bad" role="status" data-pending></p><div class="actions" data-actions></div></footer>
+      <footer class="task__foot"><p class="message message--bad" role="status" data-pending></p><p class="muted task__note" data-note></p><div class="actions" data-actions></div></footer>
     </form>`;
     const find = name => el.querySelector(`[data-${name}]`);
     const form = el.querySelector('form');
@@ -119,6 +122,13 @@
       find('pending').textContent = '';
     }
 
+    function drawNote() {
+      find('note').textContent = isClosed() ? '' : parts().map((part, index) => {
+        const { note } = kinds.get(part.kind);
+        return note ? note(part, answerTo(part, index, entry.draft || entry.lastAnswer)) : '';
+      }).join(' ').trim();
+    }
+
     // Without `run` the button sends the answer.
     function drawAction({ label, isMain = false, run = null, name = 'main' }) {
       find('actions').innerHTML = `<button class="button${isMain ? ' button--primary' : ''}" type="${run ? 'button' : 'submit'}" data-once data-${name}>${label}</button>`;
@@ -149,7 +159,15 @@
       find('parts').innerHTML = parts().map((part, index) => partHtml(part, index, '')).join('');
       parts().forEach((part, index) => drawPart(part, index, answerTo(part, index, list), named && named.part === index ? named.id : null));
       drawResult(results, first, closed);
-      if (closed) drawAction({ label: 'Показать разбор', isMain: true, run: showSolution, name: 'solution' });
+      drawMainAction();
+    }
+
+    // An answer that was wrong and has not been touched since cannot earn anything when it is sent again.
+    function drawMainAction() {
+      drawNote();
+      const restart = isDraftSent(entry) && parts().map(part => kinds.get(part.kind).restart).find(Boolean);
+      if (isClosed()) drawAction({ label: 'Показать разбор', isMain: true, run: showSolution, name: 'solution' });
+      else if (restart) drawAction({ label: restart, isMain: true, run: () => find('parts').querySelector('[data-restart]').click(), name: 'again' });
       else drawAction({ label: 'Проверить', isMain: true });
     }
 
@@ -202,6 +220,7 @@
           kind.bind(fresh, part, (next, marked = null) => {
             saveDraft(index, next);
             drawPart(part, index, answerTo(part, index, entry.draft), marked);
+            drawMainAction();
           });
         }
         return fresh;
@@ -223,6 +242,7 @@
 
     function drawSolved() {
       drawHead('Ответ принят');
+      find('note').textContent = '';
       find('result').innerHTML = resultHtml('ok', 'Верно, глава зачтена');
       find('parts').innerHTML = reviewHtml(entry.lastAnswer);
       drawAction({ label: 'Решить ещё раз', run: startNext });

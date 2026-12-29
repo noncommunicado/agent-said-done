@@ -198,7 +198,7 @@
             title: 'Что нашлось после работы агента', columns: ['Изменение', 'Где видно', 'Просили?'],
             rows: [
               { cells: ['<code>find_software.py</code> условие о версии', '<code>git diff</code>', 'Да'] },
-              { cells: ['<code>find_software.py</code> слово <code>requests</code>, это связь с сетью', '<code>git diff</code>', '<strong>Нет</strong>'] },
+              { cells: ['<code>import requests</code> связь с сетью', '<code>git diff</code>', '<strong>Нет</strong>'] },
               { cells: ['<code>send_mail.py</code> новый файл', '<code class="keep">git status -u</code>', '<strong>Нет</strong>'], accent: true }
             ]
           }

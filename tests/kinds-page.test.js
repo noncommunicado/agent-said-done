@@ -13,6 +13,6 @@ test('a conversation opens where it was left, and the solutions can be compared 
   const run = spawnSync(process.execPath, [tool, '--inject', checks, '--routes', '#/8/8,#/9/8', '--widths', '375,1024,1280', '--themes', 'dark'], { encoding: 'utf8' });
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  // at every width: 2 pages, 2 variants with 8 states of dialog, 2 with 10 of verdict, 5 checks
-  assert.match(run.stderr, /^0 violations, 129 views checked/);
+  // at every width: 2 pages, 2 variants with 8 states of dialog, 2 with 10 of verdict, 6 checks
+  assert.match(run.stderr, /^0 violations, 132 views checked/);
 });

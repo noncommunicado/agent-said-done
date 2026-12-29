@@ -62,7 +62,7 @@ jobs:
 
   # Every page and state at every width. The parts run at the same time, together they are the whole site.
   audit:
-    name: Layout, ${{ matrix.font || 'font of the system' }}, part ${{ matrix.part }}
+    name: Layout, ${{ matrix.look.name }}, part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -70,7 +70,12 @@ jobs:
       matrix:
         # Readers with Windows and macOS have other fonts. A wide one shows what does not fit; Linux has DejaVu Sans,
         # which is as wide as Verdana, in place of it.
-        font: ['', 'Verdana, DejaVu Sans']
+        # --text: readers who have set larger text in the browser.
+        look:
+          - { name: font of the system, options: '' }
+          - { name: wide font, options: '--font "Verdana, DejaVu Sans"', font: true }
+          - { name: text 150 %, options: '--text 150' }
+          - { name: text 200 %, options: '--text 200 --widths 375,1280' }
         part: [1, 2, 3]
     env:
       CHROME_TIMEOUT: '90'
@@ -81,9 +86,9 @@ jobs:
         with:
           node-version: '24'
       - name: Wide font
-        if: matrix.font
+        if: matrix.look.font
         run: sudo apt-get update && sudo apt-get install --yes fonts-dejavu-core
 
       # Without Chrome the tool exits with 2, without the font with 3, and the step fails.
       - name: Layout audit
-        run: node tools/layout_audit.mjs --shard "${{ matrix.part }}/3" ${{ matrix.font && format('--font "{0}"', matrix.font) }}
+        run: node tools/layout_audit.mjs --shard "${{ matrix.part }}/3" ${{ matrix.look.options }}
