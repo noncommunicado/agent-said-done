@@ -12,14 +12,15 @@ const ids = list => list.map(item => item.id);
 const ALL = ['agent', 'model', 'prompt', 'context', 'context-window', 'token', 'hallucination', 'tool', 'permission', 'sandbox',
   'plan-mode', 'session', 'agents-md', 'prompt-injection', 'secret', 'synthetic-data', 'anonymization', 'git', 'repository', 'commit',
   'branch', 'diff', 'restore', 'merge-request', 'script', 'input', 'output', 'condition', 'json', 'cli',
-  'terminal', 'criteria', 'edge-case', 'expected-result', 'test', 'regression', 'mcp', 'mcp-server', 'mcp-client', 'elk'];
+  'terminal', 'criteria', 'edge-case', 'expected-result', 'test', 'regression', 'mcp', 'mcp-server', 'mcp-client', 'elk',
+  'log-collector', 'kibana', 'event-code', 'index', 'kql', 'utc'];
 
 // ---------- The list ----------
 
 const real = C.glossary;
 
-test('the glossary has all 40 terms', () => {
-  assert.equal(ALL.length, 40);
+test('the glossary has all 46 terms', () => {
+  assert.equal(ALL.length, 46);
   const missing = ALL.filter(id => !ids(real).includes(id));
   assert.equal(missing.length, 0, `missing terms: ${missing.join(', ')}`);
 });
@@ -72,7 +73,10 @@ const FORMS = {
   agent: ['агенты', 'агентов', 'агентами'],
   secret: ['секреты', 'секретов', 'секретами'],
   model: ['модели', 'моделью', 'моделями'],
-  tool: ['инструменты', 'инструментами', 'tools']
+  tool: ['инструменты', 'инструментами', 'tools'],
+  'log-collector': ['сборщика', 'сборщики', 'сборщиком'],
+  'event-code': ['события', 'событий', 'событие'],
+  index: ['индексы', 'индексах', 'индекса']
 };
 
 test('Russian forms of a name are found, also while they are being typed', () => {
@@ -98,6 +102,8 @@ test('small words and question words do not empty the result', () => {
   assert.equal(first(`глава ${C.chapterNumber('ch02')}`), C.stepHref('ch02'), 'a number is not a small word');
   assert.equal(first('мсп сервер'), '#/glossary/mcp-server');
   assert.equal(first('мсп-клиент'), '#/glossary/mcp-client');
+  for (const query of ['4624', 'код 1102', 'event id']) assert.equal(first(query), '#/glossary/event-code', query);
+  assert.deepEqual(['kibana', 'кибана', 'winlogbeat', 'набор данных', 'часовой пояс'].map(first), ['kibana', 'kibana', 'log-collector', 'index', 'utc'].map(id => `#/glossary/${id}`));
 });
 
 test('a term whose name was typed comes first, whatever stands around it', () => {

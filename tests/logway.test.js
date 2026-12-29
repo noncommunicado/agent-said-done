@@ -9,11 +9,8 @@ const { spawnSync } = require('node:child_process');
 const { loadCourse } = require('./helpers/load.js');
 
 const root = path.join(__dirname, '..');
-const fixture = name => path.join(__dirname, 'fixtures', name);
 const Course = loadCourse();
-require(fixture('logway-chapter.js'));
-
-const { cleared, path: way, drawer } = Course.logwayDemo;
+const [cleared, way, drawer] = ['case', 'path', 'records'].map(id => Course.chapters.find(chapter => chapter.id === 'elk').steps.find(step => step.id === id).scene.props);
 const draw = (props, narrow = false, state = {}) => Course.scene.draw({ type: 'logway', props }, narrow, state);
 const words = html => [...html.matchAll(/<(?:text|tspan)[^>]*>([^<]+)</g)].map(([, text]) => text);
 const count = (list, text) => list.filter(item => item === text).length;
@@ -100,8 +97,8 @@ test('nothing in the scene moves by itself', () => {
 });
 
 test('the button in a browser: it keeps the focus, a double click is one click, the arrows touch their things, and the state stays when the stage changes', t => {
-  const run = spawnSync(process.execPath, [path.join(root, 'tools', 'layout_audit.mjs'), '--inject', fixture('logway-chapter.js'), '--inject', fixture('logway-behaviour.js'),
-    '--routes', '#/97/2,#/97/3', '--widths', '320,1280,1366x640', '--themes', 'dark'], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [path.join(root, 'tools', 'layout_audit.mjs'), '--inject', path.join(__dirname, 'fixtures', 'logway-behaviour.js'),
+    '--routes', ['path', 'records'].map(id => Course.stepHref('elk', id)).join(), '--widths', '320,1280,1366x640', '--themes', 'dark'], { encoding: 'utf8' });
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stderr, /^0 violations, 24 views checked/); // two pages, the erased journal and five checks at three widths

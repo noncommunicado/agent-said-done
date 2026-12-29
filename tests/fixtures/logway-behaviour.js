@@ -6,7 +6,8 @@
   const { frames, until } = window.auditWait;
   const find = selector => document.querySelector(selector);
   const ok = (value, what) => { if (!value) throw new Error(`expected: ${what}`); };
-  const { button: names, status } = Course.logwayDemo.path;
+  const [WAY, DRAWER] = ['path', 'records'].map(id => Course.stepHref('elk', id));
+  const { button: names, status } = Course.chapters.find(({ id }) => id === 'elk').steps.find(({ id }) => id === 'path').scene.props;
   const button = () => find('[data-logway-switch]');
   const outlines = () => document.querySelectorAll('.logway .ink__lost').length;
 
@@ -41,13 +42,13 @@
 
   Course.auditStates ||= [];
   Course.auditStates.push(
-    { route: '#/97/2', name: 'check: arrows', run: arrowsTouch },
-    { route: '#/97/2', name: 'check: arrows, journal erased', run() { button().click(); arrowsTouch(); } },
-    { route: '#/97/3', name: 'check: arrows', run: arrowsTouch }
+    { route: WAY, name: 'check: arrows', run: arrowsTouch },
+    { route: WAY, name: 'check: arrows, journal erased', run() { button().click(); arrowsTouch(); } },
+    { route: DRAWER, name: 'check: arrows', run: arrowsTouch }
   );
   Course.auditStates.push(
     {
-      route: '#/97/2',
+      route: WAY,
       name: 'check: the button',
       run() {
         const first = button();
@@ -71,7 +72,7 @@
       }
     },
     {
-      route: '#/97/2',
+      route: WAY,
       name: 'check: another stage',
       async run() {
         const isNarrow = () => Boolean(find('.logway--narrow'));

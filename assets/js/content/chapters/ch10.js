@@ -90,7 +90,7 @@
           props: {
             title: 'Сервер для ELK', badge: 'Вымышленный пример',
             cards: [
-              { tag: 'Инструмент (tool)', code: 'search_logs', note: 'Найти записи в логах. Вызывает модель.', accent: true },
+              { tag: 'Инструмент (tool)', code: 'search_logs', note: 'Найти записи в ELK по запросу. Вызывает модель.', accent: true },
               { tag: 'Данные (resource)', code: 'elk://help', note: 'Справка по поиску. Подключает программа с агентом.' },
               { tag: 'Готовый запрос (prompt)', code: 'daily-report', note: '«Собери отчёт за день». Выбираете вы.' }
             ]
