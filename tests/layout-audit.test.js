@@ -135,10 +135,10 @@ test('a state that never opened and a course without steps stop the audit', t =>
 });
 
 // Starts a long audit whose temporary files go to an own folder, and disturbs it once `ready` returns a value.
-async function disturb(ready, act) {
+async function disturb(ready, act, args = () => []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'layout-audit-test-'));
   try {
-    const child = spawn(process.execPath, [tool], { env: { ...process.env, TMPDIR: dir }, stdio: ['ignore', 'ignore', 'pipe'] });
+    const child = spawn(process.execPath, [tool, ...args(dir)], { env: { ...process.env, TMPDIR: dir }, stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
     child.stderr.on('data', data => { stderr += data; });
     const ended = new Promise(resolve => { child.once('close', resolve); });
@@ -174,8 +174,10 @@ test('a signal while Chrome starts leaves nothing behind', posix, async t => {
 });
 
 test('a crash of Chrome ends the audit at once', posix, async t => {
-  const start = Date.now();
-  const run = await disturb(dir => Date.now() - start > 1500 && chromeId(dir), (child, id) => process.kill(id, 'SIGKILL'));
+  // The first picture on the disk means that the audit is at work, on a slow machine too.
+  const shots = dir => path.join(dir, 'shots');
+  const atWork = dir => fs.existsSync(shots(dir)) && fs.readdirSync(shots(dir)).length > 0;
+  const run = await disturb(dir => atWork(dir) && chromeId(dir), (child, id) => process.kill(id, 'SIGKILL'), dir => ['--shots', shots(dir)]);
   if (withoutChrome(t, run)) return;
   assert.deepEqual([run.status, run.left], [3, []], run.stderr);
   assert.match(run.stderr, /\d+ views, because Chrome stopped|Chrome closed the connection/);
