@@ -14,7 +14,7 @@
   const WIDE_DOOR = [0.9, 4.3]; // there is room for a plate on it
   // Rows on the screen: two, three and two sheep.
   const PLACES = [[2.7, 0.9], [0.9, 2.7], [4.5, 1.2], [2.8, 2.8], [1.3, 4.5], [4.5, 3], [3, 4.6]];
-  const FACING = ['left', 'right', 'right', 'right', 'left', 'right', 'left'];
+  const FACING = ['left', 'right', 'left', 'right', 'left', 'left', 'left']; // the heads are away from the gate and its plate
   const OUTSIDE = [7.5, 3.7];
 
   // The tag hangs on the ear. It is larger than life: the whole step is about it.
@@ -73,7 +73,7 @@
       const words = `${inside.length} из ${sheep.length}!`;
       return [
         shepherd(at, true),
-        props.cloud(iso, [at[0], at[1], 3.5], { lines: [words], shift: narrow ? 40 : 56, lift: 10 }),
+        props.cloud(iso, [at[0], at[1], 3.5], { lines: [words], shift: narrow ? 8 : 20, lift: 12 }),
         place(OUTSIDE, { facing: 'right' }),
         props.person(iso, [narrow ? 7.3 : 7.7, 1.2, 0], { pose: 'show', size: 3.2, facing: 'left' }),
         label('shepherd', [...at, 0], 'bottom'),

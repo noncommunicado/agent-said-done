@@ -71,16 +71,16 @@
   });
 
   // options: name and version (null: there is none), or text; outcome: ok, failed;
-  // state: paper, lost (a dashed outline where it should be), struck (it must not be here);
+  // state: paper, lost (a dashed outline where it should be), struck (it must not be here), quiet (paler: not the main thing);
   // mark: ok, bad (a sign of the check at the corner; a struck record has bad); size: from cardSize.
   props.card = function card(iso, at, { size = null, axis = 'x', state = 'paper', mark = state === 'struck' ? 'bad' : '', accent = false, ...record }) {
-    if (!['paper', 'lost', 'struck'].includes(state)) throw new Error(`card: no state "${state}"`);
+    if (!['paper', 'lost', 'struck', 'quiet'].includes(state)) throw new Error(`card: no state "${state}"`);
     const { width, height, thick } = size || props.cardSize(iso, [record]);
     const words = cardWords(iso, record);
     const lost = state === 'lost';
     const tone = lost ? 'text' : 'ink';
     const sheet = iso.prism({
-      at, size: stand(axis, width, height, lost ? 0 : thick), axis, radius: iso.grid(5), tone: lost ? 'none' : accent ? 'accent' : 'paper', front: 'top', hatch: false,
+      at, size: stand(axis, width, height, lost ? 0 : thick), axis, radius: iso.grid(5), tone: lost ? 'none' : accent ? 'accent' : 'paper', front: state === 'quiet' ? 'left' : 'top', hatch: false,
       face(pen, w, h) {
         const row = rowOf(iso);
         const second = words.name ? h / 2 + row / 2 : h / 2;
@@ -116,11 +116,11 @@
         const first = PAD + row / 2 + 1;
         const under = words.length ? first + (words.length - 0.5) * row + 5 : PAD + 5;
         const room = h - under - (real ? 28 : 3);
-        const fold = Math.min(11, w * 0.24);
+        const fold = axis === 'z' ? 0 : Math.min(11, w * 0.24); // on a lying sheet a turned corner looks like a sign of its own
         return [
           struck ? pen.path(iso.narrow ? 'cross' : 'strike', `M9 9L${w - 9} ${h - 9}M${w - 9} 9L9 ${h - 9}`) : '',
-          pen.path('side', `M${w - fold} 0L${w - fold} ${fold}L${w} ${fold}Z`),
-          words.map(([text, strong], i) => pen.text(text, w / 2 - (i ? 0 : 4), first + i * row, { strong })).join(''),
+          fold ? pen.path('side', `M${w - fold} 0L${w - fold} ${fold}L${w} ${fold}Z`) : '',
+          words.map(([text, strong], i) => pen.text(text, w / 2 - (i || !fold ? 0 : 4), first + i * row, { strong })).join(''),
           scribble(pen, PAD + 3, under, w - 2 * PAD - 16, Math.min(lines, Math.floor(room / 7))),
           real ? signs.lock(pen, w / 2, h - 15) : ''
         ].join('');

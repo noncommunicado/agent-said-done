@@ -180,7 +180,13 @@ async function withChrome(work) {
     chrome.kill('SIGKILL');
     await gone;
     chrome.stderr.destroy();
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    try {
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 });
+    } catch (error) {
+      // On Windows a helper process of Chrome can hold its folder longer than Chrome lives. The site is not to blame for that.
+      if (process.platform !== 'win32') throw error;
+      console.warn(`left behind: ${profile} (${error.code})`);
+    }
   }
 }
 
