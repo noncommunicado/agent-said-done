@@ -20,7 +20,6 @@
     ['Вы: пишете', (iso, p) => p.person(iso, MIDDLE, { holds: 'pencil' })],
     ['Коллега: думает', (iso, p) => p.person(iso, MIDDLE, { colleague: true, pose: 'think', facing: 'left' })],
     ['Робот, вы и овца рядом', (iso, p) => [p.robot(iso, [1, 3.2, 0]), p.person(iso, [2.2, 2, 0]), iso.sheep([3.4, 1, 0], { size: 1.8, mark: true })]],
-    ['Мысль', (iso, p) => [p.robot(iso, MIDDLE, { state: 'think' }), p.thought(iso, [2.3, 1.5, 2])]],
 
     ['Карточка: версия, успех, сбой', (iso, p) => row(iso, p, [{ version: '5.1' }, { version: '5.1', outcome: 'ok' }, { version: '4.9', outcome: 'failed' }])],
     ['Карточка: нет версии, короткий текст', (iso, p) => row(iso, p, [{ version: null }, { text: '4625' }, { name: '7-Zip', version: '21.0' }])],
@@ -83,7 +82,13 @@
     ['Реплики', (iso, p) => [p.person(iso, [0.8, 2.4, 0]), p.bubble(iso, [0.8, 2.4, 2.8], { lines: ['Все', 'на месте?'] }), p.person(iso, [2.8, 0.8, 0], { colleague: true, facing: 'left' }), p.bubble(iso, [2.8, 0.8, 2.8], { lines: ['Да!'], shift: 12 })]],
     ['Мысль словами', (iso, p) => [p.robot(iso, MIDDLE, { state: 'think' }), p.cloud(iso, [2.3, 1.7, 2], { lines: ['Наверное,', '5.10 < 5.2'], mark: 'bad' })]],
     ['Имя под предметом', (iso, p) => [p.robot(iso, MIDDLE), p.nameplate(iso, [2.5, 2.5, 0], { text: 'Читает' })]],
-    ['Корзина: смятые листы, выброшенный файл', (iso, p) => [p.bin(iso, [1, 2.8, 0], { beside: true }), p.bin(iso, [2.8, 1, 0], { sheet: true })]]
+    ['Корзина: смятые листы, выброшенный файл', (iso, p) => [p.bin(iso, [1, 2.8, 0], { beside: true }), p.bin(iso, [2.8, 1, 0], { sheet: true })]],
+    ['Загон с калиткой', (iso, p) => p.fold(iso, { size: 4, door: [1.2, 2.8] })],
+    ['Загон, калитка открыта', (iso, p) => p.fold(iso, { size: 3, door: [0.8, 2], open: true })],
+    ['Облачко с рисунком', (iso, p) => [p.robot(iso, [2.6, 1.6, 0]), p.cloud(iso, [2.6, 1.6, 2.3], { side: 'left', size: 2.4, draw: pen => p.signs.ok(pen, 0, 0, 14) })]],
+    ['Неудачная правка и черновики', (iso, p) => [p.draft(iso, [1, 0.8, 0], { title: 'Правка', size: [2.2, 1.8], struck: true }), p.crumple(iso, [1, 3.2, 0]), p.crumple(iso, [1.8, 3.4, 0], { side: -1 })]],
+    ['Доска со списком проверок', (iso, p) => p.board(iso, [1, 0.6, 0], { title: 'Проверки', rows: [{ text: 'Первая', done: true }, { text: 'Вторая' }], foot: { text: 'Принято', lost: true } })],
+    ['Вы отмечаете пункт, штамп ждёт', (iso, p) => [p.writer(iso, [2.4, 1, 0]), p.stamp(iso, [1.6, 2.8, 0])]]
   ];
 
   if (typeof document === 'undefined') return;

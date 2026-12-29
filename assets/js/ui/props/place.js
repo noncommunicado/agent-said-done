@@ -1,4 +1,4 @@
-// Places and what stands in the way: trays and boxes, a sign on a post, a wall, a door, a barrier, a desk, a cloud of thought.
+// Places and what stands in the way: trays and boxes, a sign on a post, a wall, a door, a turnstile, a barrier, a desk.
 // at is the lower corner nearest to the back. axis: where the front looks, 'x' to the right or 'y' to the left.
 (function (Course) {
   'use strict';
@@ -135,19 +135,5 @@
       leg(0.08, 0.08), leg(w - 0.22, 0.08), leg(0.08, d - 0.22), leg(w - 0.22, d - 0.22),
       iso.prism({ at: [x, y, z + height - 0.12], size: [w, d, 0.12], radius: 0.08 })
     );
-  };
-
-  // ---------- A cloud of thought over a head ----------
-
-  // at: the head; the cloud hangs up and to the side ('right' or 'left'). text: a short word in it.
-  props.thought = function thought(iso, at, { text = '?', size = 1.4, side = 'right' } = {}) {
-    return iso.figure(at, {
-      tall: 74, wide: 96, size, side: side === 'left' ? -1 : 1,
-      draw: pen => [
-        pen.oval('paper', 4, -4, 3.5), pen.oval('paper', 12, -14, 5.5),
-        pen.path('paper', 'M16 -28Q6 -30 8 -41Q8 -52 20 -52Q24 -66 40 -63Q54 -72 64 -60Q80 -60 79 -46Q84 -32 69 -28Q60 -20 48 -25Q34 -18 26 -26Q20 -26 16 -28Z'),
-        pen.text(text, 44, -44, { strong: true })
-      ].join('')
-    });
   };
 })(globalThis.Course = globalThis.Course || {});

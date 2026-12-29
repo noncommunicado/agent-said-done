@@ -35,11 +35,14 @@
 | Запрет | `wall`, `door` | `door`: `open`, `closed`, `locked`; `label` |
 | Проход и пост охраны | `turnstile`, `barrier` | `turnstile`: `open`, `width`; `barrier`: `up` |
 | Контекст | `desk` | `size`; вещи ставьте на `deskTop` |
-| Догадка | `thought` | `text`, `side` |
 | Реплика | `bubble` | `lines`: слова в кавычках не нужны; `at`: голова говорящего; `shift`: сдвиг в сторону, в единицах рисунка |
-| Мысль словами | `cloud` | `lines`, `mark`: `ok`, `bad`; `shift`, `lift`; у результата есть `tip`, верх облака для подписи. Размер заранее: `cloudHalf` |
+| Мысль | `cloud` | словами: `lines`, `shift`, `lift`, размер заранее `cloudHalf`; рисунком: `draw(pen, x, y, scale)`, `size`, `side`, `rise`; `mark`: `ok`, `bad`; у результата есть `tip`, верх облака для подписи |
 | Имя под предметом на телефоне | `nameplate` | `text`, `accent` |
 | Выброшенное | `bin` | `sheet`: в корзине целый лист; `beside`: смятый лист рядом |
+| Загон с калиткой | `fold` | `size`, `door`: откуда и докуда калитка, `open`. Пастух: `Course.shepherd`, `worried`: хмурится |
+| Лист на столе, неудачная правка | `draft`, `crumple` | `draft`: `title`, `struck` (перечёркнут), `accent`; `crumple`: смятый лист |
+| План, список проверок на доске | `board` | `title`, `rows`: `{ text, done }`, пустой `text`: просто строка; `foot`: `{ text }` с галочкой или `{ text, lost: true }`, место для штампа. Размер заранее: `boardSize` |
+| Вы пишете на доске; принять работу | `writer`, `stamp` | карандаш смотрит туда же, куда человек; штамп стоит, пока принимать рано |
 | Снимок Git | `photo`, `photoRope` | `caption`, `id` (мелко), `broken`, `empty`, `accent`, `mark` |
 | Папка проекта, файлы рядом | `project` | `files`: `{ name, accent }`. Размер заранее: `projectSize` |
 | Снимок этой папки крупно | `print` | `files`, `tall`: высота картинки, `foot`: поле под ней |

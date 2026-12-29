@@ -229,6 +229,28 @@ test('ch07: on the step about failed installations only the old version gives th
   assert.deepEqual(sceneOf('ch07', 'failed').props.records, [{ version: '4.9', outcome: 'failed', state: 'struck' }, { version: '6.0', outcome: 'failed', stop: 2 }]);
 });
 
+test('ch07: the rulers show the order of numbers and of text, and the scripts split them there', () => {
+  const report = (script, versions) => versions.filter(version => Course.sim.run(script, [{ host: 'PC-1', name: 'NetPult', version, status: 0 }]).report.length);
+  const check = ({ versions, split }, script) => assert.deepEqual(report(script, versions), versions.slice(0, split), script);
+  const [border] = sceneOf('ch07', 'border').props.rulers;
+  check(border, 'correct');
+  assert.equal(border.versions[border.split], '5.2');
+  const [numbers, text] = sceneOf('ch07', 'trap').props.rulers;
+  check(numbers, 'correct');
+  check(text, 'text-compare');
+  assert.deepEqual([...numbers.versions].sort(), text.versions);
+  assert.deepEqual([numbers.mark, text.mark], [{ at: '5.10', sign: 'ok' }, { at: '5.10', sign: 'bad' }]);
+});
+
+test('gatekeeper, ruler and sessions: wrong numbers are errors that name the problem', () => {
+  const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
+  assert.throws(draw('gatekeeper', { sheep: [{}] }), /gatekeeper: 1 sheep, the fold is for 7/);
+  assert.throws(draw('gatekeeper', { sheep: Array(7).fill({}) }), /gatekeeper: no sheep with a mark/);
+  assert.throws(draw('ruler', { sides: [['a'], ['b']], rulers: [{ versions: ['5.1', '5.2'], split: 2 }] }), /ruler: split 2 of 2 versions/);
+  assert.throws(draw('sessions', { desks: [] }), /sessions: 0 desks instead of 2/);
+  assert.throws(draw('sessions', { desks: [{ text: 'А', sheets: [], litter: 9 }, { text: 'Б', sheets: [] }] }), /sessions: at most 4 crumpled drafts/);
+});
+
 // ---------- Chapter 10 ----------
 
 test('ch10: real records are never connected, not even for reading', () => {

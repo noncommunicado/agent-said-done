@@ -26,7 +26,7 @@
       },
       draw(to) {
         const [x, y] = to(at);
-        return `<g class="ink">${picture(penAt({ x, y, baseline: iso.TO_BASELINE }))}</g>`;
+        return `<g class="ink">${picture(penAt({ x, y, baseline: iso.TO_BASELINE }), x, y)}</g>`;
       }
     };
   }
@@ -57,18 +57,28 @@
 
   // ---------- What somebody has in mind ----------
 
-  // at: the head. side: where the cloud hangs; shift: how far its middle is from the head, in units.
+  // at: the head. In the cloud there are words (lines) or a picture (draw).
+  // lines: shift: how far the middle of the cloud is from the head to the side, lift: how high it hangs, both in units.
+  // draw(pen, x, y, scale): the picture around (x, y), the middle of the cloud. pen works in units of a design 120 by 84 around
+  // that middle; x, y and scale (units of the drawing in one of the design) are for pictures that do not use the pen.
+  // size: the width of such a cloud in steps of the grid; side: 'right' or 'left' of the head; rise: how much higher it hangs.
+  // mark: ok, bad: a sign at its corner.
+  const [WIDE, TALL] = [120, 84];
+  const CURL = 9; // units: how far the curls reach out
   const cloudSize = (iso, lines) => {
     const inner = [widest(iso, lines) + (iso.narrow ? 6 : 14), lines.length * iso.lineHeight() + 6];
     return { inner, rx: inner[0] / 2 + 12, ry: inner[1] / 2 + 10 };
   };
-  const CURL = 9; // units: how far the curls reach out
-  // Half of the width of a cloud, in units: to keep it inside of a narrow picture.
+  // Half of the width of a cloud with words, in units: to keep it inside of a narrow picture.
   props.cloudHalf = (iso, lines) => cloudSize(iso, lines).rx + CURL;
 
-  props.cloud = function cloud(iso, at, { lines, shift = 34, lift = 30, mark = '' } = {}) {
-    const { inner, rx, ry } = cloudSize(iso, lines);
-    const [cx, cy] = [shift, -lift - ry - 6];
+  props.cloud = function cloud(iso, at, { lines = null, draw = null, shift = 34, lift = 30, size = 3, side = 'right', rise = 0, mark = '' } = {}) {
+    if (!lines === !draw) throw new Error('cloud: words or a picture, one of them');
+    const unit = 1 / iso.grid(1);
+    const scale = size * unit / WIDE;
+    const { inner, rx, ry } = lines ? cloudSize(iso, lines) : { inner: null, rx: WIDE * scale / 2 - CURL, ry: TALL * scale / 2 - CURL };
+    const [cx, high] = lines ? [shift, lift] : [(side === 'left' ? -1 : 1) * WIDE * scale / 2, 6 * scale + rise * unit];
+    const cy = -high - ry - 6;
     // Curls around a rounded outline: each one is a curve that bulges out.
     const count = Math.max(8, 2 * Math.round((rx + ry) / 17));
     const point = (i, out = 1) => {
@@ -78,11 +88,14 @@
       return `${(cx + rx * c * round * out).toFixed(1)} ${(cy + ry * s * round * out).toFixed(1)}`;
     };
     const outline = `M${point(0)}${Array.from({ length: count }, (_, i) => `Q${point(i + 0.5, 1.3)} ${point(i + 1)}`).join('')}Z`;
+    // Bubbles from the head to the near end of the cloud, larger and larger.
+    const foot = [Math.abs(cx) < rx * 0.7 ? cx * 0.4 : cx - Math.sign(cx) * rx * 0.7, -high - 2];
+    const chain = Math.max(2, Math.min(6, Math.round(Math.hypot(...foot) / 15)));
+    const bubbles = pen => Array.from({ length: chain }, (_, i) => pen.oval('paper', foot[0] * (i + 0.35) / chain, -5 + (foot[1] + 5) * (i + 0.35) / chain, 3 + 3 * i / chain)).join('');
     const tip = [at[0] + iso.grid(cx) / 1.732, at[1] - iso.grid(cx) / 1.732, at[2] - iso.grid(cy - ry)]; // the top of the cloud, for a caption
-    const picture = overlay(iso, at, [Math.min(0, cx - rx - CURL), cy - ry - CURL, Math.max(0, cx + rx + CURL), 0], pen => [
-      pen.oval('paper', shift * 0.12, -7, 3.6), pen.oval('paper', shift * 0.34, -lift * 0.62, 5.6),
-      pen.path('paper', outline),
-      words(iso, pen, lines, cx, cy, inner[0]),
+    const picture = overlay(iso, at, [Math.min(0, cx - rx - CURL), cy - ry - CURL, Math.max(0, cx + rx + CURL), 0], (pen, x, y) => [
+      bubbles(pen), pen.path('paper', outline),
+      lines ? words(iso, pen, lines, cx, cy, inner[0]) : draw(penAt({ x: x + cx, y: y + cy, scale, baseline: iso.TO_BASELINE }), x + cx, y + cy, scale),
       mark ? props.signs[mark](pen, cx + rx - 2, cy - ry + 2, 10) : ''
     ].join(''));
     return { ...picture, tip };

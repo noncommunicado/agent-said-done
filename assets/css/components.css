@@ -523,6 +523,12 @@ dialog::backdrop { background: var(--overlay); }
 .art .ink__words--paper { fill: var(--art-paper); }
 .art .ink__words--text { fill: var(--text); }
 
+/* Chapters 7 to 9 */
+.ink .ink__tick { fill: none; stroke: var(--art-ink); stroke-width: var(--art-stroke-staff); }
+.ink .ink__cross { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-path); } /* a thin strike: the word under it stays readable on a phone */
+.ink .ink__gap { fill: none; stroke: var(--art-ink); stroke-dasharray: var(--art-dash-ghost); }
+.iso .iso__plank { fill: var(--art-paper-side); }
+
 /* The sheep */
 .sheep path, .sheep ellipse, .sheep rect { stroke: var(--art-ink); stroke-width: var(--art-stroke-strong); }
 .sheep .sheep__shadow { fill: var(--art-hatch); fill-opacity: var(--art-shadow-opacity); stroke: none; }

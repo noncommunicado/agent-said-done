@@ -195,11 +195,12 @@
           <p>Вспомните стол из главы${NB}2. Когда на нём бумаги нескольких дел, нужный лист теряется среди чужих. Агент путается так же. Для новой задачи начните новую сессию.</p>`,
         facts: Course.agentSwitch.facts('new-session'),
         scene: {
-          type: 'desk',
+          type: 'sessions',
           props: {
+            title: 'Два стола: у каждой сессии свой агент и свои бумаги',
             desks: [
-              { text: 'Сессия 1: NetPult', sheets: [{ text: 'Запрос', accent: true }, { text: 'Скрипт' }, { text: 'Логи' }], side: 'top', accent: true },
-              { text: 'Сессия 2: другая задача', sheets: [{ text: 'Запрос' }, { text: 'Письмо' }], side: 'bottom' }
+              { text: 'Сессия 1: NetPult', state: 'work', sheets: [{ title: 'Запрос' }, { title: 'Скрипт' }, { title: 'Логи' }], accent: true },
+              { text: 'Сессия 2: другая задача', sheets: [{ title: 'Запрос' }, { title: 'Письмо' }] }
             ]
           }
         }
@@ -211,11 +212,10 @@
         note: 'Команды агент может запускать и в режиме плана. Снимок в Git сделайте до начала разговора.',
         facts: Course.agentSwitch.facts('plan'),
         scene: {
-          type: 'gate',
+          type: 'consent',
           props: {
-            input: 'План', report: 'Правка скрипта', aside: 'Уточнить план',
-            conditions: [{ text: 'Ваше согласие', accent: true }],
-            records: [{ text: 'Да' }, { text: 'Нет', stop: 1 }]
+            title: 'Человек ставит согласие под планом, агент ждёт', plan: 'План', rows: 3, consent: 'Согласен', thought: 'Можно?',
+            captions: { robot: 'Без согласия не начнёт', person: 'Решаете вы' }, accent: 'person'
           }
         }
       },
@@ -275,11 +275,12 @@
         body: `<p>Вы дважды просили исправить одно и то же, а ошибка осталась. Третья просьба редко помогает: неудачные правки лежат в контексте и сбивают агента.</p>
           <p>Верните файл из снимка и откройте новую сессию. В запрос допишите то, что узнали: пример, на котором скрипт ошибся, и верный ответ.</p>`,
         scene: {
-          type: 'desk',
+          type: 'sessions',
           props: {
+            title: 'Старый стол завален неудачными правками, на новом только запрос и пример',
             desks: [
-              { text: 'Старая сессия', sheets: [{ text: 'Правка', off: true }, { text: 'Правка', off: true }, { text: 'Правка', off: true }], side: 'top' },
-              { text: 'Новая сессия', sheets: [{ text: 'Запрос' }, { text: 'Пример', accent: true }], side: 'bottom', accent: true }
+              { text: 'Старая сессия', state: 'think', thought: '?', litter: 4, sheets: [{ title: 'Правка', struck: true }, { title: 'Правка', struck: true }, { title: 'Правка', struck: true }] },
+              { text: 'Новая сессия', sheets: [{ title: 'Запрос' }, { title: 'Пример', accent: true }], accent: true }
             ]
           }
         }
