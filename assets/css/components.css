@@ -889,7 +889,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 /* Scene «tests-levels»: the frame of «access», but the words are always beside the picture where there is room */
 @container (min-width: 32rem) {
   .access--beside .access__grid { grid-template: "switches switches" auto "picture outcome" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
-  .access--beside .access__switches { grid-area: switches; }
+  .access--beside .access__switches { grid-area: switches; grid-template-columns: repeat(3, auto); } /* as wide as its word */
   .access--beside .access__outcome { grid-area: outcome; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
   .access--beside .access__words { grid-template-columns: minmax(0, 1fr); }
 }

@@ -72,7 +72,7 @@
       desc: `Робот повторяет цикл: запускает тесты, читает ошибку, исправляет скрипт. На табличке у выхода написано: «${limit.join(' ')}». После трёх неудачных исправлений он останавливается и рассказывает вам`,
       art: narrow ? 300 : 0,
       items() {
-        const side = iso.least(4.2, narrow ? 120 : 235); // of the square the way goes along
+        const side = iso.least(narrow ? 3.8 : 4.2, narrow ? 104 : 235); // of the square the way goes along
         const laptop = props.laptop(iso, [0.1, 0.1, 0], { axis: 'x', width: iso.least(1.5, narrow ? 50 : 90) });
         const report = props.clipboard(iso, [side - 0.3, 0.1, 0], { axis: 'x', ...(narrow ? { lines: 3, size: [iso.least(1.3, 42), iso.least(1.6, 52)] } : { title: 'Тест', rows: ['упал'] }), mark: 'bad' });
         const code = props.page(iso, [side - 0.3, side - 0.5, 0], { axis: 'x', lines: narrow ? 5 : 7, size: [iso.least(1.15, narrow ? 40 : 66), iso.least(1.45, narrow ? 50 : 84)] });
@@ -80,7 +80,7 @@
         const words = narrow ? limit.slice(-1) : limit;
         const board = props.signSize(iso, words);
         const sign = props.sign(iso, [0.1, side + 0.3, 0], { lines: words, axis: 'x', under: iso.least(0.6, 18), accent: true });
-        const you = props.person(iso, [0.9, side + 0.3 + board.width + iso.least(1.1, narrow ? 34 : 44), 0], { size: iso.least(2.95, narrow ? 84 : 128) });
+        const you = props.person(iso, [0.9, side + 0.3 + board.width + (narrow ? iso.least(0.9, 26) : iso.least(1.1, 44)), 0], { size: iso.least(2.95, narrow ? 84 : 128) });
         const lane = 0.95;
         const back = code.min[1] + 0.35;
         return [
