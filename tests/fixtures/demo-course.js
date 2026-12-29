@@ -8,7 +8,7 @@
     if (!Course.chapters.some(item => item.id === id)) Course.addChapter({ ...demo, id, number, title });
   }
 
-  const pause = () => new Promise(resolve => { setTimeout(resolve, 60); });
+  const { frames, go } = window.auditWait;
 
   // The current chapter is visible as a whole and lies outside the fades.
   function check(box, what) {
@@ -35,10 +35,9 @@
       Object.assign(style, { height: inDrawer ? '400px' : 'var(--lesson-min)', minHeight: '0' }); // the lowest height of a step on a desktop
       const numbers = Course.outline.map(item => item.number);
       for (const number of [...numbers, ...[...numbers].reverse()]) {
-        window.location.hash = `#/${number}/1`;
-        await pause();
+        await go(`#/${number}/1`);
         if (inDrawer) document.querySelector('[data-menu]').click();
-        await pause();
+        await frames();
         check(document.querySelector(inDrawer ? '[data-drawer-body]' : '.sidebar .tree__nav'), `chapter ${number}`);
         if (inDrawer) drawer.close();
       }

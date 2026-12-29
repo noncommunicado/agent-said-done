@@ -80,6 +80,34 @@ test('a page without violations gives 0, a wrong address and a wrong state do no
   }
 });
 
+test('another font is measured, an unknown one stops the audit', t => {
+  const common = ['--url', fixture('layout-font.html'), '--widths', '375', '--themes', 'dark'];
+  const own = audit(common);
+  if (withoutChrome(t, own)) return;
+  assert.equal(own.status, 0, own.stdout + own.stderr);
+  // The first name is not installed anywhere, the second one is a font that every browser has.
+  const wide = audit([...common, '--font', 'No Such Font, monospace']);
+  assert.equal(wide.status, 1, wide.stderr);
+  assert.deepEqual(wide.found.map(({ rule, selector }) => [rule, selector]), [['clipped', 'p.text'], ['clipped', 'p.code']]);
+  const code = audit([...common, '--code-font', 'monospace']);
+  assert.deepEqual(code.found.map(({ selector }) => selector), ['p.code']);
+  const unknown = audit([...common, '--font', 'No Such Font']);
+  assert.equal(unknown.status, 3);
+  assert.match(unknown.stderr, /Chrome has no font "No Such Font"/);
+});
+
+test('the parts of an audit are the whole of it', t => {
+  const common = ['--url', fixture('layout-cases.html'), '--routes', '#ok-table,#spills,#button-spills,#ok-stuck-bar', '--widths', '375', '--themes', 'dark'];
+  const whole = audit(common);
+  if (withoutChrome(t, whole)) return;
+  const parts = ['1/3', '2/3', '3/3'].map(shard => audit([...common, '--shard', shard]));
+  const views = ({ stderr }) => Number(stderr.match(/(\d+) views checked/)[1]);
+  assert.equal(parts.reduce((sum, part) => sum + views(part), 0), views(whole));
+  assert.deepEqual(parts.flatMap(({ found }) => found.map(({ route }) => route)).sort(), whole.found.map(({ route }) => route).sort());
+  assert.ok(whole.found.length > 0);
+  for (const shard of ['0/3', '4/3', '3', 'x/y']) assert.equal(audit([...common, '--shard', shard]).status, 3, shard);
+});
+
 test('a state that never opened and a course without steps stop the audit', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'layout-audit-test-'));
   const script = (name, code) => {

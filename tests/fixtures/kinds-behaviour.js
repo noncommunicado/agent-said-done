@@ -3,7 +3,7 @@
 (function (Course) {
   'use strict';
 
-  const pause = (ms = 80) => new Promise(resolve => { setTimeout(resolve, ms); });
+  const { frames, go } = window.auditWait;
   const find = selector => document.querySelector(selector);
   const ok = (value, what) => { if (!value) throw new Error(`expected: ${what}`); };
   const isPhone = () => window.innerWidth < 900; // there the page scrolls, not the task
@@ -11,10 +11,8 @@
   const topOf = selector => find(selector).getBoundingClientRect().top;
 
   async function reopen(hash) {
-    window.location.hash = '#/';
-    await pause();
-    window.location.hash = hash;
-    await pause(200);
+    await go('#/');
+    await go(hash);
   }
 
   function choose(count) {
@@ -83,11 +81,11 @@
         for (const line of ['PC-119', 'PC-123']) {
           find('[data-tab="A"]').click();
           centre(`[value="A/${line}"]`);
-          await pause();
+          await frames();
           tabsAreInSight();
           const before = topOf(`[value="A/${line}"]`);
           find('[data-tab="C"]').click();
-          await pause();
+          await frames();
           tabsAreInSight();
           const after = topOf(`[value="C/${line}"]`);
           ok(Math.abs(after - before) <= 1, `${line} stays at ${before}, got ${after}`);

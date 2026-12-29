@@ -29,7 +29,6 @@ jobs:
             python: '3.9'
           - os: ubuntu-latest
             python: '3.15'
-            audit: true # the audit of the whole site runs on this leg only
     env:
       CHROME_TIMEOUT: '90' # seconds; the runners are slow when several Chromes start at once
 
@@ -61,7 +60,30 @@ jobs:
       - name: Node tests
         run: node --test "tests/*.test.js"
 
-      # Without Chrome the tool exits with 2 and the step fails.
-      - name: Layout audit of the whole site
-        if: matrix.audit
-        run: node tools/layout_audit.mjs
+  # Every page and state at every width. The parts run at the same time, together they are the whole site.
+  audit:
+    name: Layout, ${{ matrix.font || 'font of the system' }}, part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Readers with Windows and macOS have other fonts. A wide one shows what does not fit; Linux has DejaVu Sans,
+        # which is as wide as Verdana, in place of it.
+        font: ['', 'Verdana, DejaVu Sans']
+        part: [1, 2, 3]
+    env:
+      CHROME_TIMEOUT: '90'
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Wide font
+        if: matrix.font
+        run: sudo apt-get update && sudo apt-get install --yes fonts-dejavu-core
+
+      # Without Chrome the tool exits with 2, without the font with 3, and the step fails.
+      - name: Layout audit
+        run: node tools/layout_audit.mjs --shard "${{ matrix.part }}/3" ${{ matrix.font && format('--font "{0}"', matrix.font) }}

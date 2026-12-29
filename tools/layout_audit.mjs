@@ -9,20 +9,26 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const USAGE = `node tools/layout_audit.mjs [--routes "#/,#/1/3"] [--widths 320,375,768,1024,1280,1440,1920] [--themes dark,light]
-    [--shots DIR] [--state FILE] [--inject FILE]… [--url FILE_OR_URL]
+    [--font NAME_OR_FILE] [--code-font NAME_OR_FILE] [--shard 1/3] [--shots DIR] [--state FILE] [--inject FILE]… [--url FILE_OR_URL]
 Without --routes: all pages, all steps of all chapters, and the interactive states.
+--font: measures the site with this font instead of the system one, for texts and for code: "Verdana", or a list of names
+  like in CSS, or a file with a font. --code-font: another one for code. A font that is not there stops the audit with code 3.
+--shard 2/3: only the second third of the pages and states. The parts can run at the same time, together they are everything.
 --state FILE: JSON that is put into localStorage before the page loads.
 --inject FILE: a script that runs in the page before app.js, for example a chapter that is not on the site. Can be repeated.
 tools/audit_states.js, if it exists, is always injected last.
 CHROME_TIMEOUT: seconds to wait for one answer of Chrome, 30 by default.
+CHROME_SLOWDOWN: 6 makes the pages run six times slower, as on a busy machine: for tests that depend on time.
 Output: route | width | theme | rule | selector | detail`;
 
 const STORAGE_KEY = 'agent-said-done:v1';
 const BROKEN_KEY = 'agent-said-done:broken'; // the site moves a state it cannot read here
 const TABS = 6;
 const TIMEOUT = (Number(process.env.CHROME_TIMEOUT) || 30) * 1000; // one answer of Chrome; slow machines raise it
+const SLOWDOWN = Number(process.env.CHROME_SLOWDOWN) || 1;
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const STATES_FILE = path.join(import.meta.dirname, 'audit_states.js');
+const WAIT_FILE = path.join(import.meta.dirname, 'audit_wait.js');
 
 // ---------- Interactive states of the site shell ----------
 // Pages can add their own: Course.auditStates = [{ route, name, run() }].
@@ -850,7 +856,7 @@ async function settle() {
   let changed = Date.now();
   const observer = new MutationObserver(() => { changed = Date.now(); });
   observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-  const deadline = Date.now() + 2000;
+  const deadline = Date.now() + 5000;
   do {
     for (const animation of document.getAnimations()) {
       try {
@@ -859,6 +865,7 @@ async function settle() {
         animation.pause(); // endless animations have no end to jump to
       }
     }
+    await window.auditWait.frames(); // on a slow machine a scroll or a new size is reported late, and only then the page changes
     await pause(20);
   } while (Date.now() - changed < 60 && Date.now() < deadline);
   observer.disconnect();
@@ -877,6 +884,32 @@ function injectBeforeStart(scripts) {
     }
   });
   observer.observe(document, { subtree: true, childList: true });
+}
+
+// Runs in the page before everything else: the site gets other fonts before it measures its first text.
+// A name that the browser does not know would be measured with a fallback, so the page says which fonts are real.
+function useFonts(fonts) {
+  for (const { family, data } of fonts) {
+    if (data) document.fonts.add(new FontFace(family, Uint8Array.from(atob(data), char => char.charCodeAt(0))));
+  }
+  const apply = () => {
+    if (!document.documentElement) return false;
+    for (const { token, css } of fonts) document.documentElement.style.setProperty(token, css);
+    return true;
+  };
+  if (apply()) return;
+  const observer = new MutationObserver(() => { if (apply()) observer.disconnect(); });
+  observer.observe(document, { childList: true });
+}
+
+// Also in the page: the first name of the list that this browser can draw, or null.
+function knownFont(list) {
+  const brush = document.createElement('canvas').getContext('2d');
+  const width = font => {
+    brush.font = `40px ${font}`;
+    return brush.measureText('Агент сказал «Готово» 5.10 MWil').width;
+  };
+  return list.split(',').map(name => name.trim()).find(name => !name.startsWith('"') || ['serif', 'monospace'].every(other => Math.abs(width(`${name}, ${other}`) - width(other)) > 0.01)) || null;
 }
 
 // ---------- Chrome ----------
@@ -1040,6 +1073,9 @@ async function openTab(browser, options) {
   });
   for (const domain of ['Page', 'Runtime', 'Log']) await send(`${domain}.enable`);
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  if (SLOWDOWN > 1) await send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(WAIT_FILE, 'utf8') });
+  if (options.fonts.length) await send('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.protocol !== 'about:') (${useFonts})(${JSON.stringify(options.fonts)});` });
   let script;
 
   async function evaluate(expression) {
@@ -1118,15 +1154,22 @@ async function plan(tab, options) {
     if (site.promised) throw new Error(`the page loads ${site.promised} chapter files, but the course has no steps`);
     console.error('warning: the course has no steps yet, only the other pages are checked');
   }
+  for (const { css } of options.fonts) {
+    const known = await tab.evaluate(`(${knownFont})(${JSON.stringify(css)})`);
+    if (!known) throw new Error(`Chrome has no font ${css}`);
+    console.error(`measured with ${known}`);
+  }
   const states = [
     ...(site.hasShell ? SHELL_STATES.map(({ route, name, optional, run }) => ({ route, name, optional, run: `({ ${run} }).run()` })) : []),
     ...site.states
   ];
   const routes = options.routes || [...site.pages, ...site.steps];
-  return [
+  const places = [
     ...routes.map(route => ({ route })),
     ...states.filter(state => !options.routes || options.routes.includes(state.route))
   ];
+  const { part, parts } = options.shard;
+  return places.filter((place, index) => index % parts === part - 1);
 }
 
 async function check(tab, job, options) {
@@ -1156,10 +1199,28 @@ function fileName({ route, name, width, theme }) {
   return `${place.replace(/[^\p{L}\p{N}]+/gu, '-')}-${width}-${theme}`;
 }
 
+const GENERIC = /^(?:serif|sans-serif|monospace|system-ui)$/; // every browser has a font for these names
+
+// [{ token, family, css, data }]: a name is used as it is, a file is read and gets a name of its own.
+function readFonts({ font, 'code-font': codeFont = font }) {
+  return Object.entries({ '--font-text': font, '--font-code': codeFont }).filter(([, value]) => value).map(([token, value]) => {
+    const quoted = name => (GENERIC.test(name) ? name : `"${name.replace(/^["']|["']$/g, '')}"`);
+    if (!/\.(?:ttf|otf|woff2?)$/i.test(value)) return { token, css: value.split(',').map(name => quoted(name.trim())).join(', ') };
+    const family = path.parse(value).name;
+    return { token, family, css: `"${family}"`, data: readFileSync(value).toString('base64') };
+  });
+}
+
+function readShard(text = '1/1') {
+  const [, part, parts] = (text.match(/^(\d+)\/(\d+)$/) || []).map(Number);
+  if (!part || part > parts) throw new Error('--shard takes the number of the part and how many there are, for example 2/3');
+  return { part, parts };
+}
+
 function readOptions() {
   const { values } = parseArgs({
     options: {
-      ...Object.fromEntries(['routes', 'widths', 'themes', 'shots', 'state', 'url'].map(name => [name, { type: 'string' }])),
+      ...Object.fromEntries(['routes', 'widths', 'themes', 'shots', 'state', 'url', 'font', 'code-font', 'shard'].map(name => [name, { type: 'string' }])),
       inject: { type: 'string', multiple: true, default: [] }
     }
   });
@@ -1170,6 +1231,8 @@ function readOptions() {
     widths: list(values.widths || '320,375,768,1024,1280,1440,1920').map(Number),
     themes: list(values.themes || 'dark,light'),
     shots: values.shots,
+    fonts: readFonts(values),
+    shard: readShard(values.shard),
     state: values.state ? JSON.parse(readFileSync(values.state, 'utf8')) : {},
     inject: [...values.inject, ...(existsSync(STATES_FILE) ? [STATES_FILE] : [])].map(file => ({ name: path.basename(file), code: readFileSync(file, 'utf8') })),
     mustInject: values.inject.length > 0,
@@ -1202,6 +1265,7 @@ async function main() {
   try {
     const firstTab = await openTab(browser, options);
     const places = await plan(firstTab, options);
+    if (!places.length) throw new Error('nothing to check in this shard');
     const jobs = places.flatMap(place => options.widths.flatMap(width => options.themes.map(theme => ({ ...place, place, width, theme }))));
     const results = [];
     const broken = [];

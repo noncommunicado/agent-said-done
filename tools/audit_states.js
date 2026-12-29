@@ -93,7 +93,7 @@
       put(el, part, answer) {
         const restart = el.querySelector('[data-restart]');
         if (restart) restart.click();
-        for (const fork of part.forks) if (answer[fork.id]) el.querySelector(`[data-option="${answer[fork.id]}"]`).click();
+        for (const fork of part.forks) if (answer[fork.id] && !el.querySelector(`[data-fork="${fork.id}"]`)) el.querySelector(`[data-option="${answer[fork.id]}"]`).click();
       },
       // More looks of this kind: a conversation in the middle
       more: { halfway(el, part) { const [first, second] = part.forks; ANSWERS.dialog.put(el, part, { [first.id]: first.options.at(-1).id, [second.id]: second.options[0].id }); } }
@@ -132,7 +132,7 @@
   };
 
   const KEY = 'agent-said-done:v1';
-  const pause = () => new Promise(resolve => { setTimeout(resolve, 30); });
+  const { go, until } = window.auditWait;
   const need = selector => {
     const el = document.querySelector(selector);
     if (!el) throw new Error(`no ${selector} on the page`);
@@ -141,14 +141,12 @@
 
   // Opens the step again with the given variant, as if the reader came back to it.
   async function open(chapter, route, variant) {
-    const state = JSON.parse(localStorage.getItem(KEY));
+    const state = JSON.parse(localStorage.getItem(KEY)) || { version: 1, chapters: {} };
     state.chapters[chapter.id] = { step: 1, variant };
     localStorage.setItem(KEY, JSON.stringify(state));
     window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
-    window.location.hash = '#/';
-    await pause();
-    window.location.hash = route;
-    await pause();
+    await go('#/');
+    await go(route);
   }
 
   function answer(parts, choose) {
@@ -185,6 +183,7 @@
     }
   };
 
+  Course.auditTools = { ANSWERS, open }; // also for tests/walk.test.js
   Course.auditStates ||= [];
 
   // Scenes with switches: everything on, everything off.
@@ -195,8 +194,7 @@
         Course.auditStates.push({
           route: `#/${chapter.number}/${index + 1}`,
           name: `tools ${on ? 'on' : 'off'}`,
-          async run() {
-            await pause();
+          run() {
             need('.access');
             for (const input of document.querySelectorAll('.access input')) set(input, on);
           }
@@ -212,8 +210,7 @@
       Course.auditStates.push({
         route: `#/${chapter.number}/${index + 1}`,
         name: 'macos',
-        async run() {
-          await pause();
+        run() {
           set(need('[name=os][value=macos]'), true);
         }
       });
@@ -230,10 +227,8 @@
         state.chapters = Object.fromEntries(Course.outline.filter((item, index) => isDone(index)).map(({ id }) => [id, { done: true }]));
         localStorage.setItem(KEY, JSON.stringify(state));
         window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
-        window.location.hash = '#/';
-        await pause();
-        window.location.hash = '#/finish';
-        await pause();
+        await go('#/');
+        await go('#/finish');
         need('.finish__skills');
       }
     });
@@ -248,7 +243,6 @@
       state.chapters = Object.fromEntries(Course.outline.filter((item, index) => index !== 4).map(({ id }) => [id, { done: true }]));
       localStorage.setItem(KEY, JSON.stringify(state));
       window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
-      await pause();
       need('.home__progress a[href="#/finish"]');
     }
   });
@@ -284,10 +278,9 @@
       if (navigator.clipboard) navigator.clipboard.writeText = refuse;
       document.execCommand = () => false;
       need('[data-copy]').click();
-      await pause();
+      await until(() => document.querySelector('.command__status.message--bad'), 'words about the refusal');
       if (navigator.clipboard) navigator.clipboard.writeText = keep[0];
       document.execCommand = keep[1];
-      need('.command__status.message--bad');
       if (window.getSelection().toString().trim() !== 'git --version') throw new Error('the command is not selected');
     }
   });
@@ -441,8 +434,7 @@
     navigator.clipboard.writeText = async () => { if (!isAllowed) throw new Error('not allowed'); };
     if (!isAllowed) document.execCommand = () => false;
     need('[data-copy]').click();
-    await pause();
-    need(`[data-message].message--${isAllowed ? 'ok' : 'bad'}`);
+    await until(() => document.querySelector(`[data-message].message--${isAllowed ? 'ok' : 'bad'}`), 'words about the result');
   }
 
   for (const { id } of Course.memos) Course.auditStates.push({ route: `#/memos/${id}`, name: 'memo', run: () => need('.memo [data-print]') });

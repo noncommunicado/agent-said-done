@@ -5,7 +5,7 @@
 
   const KEY = 'agent-said-done:v1';
   const TASK = '#/99/8';
-  const pause = (ms = 60) => new Promise(resolve => { setTimeout(resolve, ms); });
+  const { frames, go, until } = window.auditWait;
   const find = selector => document.querySelector(selector);
   const saved = () => JSON.parse(localStorage.getItem(KEY)).chapters.demo;
   const ok = (value, what) => { if (!value) throw new Error(`expected: ${what}`); };
@@ -41,11 +41,6 @@
       });
     }
   });
-
-  async function go(hash) {
-    window.location.hash = hash;
-    await pause();
-  }
 
   async function reopen(hash, chapter) {
     if (chapter) {
@@ -175,17 +170,17 @@
       };
       mark('edge');
       send();
-      await pause();
+      await frames();
       linked('.result');
       mark('small');
       send();
       find('[data-hint]').click();
-      await pause();
+      await frames();
       linked('[data-hint-text]');
       mark('heavy');
       send();
       find('[data-solution]').click();
-      await pause();
+      await frames();
       linked('.review');
     },
     async 'a kind that draws itself again'() {
@@ -214,20 +209,20 @@
       for (const width of ['300px', '', '300px']) {
         find('.scene button').focus();
         stage.style.width = width;
-        await pause();
+        await frames();
         ok(document.activeElement === find('.scene button'), 'the focus on the same button');
       }
       ok(find('.scene').textContent.includes('узкая'), 'the narrow scene');
       find('.scene a[data-term]').focus();
       stage.style.width = '';
-      await pause();
+      await frames();
       ok(document.activeElement === find('.scene a[data-term]'), 'the focus on the same term');
       stage.style.width = '300px';
-      await pause();
+      await frames();
       find('.scene button').click();
       equal(find('[data-count]').textContent, '1', 'one handler after three changes of the width:');
       stage.style.width = '';
-      await pause();
+      await frames();
       equal(find('[data-count]').textContent, '1', 'the count kept in the state:');
       ok(find('.scene a[data-term]').getAttribute('href'), 'a linked term in a scene drawn again');
     },
@@ -236,7 +231,7 @@
       const list = find('.task__scroll');
       ok(list.matches('[data-below]:not([data-above])'), 'a fade only at the bottom');
       list.scrollTop = list.scrollHeight;
-      await pause();
+      await frames();
       ok(list.matches('[data-above]:not([data-below])'), 'a fade only at the top');
       await reopen(TASK, { step: 8, variant: 0 });
       ok(!find('.task__scroll').matches('[data-above], [data-below]'), 'no fade when everything is visible');
@@ -249,7 +244,7 @@
       ok(fade > 0, 'room at the edges');
       for (const [input, row] of [...controls, ...[...controls].reverse()]) {
         input.focus();
-        await pause(20);
+        await frames();
         const box = list.getBoundingClientRect();
         const { top, bottom } = row.getBoundingClientRect();
         ok(!list.matches('[data-above]') || top >= box.top + fade - 2, `${input.value} below the upper fade`);
@@ -275,14 +270,15 @@
     async 'keys'() {
       find('[data-focus]').focus();
       press('ArrowLeft');
-      await pause();
+      await until(() => !find('.task'), 'the step before');
       equal(window.location.hash, '#/99/7', 'address after the left arrow');
-      ok(document.activeElement.matches('[data-focus]'), 'the focus on the title');
+      await until(() => document.activeElement.matches('[data-focus]'), 'the focus on the title');
       press('ArrowRight');
-      await pause();
+      await until(() => find('.choice input'), 'the task again');
+      await until(() => document.activeElement.matches('[data-focus]'), 'the focus on its title');
       find('.choice input').focus();
       press('ArrowRight');
-      await pause();
+      await frames();
       equal(window.location.hash, TASK, 'address after an arrow inside a field');
     },
     async 'a broken scene'() {
@@ -308,10 +304,10 @@
       const stage = find('.lesson__stage');
       ok(find('.art') && !find('.art--narrow'), 'the wide drawing');
       stage.style.width = '300px';
-      await pause();
+      await frames();
       ok(find('.art--narrow'), 'the narrow drawing');
       stage.style.width = '';
-      await pause();
+      await frames();
       ok(!find('.art--narrow'), 'the wide drawing again');
     },
     async 'every step fits the window'() {
@@ -342,7 +338,8 @@
         await go(`#/99/${step}`);
         const { animationName, animationDuration } = getComputedStyle(find('.scene'));
         ok(animationName !== 'none' && parseFloat(animationDuration) > 0, 'an entrance that is played');
-        await pause(parseFloat(animationDuration) * 1000 + 100);
+        await Promise.all(find('.scene').getAnimations().map(animation => animation.finished));
+        await frames();
         ok(!find('.lesson__scroll').matches('[data-above], [data-below]'), `step ${step} without a fade`);
       }
       const scroll = find('.lesson__scroll');
@@ -351,16 +348,16 @@
       tall.style.height = '2000px';
       const deep = tall.cloneNode();
       find('.scene').append(deep); // the scene itself keeps the height of the stage
-      await pause();
+      await frames();
       equal(scroll.matches('[data-below]'), canScroll, 'a fade when a scene grows inside itself:');
       deep.remove();
-      await pause();
+      await frames();
       ok(!scroll.matches('[data-below]'), 'no fade when the scene is small again');
       scroll.firstElementChild.replaceWith(tall);
-      await pause();
+      await frames();
       equal(scroll.matches('[data-below]'), canScroll, 'a fade over new contents that do not fit:');
       tall.remove();
-      await pause();
+      await frames();
       ok(!scroll.matches('[data-below]'), 'no fade when they are gone');
     }
   });

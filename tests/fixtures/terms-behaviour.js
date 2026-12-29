@@ -5,7 +5,8 @@
 
   const KEY = 'agent-said-done:v1';
   const TASK = '#/99/8';
-  const pause = (ms = 60) => new Promise(resolve => { setTimeout(resolve, ms); });
+  const { frames, go, until } = window.auditWait;
+  const pause = ms => new Promise(resolve => { setTimeout(resolve, ms); }); // only to see that nothing happens meanwhile
   const find = selector => document.querySelector(selector);
   const ok = (value, what) => { if (!value) throw new Error(`expected: ${what}`); };
   const shown = () => find('.popover:popover-open');
@@ -18,11 +19,6 @@
   };
   const tap = el => { send(el, 'pointerdown', 'touch'); return send(el, 'click', 'touch'); };
   const press = key => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-
-  async function go(route) {
-    window.location.hash = route;
-    await pause();
-  }
 
   async function openTask(saved) {
     const state = JSON.parse(localStorage.getItem(KEY));
@@ -38,7 +34,7 @@
     const term = find(`${place} a[data-term]`);
     ok(term, `a term in ${place}`);
     term.scrollIntoView({ block: 'center' });
-    await pause();
+    await frames();
     ok(document.getElementById(term.getAttribute('aria-describedby')).textContent.startsWith('Правило'), `${place}: a description for screen readers`);
 
     term.focus();
@@ -53,17 +49,15 @@
 
     send(term, 'pointerover', 'mouse');
     ok(!shown(), `${place}: not at once under the mouse`);
-    await pause(250);
-    ok(shown(), `${place}: the mouse opens it`);
+    await until(shown, `${place}: the mouse opens it`);
     send(shown(), 'pointerover', 'mouse');
     await pause(300);
     ok(shown(), `${place}: it stays while the mouse is on it`);
     send(document.body, 'pointerover', 'mouse');
-    await pause(300);
-    ok(!shown(), `${place}: it closes when the mouse leaves`);
+    await until(() => !shown(), `${place}: it closes when the mouse leaves`);
 
     send(term, 'pointerover', 'mouse');
-    await pause(250);
+    await until(shown, `${place}: open again`);
     send(term, 'pointerout', 'mouse');
     ok(!shown(), `${place}: it closes when the mouse leaves the window`);
     send(term, 'pointerover', 'mouse');
@@ -87,19 +81,19 @@
     async 'a term in a hint'() {
       await openTask({ variant: 0, attempts: 2, ...answered });
       find('[data-hint]').click();
-      await pause();
+      await frames();
       await works('[data-hint-text]');
     },
     async 'a term in a solution'() {
       await openTask({ variant: 0, attempts: 3, ...answered });
       find('[data-solution]').click();
-      await pause();
+      await frames();
       await works('.review');
       // The list is drawn again under an open popover.
       tap(find('.review a[data-term]'));
       ok(shown(), 'open again');
       find('.review').remove();
-      await pause();
+      await frames();
       ok(!shown(), 'it closes when its word is gone');
     },
     async 'another page closes it'() {
@@ -121,10 +115,9 @@
       const filtered = names();
       ok(filtered !== all && filtered.includes('Скрипт'), 'a shorter list');
       find('.entry a[href]').click();
-      await pause();
-      ok(find('.lesson'), 'the chapter');
+      await until(() => find('.lesson'), 'the chapter');
       window.history.back();
-      await pause(200);
+      await until(() => find('[data-filter]'), 'the glossary again');
       ok(find('[data-filter]').value === 'скрипт' && names() === filtered, 'the same list after Back');
       await go('#/99/9');
       await go('#/glossary');
@@ -144,7 +137,7 @@
       field.value = 'ветка';
       field.dispatchEvent(new Event('input', { bubbles: true }));
       field.form.requestSubmit(); // the same address, so the page is only drawn again
-      await pause();
+      await frames();
       ok(window.location.hash === '#/glossary/branch', 'the same address');
       ok(find('.entry[aria-current]') && find('[data-filter]').value === '', 'the term is shown again');
       ok(!(window.history.state && window.history.state.filter), 'the filter is forgotten');
@@ -157,13 +150,14 @@
       filter.focus();
       document.execCommand('insertText', false, 'условие'); // as typed: the browser sends its own change when the field loses the focus
       ok(filter.value === 'условие', 'typed');
+      const isLeft = () => !filter.isConnected; // the page is drawn anew
       window.history.back();
-      await pause(200);
+      await until(isLeft, 'another page');
       ok(window.location.hash === '#/glossary', 'the page before');
       ok(find('[data-filter]').value === '' && !(window.history.state && window.history.state.filter), 'the page before has no filter');
       window.history.forward();
-      await pause(200);
-      ok(window.location.hash === '#/glossary/demo-term', 'the page after');
+      await until(() => find('.entry[aria-current]'), 'the page after');
+      ok(window.location.hash === '#/glossary/demo-term', 'its address');
     },
     async 'a page scrolled away closes it'() {
       await go('#/99/1');
@@ -174,8 +168,7 @@
       tap(term);
       ok(shown(), 'open');
       window.scrollTo(0, 2000);
-      await pause(120);
-      ok(!shown(), 'closed');
+      await until(() => !shown(), 'closed');
       tall.remove();
     }
   };
