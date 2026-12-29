@@ -67,39 +67,68 @@
   function cycle({ limit, captions }, { iso, narrow }) {
     need('tests-cycle', captions, ['run', 'read', 'fix', 'stop']);
     const { props } = Course;
+
+    const callouts = (laptop, report, code, you) => [
+      iso.callout({ to: laptop, text: captions.run, side: 'top' }),
+      iso.callout({ to: [report.max[0], report.max[1] - 0.25, report.max[2]], text: captions.read, side: 'top' }),
+      iso.callout({ to: code, text: captions.fix, side: 'bottom' }),
+      iso.callout({ to: [you.max[0] - 0.3, you.max[1] - 0.3, 0.3], text: captions.stop, side: 'bottom', accent: true })
+    ];
+
+    // Along the sides of a square, the sign and the reader beyond its corner.
+    function wide() {
+      const side = iso.least(4.2, 235);
+      const laptop = props.laptop(iso, [0.1, 0.1, 0], { axis: 'x', width: iso.least(1.5, 90) });
+      const report = props.clipboard(iso, [side - 0.3, 0.1, 0], { axis: 'x', title: 'Тест', rows: ['упал'], mark: 'bad' });
+      const code = props.page(iso, [side - 0.3, side - 0.5, 0], { axis: 'x', lines: 7, size: [iso.least(1.15, 66), iso.least(1.45, 84)] });
+      const robot = props.robot(iso, [side * 0.56, side * 0.56, 0], { state: 'work', size: iso.least(2.2, 112) });
+      const sign = props.sign(iso, [0.1, side + 0.3, 0], { lines: limit, axis: 'x', under: iso.least(0.6, 18), accent: true });
+      const you = props.person(iso, [0.9, side + 0.3 + props.signSize(iso, limit).width + iso.least(1.1, 44), 0], { size: iso.least(2.95, 128) });
+      const lane = 0.95;
+      const back = code.min[1] + 0.35;
+      return [
+        iso.box({ size: [code.max[0] + 0.5, side + 0.3, 0], tone: 'floor' }),
+        iso.box({ at: [0, side + 0.3, 0], size: [2.1, you.max[1] - side, 0], tone: 'floor' }),
+        laptop, report, code, robot, sign, you,
+        iso.path([[laptop.max[0] + 0.2, lane, 0], [report.min[0] - 0.8, lane, 0]]),
+        iso.path([[side - 0.05, report.max[1] + 0.2, 0], [side - 0.05, code.min[1] - 0.12, 0]]),
+        iso.path([[code.min[0] - 0.12, back, 0], [lane, back, 0], [lane, laptop.max[1] + 0.25, 0]]),
+        iso.path([[lane, back + 0.15, 0], [lane, you.min[1] - 0.1, 0]], { accent: true }),
+        callouts(laptop, report, code, you)
+      ];
+    }
+
+    // The same way in units of the drawing: the height of a phone picture is free, so the agent and the reader stay as large as elsewhere.
+    function small() {
+      const px = iso.grid;
+      const ground = (...place) => iso.spot(...place);
+      // The middle of a sheet or of a laptop with this size stands at a place.
+      const put = ([deep, wide], x, y) => { const [a, b] = ground(x, y); return [a - deep / 2, b - wide / 2, 0]; };
+      const screen = px(62);
+      const laptop = props.laptop(iso, put([screen * 0.66, screen], 52, 0), { axis: 'x', width: screen });
+      const sheet = [px(46), px(58)];
+      const report = props.clipboard(iso, put([0, sheet[0]], 112, 104), { axis: 'x', lines: 4, size: sheet, mark: 'bad' });
+      const code = props.page(iso, put([0, sheet[0]], 52, 196), { axis: 'x', lines: 5, size: sheet });
+      const robot = props.robot(iso, ground(40, 126), { state: 'work', size: px(82) });
+      const words = limit.slice(-1);
+      const sign = props.sign(iso, put([0, props.signSize(iso, words).width], -92, 62), { lines: words, axis: 'x', under: px(16), accent: true });
+      const you = props.person(iso, ground(-92, 196), { size: px(92) });
+      const way = (points, options) => iso.path(points.map(point => ground(...point)), options);
+      return [
+        iso.sheet([ground(20, -42), ground(142, 92), ground(20, 246), ground(-138, 178), ground(-138, 66)], 'iso__ground'),
+        laptop, report, code, robot, sign, you,
+        way([[92, 6], [116, 38]]), way([[106, 136], [84, 172]]),
+        way([[26, 184], [-24, 112], [18, 26]]),
+        way([[-36, 120], [-68, 168]], { accent: true }),
+        callouts(laptop, report, code, you)
+      ];
+    }
+
     return iso.drawing({
       title: 'Агент повторяет цикл, пока тесты не пройдут или не сработает предел',
       desc: `Робот повторяет цикл: запускает тесты, читает ошибку, исправляет скрипт. На табличке у выхода написано: «${limit.join(' ')}». После трёх неудачных исправлений он останавливается и рассказывает вам`,
-      art: narrow ? 300 : 0,
-      items() {
-        const side = iso.least(4.2, narrow ? 122 : 235); // of the square the way goes along
-        const laptop = props.laptop(iso, [0.1, 0.1, 0], { axis: 'x', width: iso.least(1.5, narrow ? 46 : 90) });
-        const report = props.clipboard(iso, [side - 0.3, 0.1, 0], { axis: 'x', ...(narrow ? { lines: 3, size: [iso.least(1.3, 42), iso.least(1.6, 52)] } : { title: 'Тест', rows: ['упал'] }), mark: 'bad' });
-        const code = props.page(iso, [side - (narrow ? 0 : 0.3), side - (narrow ? 0.2 : 0.5), 0], { axis: 'x', lines: narrow ? 5 : 7, size: [iso.least(1.15, narrow ? 40 : 66), iso.least(1.45, narrow ? 50 : 84)] });
-        const words = narrow ? limit.slice(-1) : limit;
-        const board = props.signSize(iso, words);
-        const sign = props.sign(iso, [0.1, side + 0.3, 0], { lines: words, axis: 'x', under: iso.least(0.6, 18), accent: true });
-        // On a phone the agent stands a bit to the right of the middle, clear of the laptop, and the reader in front of the sign.
-        const robot = props.robot(iso, narrow ? [side * 0.76, side * 0.62, 0] : [side * 0.56, side * 0.56, 0], { state: 'work', size: iso.least(narrow ? 1.9 : 2.2, narrow ? 58 : 112) });
-        const lane = 0.95;
-        const spot = narrow ? [lane + iso.least(2.4, 78), side + 0.3 + board.width * 0.75] : [0.9, side + 0.3 + board.width + iso.least(1.1, 44)];
-        const you = props.person(iso, [...spot, 0], { size: iso.least(narrow ? 2.4 : 2.95, narrow ? 74 : 128) });
-        const back = code.min[1] + 0.35;
-        const exit = narrow ? [[lane, back + 0.15, 0], [lane, spot[1], 0], [you.min[0] - 0.05, spot[1], 0]] : [[lane, back + 0.15, 0], [lane, you.min[1] - 0.1, 0]];
-        return [
-          iso.box({ size: [code.max[0] + 0.5, side + 0.3, 0], tone: 'floor' }),
-          iso.box({ at: [0, side + 0.3, 0], size: [narrow ? you.max[0] + 0.2 : 2.1, you.max[1] - side, 0], tone: 'floor' }),
-          laptop, report, code, robot, sign, you,
-          iso.path([[laptop.max[0] + 0.2, lane, 0], [report.min[0] - (narrow ? 0.3 : 0.8), lane, 0]]),
-          iso.path([[side - 0.05, report.max[1] + 0.2, 0], [side - 0.05, code.min[1] - 0.12, 0]]),
-          iso.path([[code.min[0] - 0.12, back, 0], [lane, back, 0], [lane, laptop.max[1] + 0.25, 0]]),
-          iso.path(exit, { accent: true }),
-          iso.callout({ to: laptop, text: captions.run, side: 'top' }),
-          iso.callout({ to: [report.max[0], report.max[1] - 0.25, report.max[2]], text: captions.read, side: 'top' }),
-          iso.callout({ to: code, text: captions.fix, side: 'bottom' }),
-          iso.callout({ to: [you.max[0] - 0.3, you.max[1] - 0.3, 0.3], text: captions.stop, side: 'bottom', accent: true })
-        ];
-      }
+      art: narrow ? 340 : 0,
+      items: narrow ? small : wide
     });
   }
 
