@@ -104,11 +104,11 @@
 
   // ---------- The sorting line ----------
 
-  // A belt along x, records ride on its top at z + height.
-  props.belt = function belt(iso, [x, y, z], { length = 6, width = 1.4, height = 0.6 } = {}) {
-    const thick = Math.min(iso.least(0.32, 11), height);
-    const leg = iso.least(0.14, 5);
-    const legs = height - thick > 0.05 ? [0.4, length - 0.4 - leg].flatMap(from => [0.05, width - 0.05 - leg].map(side => iso.prism({ at: [x + from, y + side, z], size: [leg, leg, height - thick], tone: 'dark', hatch: false }))) : [];
+  // A belt along x, records ride on its top at z + height. thick: of the belt with its rollers; leg: of its legs.
+  props.belt = function belt(iso, [x, y, z], { length = 6, width = 1.4, height = 0.6, thick: asked = iso.least(0.32, 11), leg = iso.least(0.14, 5) } = {}) {
+    const thick = Math.min(asked, height);
+    const inset = Math.min(0.4, 3 * leg);
+    const legs = height - thick > 0.05 ? [inset, length - inset - leg].flatMap(from => [0.05, width - 0.05 - leg].map(side => iso.prism({ at: [x + from, y + side, z], size: [leg, leg, height - thick], tone: 'dark', hatch: false }))) : [];
     const gap = iso.least(0.4, 14); // between the ribs
     const ribs = Array.from({ length: Math.floor((length - gap) / gap) + 1 }, (_, i) => x + gap / 2 + i * gap);
     return iso.group(
@@ -117,7 +117,7 @@
       iso.prism({
         at: [x, y, z + height - thick], size: [length, width, thick], axis: 'y', radius: thick / 2, tone: 'dark', hatch: false,
         face(pen, w, h) {
-          const count = Math.max(2, Math.round(w / 30));
+          const count = Math.max(2, Math.round(w / Math.min(30, h * 1.9)));
           return Array.from({ length: count }, (_, i) => {
             const cx = h / 2 + i * (w - h) / (count - 1);
             return pen.oval('shade', cx, h / 2, Math.max(2, h / 2 - 2.5)) + pen.oval('ink bare', cx, h / 2, 1.4);
@@ -128,32 +128,37 @@
     );
   };
 
-  // A frame over the belt with a question on its board. The board looks along the belt, like the records under it.
-  // width: of the belt; under: from the floor of the frame to the board; lines: the words.
-  // off: the frame was taken away, only the outline of its board and the feet of its posts are left.
+  // A frame that a record rides through: posts on both sides of the belt and a board with a question over it.
+  // Board, records and trays all look left ('y'), so on a belt along x nothing hides the words of its neighbour.
+  // at: where its posts begin, on the ground or on the sides of the belt; y is the edge of the belt. span: along the belt;
+  // width: of the belt; under: from there to the board; lines: the words.
+  // off: the frame was taken away, only its dashed outline is left.
   // Returns the parts: sign (for a caption), and items for the drawing.
   const boardRow = iso => iso.lineHeight() * 0.94;
   props.frameSize = (iso, lines) => ({
-    width: iso.onFace(Math.max(...lines.map(text => iso.measure(text, { strong: true }))) + 14),
-    height: iso.onFace(lines.length * boardRow(iso) + 8)
+    span: iso.onFace(Math.max(...lines.map(text => iso.measure(text, { strong: true }))) + (iso.narrow ? 7 : 18)),
+    height: iso.onFace(lines.length * boardRow(iso) + (iso.narrow ? 8 : 12)),
+    post: iso.grid(iso.narrow ? 5 : 8)
   });
-  props.frame = function frame(iso, [x, y, z], { width = 1.4, under = 1.2, lines = [], accent = false, off = false } = {}) {
-    const words = props.frameSize(iso, lines);
-    const POST = iso.least(0.15, 6);
-    const board = { ...words, width: Math.max(words.width, width + 2 * POST + 0.06) }; // it lies on both posts
-    const thick = off ? 0 : iso.least(0.2, 8);
-    const left = y + width / 2 - board.width / 2;
+  props.frame = function frame(iso, [x, y, z], { span = 0, width = 1, under = 2, lines = [], accent = false, off = false } = {}) {
+    const { span: least, height, post } = props.frameSize(iso, lines);
+    const wide = Math.max(span, least);
+    const [back, front] = [y - post - iso.grid(2), y + width + iso.grid(2)];
+    const tone = off ? 'none' : accent ? 'accent' : 'paper';
     const sign = iso.prism({
-      at: [x, left, z + under], size: [thick, board.width, board.height], axis: 'x', radius: 0.07, tone: off ? 'none' : accent ? 'accent' : 'paper', front: off ? '' : 'top', hatch: false,
-      face: (pen, w, h) => pen.plate(off ? 'lost' : 'none bare', 0, 0, w, h, 4)
+      at: [x, off ? front + post : front - iso.grid(1), z + under], size: [wide, off ? 0 : post + iso.grid(3), height], axis: 'y', radius: iso.grid(4), tone, front: off ? '' : 'top', hatch: false,
+      face: (pen, w, h) => pen.plate(off ? 'missing' : 'none bare', 0, 0, w, h, 4)
         + pen.words(lines.map((text, i) => [text, w / 2, h / 2 + (i - (lines.length - 1) / 2) * boardRow(iso), true]), { tone: off ? 'text' : 'ink' })
     });
-    const posts = [y - POST - 0.03, y + width + 0.03].flatMap(side => [
-      iso.prism({ at: [x + 0.03, side, z], size: [POST, POST, off ? 0.08 : under], tone: 'dark', hatch: false }),
-      off && iso.sheet([[x, side + POST / 2, z + 0.1], [x, side + POST / 2, z + under]], 'iso__gone')
-    ]);
-    const beam = accent && !off ? iso.sheet([[x + 0.1, y, z + under], [x + 0.1, y + width, z + under], [x + 0.1, y + width, z], [x + 0.1, y, z]], 'iso__beam') : null;
-    return { sign, items: [posts, beam, sign] };
+    const feet = [x + iso.grid(2), x + wide - post - iso.grid(2)];
+    const solid = (at, size) => iso.prism({ at, size, tone: 'dark', hatch: false });
+    const posts = feet.flatMap(left => (off
+      ? [iso.sheet([[left + post / 2, front + post, z], [left + post / 2, front + post, z + under]], 'iso__missing')]
+      : [
+        solid([left, front, z], [post, post, under]), solid([left, back, z], [post, post, under + height / 2]),
+        solid([left, back + post, z + under + height / 2 - post], [post, front - back - post - iso.grid(1), post])
+      ]));
+    return { sign, items: [posts, sign] };
   };
 
   // ---------- The script as one machine: in on the left, out on the right ----------

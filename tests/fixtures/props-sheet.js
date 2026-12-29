@@ -43,9 +43,16 @@
     ['Картотека ELK: ящик выдвинут', (iso, p) => p.cabinet(iso, [1, 1.1, 0], { state: 'drawer', out: 2 })],
     ['Картотека: ящики с подписями, в одном карточки', (iso, p) => p.cabinet(iso, [0.6, 0.6, 0], { state: 'drawer', out: 1, drawers: ['Безопасность', 'Приложения'], contents: [{ text: '4624' }, { text: '4625' }, { text: '4634' }] })],
     ['Картотека: выдвинут нижний, смотрит влево', (iso, p) => p.cabinet(iso, [0.6, 0.6, 0], { axis: 'y', state: 'drawer', out: 2, drawers: ['Безопасность', 'Приложения'], contents: [{ text: '1033' }, { text: '11707' }] })],
-    ['Лента и рамка с вопросом', (iso, p) => [p.belt(iso, [0, 1.2, 0], { length: 4, width: 1.8 }), p.card(iso, [3, 1.3, 0.6], { version: '5.1' }), p.frame(iso, [1, 1.2, 0.6], { width: 1.8, lines: ['Ниже', '5.2?'], accent: true }).items]],
-    ['Рамка без акцента', (iso, p) => [p.belt(iso, [0, 1.2, 0], { length: 4, width: 1.6 }), p.frame(iso, [1.8, 1.2, 0.6], { width: 1.6, lines: ['Это', 'NetPult?'] }).items]],
-    ['Место, где рамки нет', (iso, p) => [p.belt(iso, [0, 1.2, 0], { length: 4, width: 1.6 }), p.frame(iso, [1.8, 1.2, 0.6], { width: 1.6, lines: ['Успешно?'], off: true }).items]],
+    ['Лента и рамка с вопросом', (iso, p) => {
+      const card = p.cardSize(iso, [{ version: '5.1' }]);
+      const span = card.width + iso.grid(60);
+      return [
+        p.belt(iso, [0, 1.4, 0], { length: 4, width: 0.8, height: 1.2 }), p.card(iso, [1 + iso.grid(12), 2.05, 1.2], { version: '5.1', axis: 'y' }),
+        p.frame(iso, [1, 1.4, 0], { width: 0.8, span, under: 1.75 + card.height, lines: ['Ниже', '5.2?'], accent: true }).items
+      ];
+    }],
+    ['Рамка без акцента', (iso, p) => [p.belt(iso, [0, 1.4, 0], { length: 4, width: 0.8, height: 1.2 }), p.frame(iso, [1.2, 1.4, 0], { width: 0.8, under: 2.4, lines: ['Это', 'NetPult?'] }).items]],
+    ['Место, где рамки нет', (iso, p) => [p.belt(iso, [0, 1.4, 0], { length: 4, width: 0.8, height: 1.2 }), p.frame(iso, [1.2, 1.4, 0], { width: 0.8, under: 2.4, lines: ['Успешно?'], off: true }).items]],
     ['Скрипт выключен', (iso, p) => p.machine(iso, [1, 1.2, 0])],
     ['Скрипт работает', (iso, p) => p.machine(iso, [1, 1.2, 0], { on: true })],
     ['Скрипт с кнопкой', (iso, p) => p.machine(iso, [1, 1.2, 0], { button: 'Пуск' })],

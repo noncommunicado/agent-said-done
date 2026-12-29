@@ -186,9 +186,8 @@
         scene: {
           type: 'sorter',
           props: {
-            frames: [{ lines: ['Новый', 'скрипт'], accent: true }],
-            records: [{ version: '5.1', mark: 'ok' }, { version: '5.0.7', stop: 1, lost: true, mark: 'bad' }],
-            notes: { aside: { text: 'Пропала после правки', accent: true } }
+            frames: [{ lines: ['Ниже', '5.2?'], note: { text: 'Скрипт после правки' } }],
+            records: [{ version: '5.1' }, { version: '5.0.7', stop: 1, lost: { text: 'Раньше была здесь' }, mark: 'bad', note: { text: 'Пропала из отчёта', accent: true } }]
           }
         }
       },

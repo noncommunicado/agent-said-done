@@ -99,9 +99,11 @@
         scene: {
           type: 'sorter',
           props: {
-            frames: [{ lines: ['Это', 'NetPult?'], accent: true }],
-            records: [{ version: '5.1' }, { version: '6.0' }, { name: 'Zip', version: '1.0', stop: 1 }],
-            notes: { report: { text: `Безопасная${NB}6.0 тоже здесь`, accent: true } }
+            frames: [{ lines: ['Это', 'NetPult?'] }],
+            records: [
+              { version: '5.1' }, { version: '6.0', mark: 'bad', note: { text: `6.0${NB}безопасна, она лишняя`, accent: true } },
+              { name: 'Zip', version: '1.0', stop: 1 }
+            ]
           }
         }
       },
@@ -152,10 +154,12 @@
         scene: {
           type: 'sorter',
           props: {
-            frames: [{ lines: ['Скрипт', 'агента'] }],
-            records: [{ version: EXAMPLE.version, outcome: 'ok', stop: isReported ? undefined : 1, mark: isReported === isExpected ? 'ok' : 'bad' }],
-            list: { title: 'Ожидание', rows: [isExpected ? 'в отчёте' : 'не в отчёте'], person: true },
-            notes: { [isReported ? 'report' : 'aside']: { text: `Факт: ${isReported ? '' : 'не '}в${NB}отчёте`, accent: true } }
+            frames: [{ lines: ['Ниже', '5.2?'], note: { text: 'Скрипт агента' } }],
+            records: [{
+              version: EXAMPLE.version, stop: isReported ? undefined : 1, mark: isReported === isExpected ? 'ok' : 'bad',
+              note: { text: `Факт: ${isReported ? '' : 'не '}в${NB}отчёте`, accent: true }
+            }],
+            expected: { title: `Жду: ${EXAMPLE.version}`, rows: [isExpected ? 'в отчёте' : 'не в отчёте'] }
           }
         }
       },

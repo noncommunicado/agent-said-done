@@ -223,7 +223,9 @@ test('ch07: the expectation before the run is the answer of the correct script',
 });
 
 test('ch07: on the step about failed installations only the old version gives the script away', () => {
-  assert.deepEqual(sceneOf('ch07', 'failed').props.records, [{ version: '4.9', outcome: 'failed', state: 'struck' }, { version: '6.0', outcome: 'failed', stop: 2 }]);
+  const [old, safe] = sceneOf('ch07', 'failed').props.records;
+  assert.deepEqual([old.version, old.stop, old.mark], ['4.9', undefined, 'bad']);
+  assert.deepEqual(safe, { version: '6.0', outcome: 'failed', stop: 2 });
 });
 
 test('ch07: the rulers show the order of numbers and of text, and the scripts split them there', () => {
@@ -337,6 +339,14 @@ test('sorter: a wrong number of frames or a wrong stop is an error that names th
   for (const count of [0, 4]) assert.throws(sorter(count, [{ version: '5.1' }]), new RegExp(`sorter: ${count} frames, 1 to 3 are possible`));
   for (const stop of [0, 3, 1.5, '1']) assert.throws(sorter(2, [{ version: '5.1', stop }]), /sorter: record "NetPult 5\.1" has stop .*, 1 to 2 are possible/);
   assert.throws(sorter(1, []), /sorter: no records/);
+});
+
+test('sorter: the answers at the arrows lead where the record goes', () => {
+  const answers = (id, step) => [...Course.scene.draw(sceneOf(id, step), false).matchAll(/<text[^>]*>(да|нет)</g)].map(([, word]) => word);
+  assert.deepEqual(answers('ch01', 'case'), ['нет', 'да']);
+  assert.deepEqual(answers('ch01', 'rule'), ['нет', 'нет', 'нет', 'да']);
+  assert.deepEqual(answers('ch01', 'proof'), ['да']);
+  assert.deepEqual(answers('ch11', 'case'), ['да', 'нет']); // those in the list do not get into the report
 });
 
 test('sorter: a narrow stage leaves out the frames marked wide with their records, the rest keep their places', () => {
