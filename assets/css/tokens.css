@@ -111,6 +111,8 @@
   --empty-art-width: 8rem;
   --outcome-min: 11rem; /* what the switches of 10.5 give: room for the longest answer, so nothing moves */
   --outcome-beside-min: 18rem; /* the same beside the picture */
+  --outcome-art: 15.5rem; /* the picture of 10.5 where the switches stand under it in a column */
+  --outcome-art-row: calc(100svh - 32rem); /* and where they stand in a row: what the rest of the step leaves, so the words are in sight */
   --scene-page-width: 34rem; /* a drawing on a page of text: its labels are as large as the text */
   --hint-art-width: 20rem;
   --page-width: 70rem;

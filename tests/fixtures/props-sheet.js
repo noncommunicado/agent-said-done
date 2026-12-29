@@ -71,7 +71,16 @@
     ['Снимок папки', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'работает', id: '4a79' })],
     ['Снимок сломанной папки, под акцентом', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'после агента', id: '0e52', broken: true, accent: true })],
     ['Снимка ещё нет', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'новый', empty: true })],
-    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items]
+    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items],
+
+    ['Сайт на мониторе', (iso, p) => p.monitor(iso, [1.6, 1, 0], { title: 'Сайт', width: 2 })],
+    ['Программа, в которой работает агент', (iso, p) => [p.program(iso, [0.4, 0.3, 0]), p.robot(iso, [1.7, 2, 0.2])]],
+    ['MCP-сервер: маленькая программа с инструментом', (iso, p) => [p.toolBox(iso, [0.6, 1.4, 0]), p.toolBox(iso, [2.4, 1.4, 0], { accent: true })]],
+    ['Робот с вашим пропуском', (iso, p) => p.passRobot(iso, MIDDLE)],
+    ['Роботу нельзя', (iso, p) => [p.wall(iso, [1.6, 0.6, 0], { length: 2.4, height: 2.4 }), p.noRobots(iso, [1.95, 1.05, 0.6], { size: 1.5 })]],
+    ['Проверено по списку', (iso, p) => p.checklist(iso, [2, 1.2, 0])],
+    ['Узкая картотека ELK: закрыта и открыта', (iso, p) => [p.smallCabinet(iso, [0.3, 2, 0]), p.smallCabinet(iso, [2, 0, 0], { open: true })]],
+    ['Что вернул инструмент: код, страница сайта, реальные записи', (iso, p) => ['code', 'site', 'real'].map((kind, i) => p.arrived(iso, [2, 2.8 - i * 1.2, 0], { kind }))]
   ];
 
   if (typeof document === 'undefined') return;
