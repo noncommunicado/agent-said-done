@@ -71,7 +71,12 @@
     ['Снимок папки', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'работает', id: '4a79' })],
     ['Снимок сломанной папки, под акцентом', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'после агента', id: '0e52', broken: true, accent: true })],
     ['Снимка ещё нет', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'новый', empty: true })],
-    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items]
+    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items],
+
+    ['Реплики', (iso, p) => [p.person(iso, [0.8, 2.4, 0]), p.bubble(iso, [0.8, 2.4, 2.8], { lines: ['Все', 'на месте?'] }), p.person(iso, [2.8, 0.8, 0], { colleague: true, facing: 'left' }), p.bubble(iso, [2.8, 0.8, 2.8], { lines: ['Да!'], shift: 12 })]],
+    ['Мысль словами', (iso, p) => [p.robot(iso, MIDDLE, { state: 'think' }), p.cloud(iso, [2.3, 1.7, 2], { lines: ['Наверное,', '5.10 < 5.2'], mark: 'bad' })]],
+    ['Имя под предметом', (iso, p) => [p.robot(iso, MIDDLE), p.nameplate(iso, [2.5, 2.5, 0], { text: 'Читает' })]],
+    ['Корзина: смятые листы, выброшенный файл', (iso, p) => [p.bin(iso, [1, 2.8, 0], { beside: true }), p.bin(iso, [2.8, 1, 0], { sheet: true })]]
   ];
 
   if (typeof document === 'undefined') return;
