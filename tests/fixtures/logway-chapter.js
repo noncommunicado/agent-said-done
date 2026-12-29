@@ -4,7 +4,7 @@
   'use strict';
 
   const id = 'demo-logway';
-  const number = 97;
+  const number = 97; // not a chapter of the course: a number far from the others, like in demo-chapter.js
   const title = 'Образец: путь записи в ELK';
   const LOG = ['Журнал', 'безопасности'];
 
@@ -33,7 +33,7 @@
 
   Course.outline.push({ id, number, title, question: 'Как запись попадает в ELK?' });
   Course.addChapter({
-    id, number, title, minutes: 15,
+    id, title, minutes: 15,
     steps: [
       {
         id: 'case', tag: 'Ситуация', title: 'На сервере очистили журнал', scene: { type: 'logway', props: cleared },
