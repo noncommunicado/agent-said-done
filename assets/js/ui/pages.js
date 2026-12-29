@@ -256,6 +256,7 @@
     </article>`;
 
     el.querySelector('[data-print]').addEventListener('click', () => window.print());
+    if (memo.requests) mountRequests(el.firstElementChild, memo.requests);
     const button = el.querySelector('[data-copy]');
     if (button) button.addEventListener('click', async () => {
       const message = el.querySelector('[data-message]');
@@ -264,6 +265,21 @@
       if (!isCopied) window.getSelection().selectAllChildren(el.querySelector('[data-template]')); // then Ctrl+C is enough
       message.className = `message message--${isCopied ? 'ok' : 'bad'}`;
       message.textContent = isCopied ? 'Шаблон скопирован. Вставьте его в поле запроса или в документ.' : 'Браузер запретил копирование. Текст выделен: нажмите Ctrl+C, в macOS — Cmd+C.';
+    });
+  }
+
+  // Several requests in one memo: every button copies the text above it and answers under itself.
+  function mountRequests(el, requests) {
+    el.addEventListener('click', async ({ target }) => {
+      const button = target.closest('[data-copy-request]');
+      if (!button) return;
+      const box = button.closest('[data-request]');
+      for (const other of el.querySelectorAll('[data-request-message]')) other.textContent = ''; // one answer at a time
+      const isCopied = await Course.copy.write(requests[box.dataset.request].text);
+      if (!isCopied) window.getSelection().selectAllChildren(box.querySelector('[data-request-text]')); // then Ctrl+C is enough
+      const message = box.querySelector('[data-request-message]');
+      message.className = `message message--${isCopied ? 'ok' : 'bad'}`;
+      message.textContent = isCopied ? 'Запрос скопирован. Вставьте его в поле запроса и заполните скобки.' : 'Браузер запретил копирование. Текст выделен: нажмите Ctrl+C, в macOS — Cmd+C.';
     });
   }
 

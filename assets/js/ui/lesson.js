@@ -42,8 +42,9 @@
     return lang === 'text' ? html.replace(/--[\w-]+(?:=\w+)?|\b[A-Z]{2,}-\d+/g, '<span class="keep">$&</span>') : html;
   }
 
-  // code: { title, lang: 'python' | 'json' | 'text' | 'diff', lines, highlight: [numbers from 1], explain }
-  function codeHtml({ title = '', lang = 'text', lines, highlight = [], explain = '' }) {
+  // code: { title, lang: 'python' | 'json' | 'text' | 'diff', lines, highlight: [numbers from 1], explain, copy }
+  // copy: the lines are a request to the agent and get a button (only beside a step)
+  function codeHtml({ title = '', lang = 'text', lines, highlight = [], explain = '', copy = false }) {
     const list = Array.isArray(lines) ? lines : String(lines).split('\n');
     const hangs = lang !== 'json'; // a line that does not fit goes on under itself, a bit to the right
     const rows = list.map((text, index) => {
@@ -53,8 +54,9 @@
       const indent = hangs && text.trim() ? text.search(/\S/) : 0;
       return `<span class="${names.join(' ')}"${indent ? ` style="--code-indent: ${indent}"` : ''}>${lineHtml(text, lang) || ' '}</span>`;
     });
+    const block = `<pre class="code code--wrap${hangs ? ' code--hang' : ''}"><code>${rows.join('')}</code></pre>`;
     return `<div class="flow">${title ? `<h3 class="title title--small">${esc(title)}</h3>` : ''}
-      <pre class="code code--wrap${hangs ? ' code--hang' : ''}"><code>${rows.join('')}</code></pre>
+      ${copy ? Course.copy.requestHtml(block, list.join('\n')) : block}
       ${explain ? `<p class="muted">${explain}</p>` : ''}</div>`;
   }
 
@@ -130,6 +132,7 @@
     slots.step.innerHTML = cardHtml(step, { chapter, isDone });
     let side = sideHtml(step);
     slots.side.innerHTML = side;
+    Course.copy.mount(slots.side);
 
     // A task and the takeaway may have a scene above them.
     // A task without a scene scrolls its own list; everything else scrolls as a whole when it does not fit.

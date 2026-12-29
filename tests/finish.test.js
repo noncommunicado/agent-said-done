@@ -24,12 +24,12 @@ test('nothing is done: a calm word and the way to the chapters', () => {
   assert.doesNotMatch(html, /умеете|понедельник|data-flock/);
 });
 
-test('everything is done: nine skills, three steps for Monday, four memos, the flock', () => {
+test('everything is done: ten skills, three steps for Monday, five memos, the flock', () => {
   const html = page(ids);
   for (const [, text] of Course.finish.SKILLS) assert.ok(html.includes(text), text);
-  assert.equal(Course.finish.SKILLS.length, 9);
+  assert.equal(Course.finish.SKILLS.length, 10);
   assert.equal(html.match(/class="badge"/g).length, 3);
-  assert.deepEqual([...html.matchAll(/#\/memos\/(\w+)/g)].map(match => match[1]), ['git', 'request', 'check', 'data']);
+  assert.deepEqual([...html.matchAll(/#\/memos\/(\w+)/g)].map(match => match[1]), ['git', 'request', 'tests', 'check', 'data']);
   assert.match(html, /data-flock/);
   assert.doesNotMatch(html, /не пройдено/);
 });

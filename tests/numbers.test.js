@@ -77,7 +77,7 @@ function courseWithNew(before) {
   const chapter = { id: NEW.id, title: NEW.title, minutes: 5, steps: Array.from({ length: 6 }, (_, i) => ({ id: `n${i}`, tag: 'Новое', title: 'Новый шаг', body: '' })) };
   return loadCourse((src, code) => {
     if (src.endsWith('outline.js')) return code.replace(`    { id: '${before}'`, `    ${JSON.stringify(NEW)},\n$&`);
-    if (src.endsWith(`/${previous}.js`)) return `${code}\nCourse.addChapter(${JSON.stringify(chapter)});`;
+    if (src.endsWith(`/chapters/${previous}.js`)) return `${code}\nCourse.addChapter(${JSON.stringify(chapter)});`;
     return code;
   });
 }

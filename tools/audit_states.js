@@ -285,6 +285,19 @@
     });
   }
 
+  // The scenes about tests: every run, every kind of a test, every case.
+  const pressRun = script => { need(`.run input[value="${script}"]`).click(); need('[data-run]').click(); };
+  const LOOKS = {
+    'tests-run': () => ({ before: () => pressRun('before'), after: () => pressRun('after'), both() { pressRun('before'); pressRun('after'); } }),
+    'tests-levels': ({ levels }) => Object.fromEntries(levels.map(({ id }) => [id, () => need(`[name=tests-level][value="${id}"]`).click()])),
+    'tests-signs': ({ cases }) => Object.fromEntries(cases.map(({ id }) => [id, () => need(`[data-tab="${id}"]`).click()]))
+  };
+  for (const chapter of Course.chapters) {
+    chapter.steps.forEach(({ scene }, index) => {
+      for (const [name, run] of Object.entries(LOOKS[scene?.type]?.(scene.props) || {})) Course.auditStates.push({ route: `#/${chapter.number}/${index + 1}`, name, run });
+    });
+  }
+
   // Commands for the other system
   for (const chapter of Course.chapters) {
     chapter.steps.forEach(({ scene }, index) => {

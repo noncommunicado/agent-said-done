@@ -47,13 +47,28 @@
     </div>`;
   }
 
+  // Several lines and a button under them, for a request to the agent. shown: the lines as HTML, text: what is copied.
+  function requestHtml(shown, text) {
+    return `<div class="flow" data-command>
+      <div data-command-text>${shown}</div>
+      <button class="button command__button" type="button" data-copy="${esc(text)}" data-copy-what="request"><span>Скопировать запрос</span><span>Скопировано</span></button>
+      <p class="sr-only" role="status" data-copy-status></p>
+    </div>`;
+  }
+
+  const SAID = {
+    command: ['Команда скопирована', 'Команда выделена'],
+    request: ['Запрос скопирован', 'Запрос выделен']
+  };
+
   async function copy(button) {
     const box = button.closest('[data-command]');
     const status = box.querySelector('[data-copy-status]');
+    const [done, selected] = SAID[button.dataset.copyWhat || 'command'];
     const isCopied = await write(button.dataset.copy);
     clearTimeout(button.timer);
     status.className = isCopied ? 'sr-only' : 'message message--bad command__status';
-    status.textContent = isCopied ? 'Команда скопирована' : 'Браузер запретил копирование. Команда выделена: нажмите Ctrl+C, в macOS — Cmd+C.';
+    status.textContent = isCopied ? done : `Браузер запретил копирование. ${selected}: нажмите Ctrl+C, в macOS — Cmd+C.`;
     button.classList.toggle('is-done', isCopied);
     if (!isCopied) {
       window.getSelection().selectAllChildren(box.querySelector('[data-command-text]'));
@@ -76,5 +91,5 @@
     });
   }
 
-  Course.copy = { html, answerHtml, mount, write };
+  Course.copy = { html, requestHtml, answerHtml, mount, write };
 })(globalThis.Course = globalThis.Course || {});
