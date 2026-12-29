@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Предметы рисунков</title>
+  <!-- Every thing of ui/props in every state. Address: #narrow draws them as on a phone, #light is the light theme, #narrow,light both. -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <style>
+    body { margin: 0; padding: var(--space-16); background: var(--bg); color: var(--text); font-family: var(--font-text); }
+    main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr)); gap: var(--space-16); }
+    .narrow { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+    figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+    figcaption { padding: var(--space-8) var(--space-16) var(--space-16); text-align: center; font-size: var(--size-sm); }
+  </style>
+</head>
+<body>
+<main></main>
+<script src="../../assets/js/ui/shell.js"></script>
+<script src="../../assets/js/ui/sheep.js"></script>
+<script src="../../assets/js/ui/solids.js"></script>
+<script src="../../assets/js/ui/scene.js"></script>
+<script src="../../assets/js/ui/props/figures.js"></script>
+<script src="../../assets/js/ui/props/paper.js"></script>
+<script src="../../assets/js/ui/props/machines.js"></script>
+<script src="../../assets/js/ui/props/place.js"></script>
+<script src="../../assets/js/ui/props/git.js"></script>
+<script src="props-sheet.js"></script>
+</body>
+</html>
