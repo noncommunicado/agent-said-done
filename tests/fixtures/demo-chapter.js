@@ -3,6 +3,7 @@
 (function (Course) {
   'use strict';
 
+  // Not a chapter of the course: a number far from the others, the same however many there are.
   Course.outline.push({ id: 'demo', number: 99, title: 'Образец: сортировка посылок', question: 'Как выглядят все части главы?' });
   Course.glossary.push({ id: 'demo-term', ru: 'условие', en: 'condition', text: 'Правило с ответом «да» или «нет».', example: 'Вес больше пяти.', aliases: [], chapter: 'demo' });
   Course.links.push(
@@ -72,7 +73,6 @@
 
   Course.addChapter({
     id: 'demo',
-    number: 99,
     title: 'Образец: сортировка посылок',
     minutes: 15,
     steps: [

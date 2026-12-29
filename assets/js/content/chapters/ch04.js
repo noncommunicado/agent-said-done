@@ -1,4 +1,4 @@
-// Chapter 4. Snapshots in Git, and the way back to the script that worked.
+// ch04. Snapshots in Git, and the way back to the script that worked.
 (function (Course) {
   'use strict';
 
@@ -135,7 +135,6 @@
 
   Course.addChapter({
     id: 'ch04',
-    number: 4,
     title: 'Git: снимки и откат',
     minutes: 15,
     steps: [
@@ -195,7 +194,7 @@
       {
         id: 'before', tag: 'До агента', title: 'Сначала снимок, потом агент',
         body: `<p>Снимок делаете вы сами, до начала работы агента. Тогда <code class="keep">git status -u</code> покажет, какие файлы он изменил или добавил, а <code class="keep">git diff</code> покажет правки в прежних файлах. И вам будет к чему вернуться.</p>
-          <p>Если история уже ведётся, хватит трёх команд. Их набирают в терминале, о нём расскажет глава\u00a05. То же самое умеют кнопки VS Code в разделе Source Control.</p>`,
+          <p>Если история уже ведётся, хватит трёх команд. Их набирают в терминале, о нём расскажет глава\u00a0${Course.chapterNumber('ch05')}. То же самое умеют кнопки VS Code в разделе Source Control.</p>`,
         note: 'Перед второй командой прочитайте список файлов. Паролей и реальных логов в снимке быть не должно.',
         scene: {
           type: 'lines',

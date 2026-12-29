@@ -160,7 +160,7 @@ test('the memo about data says what the binding rules say', () => {
   for (const phrase of ['Можно', 'Нельзя', 'Сначала спросить', 'Кого спросить', 'Реальный лог, даже одну строку']) assert.ok(text.includes(phrase), phrase);
 });
 
-test('the template has the parts of the request in chapter 6, under the same names', () => {
+test('the template has the parts of the request in ch06, under the same names', () => {
   const { request } = Course.chapters.find(({ id }) => id === 'ch06').steps.find(({ id }) => id === 'goal').scene.props;
   assert.deepEqual(memo('request').copy.match(/^[А-Я][^:\n]*(?=:$)/gm).map(name => name.split(',')[0]), request.map(({ title }) => title));
   for (const { title } of request) assert.ok(plain(memo('request').about).toLowerCase().includes(title.toLowerCase()), title);

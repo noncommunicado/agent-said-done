@@ -1,4 +1,4 @@
-// Chapter 9. Four checks, and a decision with a proof: accept the work or send it back.
+// ch09. Four checks, and a decision with a proof: accept the work or send it back.
 (function (Course) {
   'use strict';
 
@@ -157,7 +157,6 @@
 
   Course.addChapter({
     id: 'ch09',
-    number: 9,
     title: 'Принять работу или вернуть',
     minutes: 15,
     steps: [

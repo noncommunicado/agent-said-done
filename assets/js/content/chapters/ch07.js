@@ -1,4 +1,4 @@
-// Chapter 7. A set of invented records with answers written down before the run catches faulty scripts.
+// ch07. A set of invented records with answers written down before the run catches faulty scripts.
 (function (Course) {
   'use strict';
 
@@ -30,7 +30,6 @@
 
   Course.addChapter({
     id: 'ch07',
-    number: 7,
     title: 'Примеры с известным ответом',
     minutes: 15,
     steps: [

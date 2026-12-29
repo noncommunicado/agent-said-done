@@ -1,4 +1,4 @@
-// The task «final» of chapter 11: the output of the reader's own script on the control logs, and a checklist of the way there.
+// The task «final» of ch11: the output of the reader's own script on the control logs, and a checklist of the way there.
 // part: { kind: 'final', checklist: [{ id, text, href, step }], places: { agent, run, report } }
 //   href, step: where the chapter explains the item; places: links (HTML) to the steps about the agent, the run and the report of an error.
 // The answer is { output, checklist: [ids of ticked items] }. The right output is Course.controlAnswer.

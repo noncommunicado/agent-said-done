@@ -18,7 +18,7 @@
   const command = text => `<code class="memo__command">${text.replace(/--[\w-]+(?:=\w+)?/g, '<span class="keep">$&</span>')}</code>`;
   const commands = rows => `<dl class="memo__pairs">${rows.map(([line, text]) => pair(command(line), text, line.length > SHORT ? 'long' : 'command')).join('')}</dl>`;
 
-  // ---------- Rules for reading the changes: chapters 9 and 11 take them from here ----------
+  // ---------- Rules for reading the changes: ch09 and ch11 take them from here ----------
 
   Course.reviewRules = {
     title: 'Что искать в правках',

@@ -1,4 +1,4 @@
-// Chapter 3. Real logs stay with the reader, the agent gets invented ones.
+// ch03. Real logs stay with the reader, the agent gets invented ones.
 (function (Course) {
   'use strict';
 
@@ -100,7 +100,6 @@
 
   Course.addChapter({
     id: 'ch03',
-    number: 3,
     title: 'Что нельзя показывать агенту',
     minutes: 12,
     steps: [

@@ -1,4 +1,4 @@
-// Chapter 1. The agent says it is done, and the reader finds two wrong rows in the report.
+// ch01. The agent says it is done, and the reader finds two wrong rows in the report.
 (function (Course) {
   'use strict';
 
@@ -89,7 +89,6 @@
 
   Course.addChapter({
     id: 'ch01',
-    number: 1,
     title: 'Агент сказал «Готово»',
     minutes: 10,
     steps: [

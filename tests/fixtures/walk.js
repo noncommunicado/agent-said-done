@@ -8,9 +8,9 @@
   const find = selector => document.querySelector(selector);
   const ok = (value, what) => { if (!value) throw new Error(`expected: ${what}, at ${window.location.hash}`); };
   const state = () => JSON.parse(localStorage.getItem('agent-said-done:v1'));
-  const chapterOf = number => Course.chapters.find(chapter => chapter.number === number);
-  const saved = number => state().chapters[chapterOf(number).id];
-  const taskOf = number => chapterOf(number).steps.find(step => step.task).task;
+  const chapterOf = id => Course.chapters.find(chapter => chapter.id === id);
+  const saved = id => state().chapters[id];
+  const taskOf = id => chapterOf(id).steps.find(step => step.task).task;
   const boxOf = index => find(`[data-part="${index}"]`);
   const send = () => find('.task button[type=submit]').click();
 
@@ -24,8 +24,8 @@
 
   // ---------- The careful reader ----------
 
-  const partsOf = number => taskOf(number).variants[(saved(number).variant || 0) % taskOf(number).variants.length].parts;
-  const answersOf = number => partsOf(number).map((part, index) => Course.tasks.view(part.kind).read(boxOf(index).querySelector('[data-fields]'), part));
+  const partsOf = id => taskOf(id).variants[(saved(id).variant || 0) % taskOf(id).variants.length].parts;
+  const answersOf = id => partsOf(id).map((part, index) => Course.tasks.view(part.kind).read(boxOf(index).querySelector('[data-fields]'), part));
 
   // A right answer that is only begun.
   const HALF = {
@@ -37,8 +37,8 @@
     final: answer => ({ ...answer, ticks: 2 })
   };
 
-  function put(number, change = (kind, answer) => answer) {
-    partsOf(number).forEach((part, index) => ANSWERS[part.kind].put(boxOf(index), part, change(part.kind, ANSWERS[part.kind].right(part), part)));
+  function put(id, change = (kind, answer) => answer) {
+    partsOf(id).forEach((part, index) => ANSWERS[part.kind].put(boxOf(index), part, change(part.kind, ANSWERS[part.kind].right(part), part)));
   }
 
   const reader = {
@@ -52,16 +52,16 @@
       } while (!find('.task') && find('[data-next]'));
       return passed;
     },
-    begin: number => { put(number, (kind, answer) => HALF[kind](answer)); return JSON.stringify(answersOf(number)); },
-    draft: number => JSON.stringify(answersOf(number)),
+    begin: id => { put(id, (kind, answer) => HALF[kind](answer)); return JSON.stringify(answersOf(id)); },
+    draft: id => JSON.stringify(answersOf(id)),
     // The right answer, not sent yet; or a wrong one, the first or the second of the two.
-    fill: (number, wrong) => put(number, wrong === undefined ? undefined : (kind, answer, part) => ANSWERS[kind].wrong(part)[wrong]),
-    solve(number) {
-      put(number);
+    fill: (id, wrong) => put(id, wrong === undefined ? undefined : (kind, answer, part) => ANSWERS[kind].wrong(part)[wrong]),
+    solve(id) {
+      put(id);
       send();
       ok(find('.result--ok'), 'the credit');
       ok(find('[data-next]').matches('.button--primary'), 'the main button leads on');
-      return { done: saved(number).done, attempts: saved(number).attempts || 0 };
+      return { done: saved(id).done, attempts: saved(id).attempts || 0 };
     },
     total: () => find('.split').textContent
   };
@@ -156,23 +156,23 @@
   };
 
   // Answers one variant in one manner and follows the feedback until the variant is closed. Returns what came out.
-  async function careless(number, variant, manner) {
-    const chapter = chapterOf(number);
-    const { parts } = taskOf(number).variants[variant];
-    await open(chapter, `#/${number}/${chapter.steps.findIndex(step => step.task) + 1}`, variant);
+  async function careless(id, variant, manner) {
+    const chapter = chapterOf(id);
+    const { parts } = taskOf(id).variants[variant];
+    await open(chapter, Course.stepHref(id, chapter.steps.find(step => step.task).id), variant);
     if (manner !== 'nothing') parts.forEach((part, index) => CARELESS[part.kind].start(boxOf(index), part, manner));
     let sent = 0;
     const isClosed = () => Boolean(find('[data-actions] [data-solution]'));
-    while (sent < 12 && !isClosed() && !saved(number).done && !find('[data-pending]').textContent) {
+    while (sent < 12 && !isClosed() && !saved(id).done && !find('[data-pending]').textContent) {
       send();
       sent += 1;
-      if (saved(number).done || isClosed() || find('[data-pending]').textContent) continue;
+      if (saved(id).done || isClosed() || find('[data-pending]').textContent) continue;
       const wrong = find('.is-wrong');
-      const index = parts.findIndex((part, i) => (wrong ? boxOf(i).contains(wrong) : part.kind === 'select' && !Course.grading.check(part, answersOf(number)[i]).ok));
+      const index = parts.findIndex((part, i) => (wrong ? boxOf(i).contains(wrong) : part.kind === 'select' && !Course.grading.check(part, answersOf(id)[i]).ok));
       if (index < 0) break;
       CARELESS[parts[index].kind].follow(wrong, parts[index], boxOf(index));
     }
-    const { done = false, attempts = 0 } = saved(number);
+    const { done = false, attempts = 0 } = saved(id);
     return { done, attempts, sent, isClosed: isClosed(), asksForMore: find('[data-pending]').textContent !== '' };
   }
 

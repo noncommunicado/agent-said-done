@@ -1,10 +1,10 @@
-// Chapter 11. The reader leads the whole case with a real agent, on their own computer, and the site compares the output.
+// ch11. The reader leads the whole case with a real agent, on their own computer, and the site compares the output.
 // The difficulties of the case are named only in the hints of the task: nothing before them may give them away.
 (function (Course) {
   'use strict';
 
   const NB = '\u00a0';
-  const NUMBER = 11;
+  const NUMBER = Course.chapterNumber('ch11');
 
   Course.links.push(
     {
@@ -20,13 +20,7 @@
   // ---------- Addresses ----------
 
   // A step of an earlier chapter by its id, so the address survives a change of the order there.
-  function to(chapterId, stepId, text) {
-    const { number } = Course.outline.find(({ id }) => id === chapterId);
-    const chapter = Course.chapters.find(({ id }) => id === chapterId);
-    const step = chapter ? chapter.steps.findIndex(({ id }) => id === stepId) + 1 : 1;
-    if (!step) throw new Error(`ch11: no step "${stepId}" in ${chapterId}`);
-    return `<a href="${Course.router.href({ view: 'step', chapter: number, step })}">${text}</a>`;
-  }
+  const to = (chapterId, stepId, text) => `<a href="${Course.stepHref(chapterId, stepId)}">${text}</a>`;
 
   const rules = Course.reviewRules;
 
@@ -111,7 +105,7 @@
     before: {
       tag: 'Часть 1', title: 'Сначала запишите ответы',
       body: `<p>Агент пока подождёт. Решите сами, о каких компьютерах <code>ADM-…</code> скрипт должен сообщать, а о каких молчать. Если увидеть вывод раньше, захочется с ним согласиться.</p>
-        <p>Освежить память помогут ${to('ch07', 'before', `глава${NB}7 об ожиданиях`)} и памятка ${memo('git', '«Git на каждый день»')}.</p>`,
+        <p>Освежить память помогут ${to('ch07', 'before', `глава${NB}${Course.chapterNumber('ch07')} об ожиданиях`)} и памятка ${memo('git', '«Git на каждый день»')}.</p>`,
       scene: {
         type: 'guide',
         props: {
@@ -154,7 +148,7 @@
           rows: [
             {
               title: 'Откройте новую сессию',
-              text: `<p>Выберите в агенте папку проекта, в которой лежит <code>find_software.py</code>. Включите режим, в котором разрешения дают вы: он назван на этом шаге, в списке «Где это». Остальные кнопки собраны ${to('ch08', 'where', `в главе${NB}8`)}.</p>
+              text: `<p>Выберите в агенте папку проекта, в которой лежит <code>find_software.py</code>. Включите режим, в котором разрешения дают вы: он назван на этом шаге, в списке «Где это». Остальные кнопки собраны ${to('ch08', 'where', `в главе${NB}${Course.chapterNumber('ch08')}`)}.</p>
                 <p>Возвращаетесь после контрольного запуска? Сначала удалите <code>control-logs.jsonl</code> и закройте окно с выводом.</p>`
             },
             {
@@ -188,7 +182,7 @@
 
     check: {
       tag: 'Часть 3', title: 'Проверьте работу сами',
-      body: `<p>Пройдите четыре проверки ${to('ch09', 'order', `из главы${NB}9`)} своими руками, в терминале. Держите под рукой памятку ${memo('check', '«Проверка результата»')}.</p>
+      body: `<p>Пройдите четыре проверки ${to('ch09', 'order', `из главы${NB}${Course.chapterNumber('ch09')}`)} своими руками, в терминале. Держите под рукой памятку ${memo('check', '«Проверка результата»')}.</p>
         <p>Хоть одна не пройдена? Верните агенту работу: пример, ожидание, факт. После новой правки начните проверки сначала.</p>`,
       scene: {
         type: 'guide',
@@ -299,7 +293,6 @@
 
   Course.addChapter({
     id: 'ch11',
-    number: NUMBER,
     title: 'Итоговое задание',
     minutes: 90,
     steps: ORDER.map(id => ({ id, ...STEPS[id] })),
