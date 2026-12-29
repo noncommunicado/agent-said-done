@@ -21,7 +21,7 @@ test('the site has the chapters of the contents from the first one on, without g
 });
 
 test('every term is explained in the chapter that the glossary names', () => {
-  assert.equal(Course.glossary.length, 46);
+  assert.equal(Course.glossary.length, 52);
   for (const { id, chapter: place } of Course.glossary) assert.ok(JSON.stringify(chapter(place).steps).includes(`data-term=\\"${id}\\"`), `${id}: ${place}`);
 });
 
