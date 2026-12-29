@@ -127,24 +127,24 @@ a.tree__item:hover { background: var(--card); }
 .map__row:first-child { border-top: 0; }
 .map__item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   align-content: center;
   gap: 0 var(--space-12);
-  padding: var(--space-8) var(--space-12);
+  padding: var(--space-4) var(--space-12);
   border-radius: var(--radius-md);
   color: var(--text);
-  line-height: var(--leading-snug);
+  line-height: var(--leading-tight);
   text-decoration: none;
 }
 a.map__item:hover { background: var(--raised); }
 .map__item:focus-visible { outline-offset: -2px; }
-.map__item .badge { grid-row: 1 / span 2; }
 .map__text { display: grid; }
 .map__title, .map__question { text-wrap: balance; }
 .map__title { font-weight: var(--weight-strong); }
-.map__question, .map__status { color: var(--muted); font-size: var(--size-sm); }
-.map__status { grid-column: 2; }
+.map__question { color: var(--muted); font-size: var(--size-sm); }
+.map__status { display: grid; color: var(--muted); }
+.map__status--done { color: var(--ok); }
 .map__status--started { color: var(--accent-text); }
 
 /* A plain page */
@@ -192,17 +192,6 @@ a.map__item:hover { background: var(--raised); }
   .rail__item, .rail__item:last-child { flex: 1 1 0; min-width: 0; }
   .rail__item:not(:last-child)::after { content: none; }
   .rail__link { flex: 1; width: auto; min-width: 0; border-radius: var(--radius-md); }
-
-  /* Under the question the status needs its own shape, or it reads as one more line of text. */
-  .map__status {
-    justify-self: start;
-    margin-top: var(--space-4);
-    padding: 0 var(--space-8);
-    border-radius: var(--radius-full);
-    background: var(--bg);
-    font-size: var(--size-xs);
-    font-weight: var(--weight-strong);
-  }
 }
 
 @media (min-width: 45em) {
@@ -210,9 +199,6 @@ a.map__item:hover { background: var(--raised); }
   .header__nav { display: block; }
   .drawer__nav { display: none; }
   .main { padding-bottom: var(--space-16); }
-  .map__item { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .map__item .badge { grid-row: auto; }
-  .map__status { grid-column: auto; }
   .map { grid-auto-rows: 1fr; margin-bottom: calc(-1 * var(--space-16)); } /* on a phone one long title would make every row tall */
   .page, :is(.home, .prepare, .finish) > .card { padding: var(--space-24); } /* on a phone they keep the padding of any card */
 }
@@ -221,7 +207,7 @@ a.map__item:hover { background: var(--raised); }
   .header__tools .agent-switch { display: grid; }
   .drawer__agent { display: none; }
 
-  .home { grid-template-columns: var(--side-width) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .home { grid-template-columns: min(var(--side-width), 40%) minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .home__map { grid-column: 2; grid-row: 1 / span 2; }
   .home__data { align-self: start; }
 }

@@ -80,6 +80,7 @@ svg { display: block; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.icon__fill { fill: currentColor; stroke: none; }
 
 /* Button */
 .button {

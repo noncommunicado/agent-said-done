@@ -28,8 +28,13 @@
     search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
     moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
-    // A speech bubble with a tick that nobody has checked yet: its line is broken.
-    // The same drawing as assets/img/favicon.svg, on a square of 24.
+    // How far a chapter is: one circle that fills up, and two arrows for a chapter that was passed by.
+    done: '<circle cx="12" cy="12" r="8.5"/><path d="m8 12.5 3 3 5-6"/>',
+    started: '<circle cx="12" cy="12" r="8.5"/><path class="icon__fill" d="M12 3.5a8.5 8.5 0 0 1 0 17Z"/>',
+    skipped: '<path d="m6 7 5 5-5 5m6.5-10 5 5-5 5"/>',
+    new: '<circle cx="12" cy="12" r="8.5"/>',
+    soon: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    // A speech bubble with a tick. The same drawing as assets/img/favicon.svg, on a square of 24.
     logo: '<path class="brand__bubble" d="M5 2.5h14a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3h-6.5L7 22.5V18H5a3 3 0 0 1-3-3V5.5a3 3 0 0 1 3-3Z"/><path class="brand__check" d="m7.5 10.5 3.25 3.25L16.5 7"/>'
   };
 

@@ -15,10 +15,11 @@
 
   // ---------- Home ----------
 
+  // The number stands at the left, how far the chapter is at the right: an icon, its name is for the tooltip and for a screen reader.
   function mapRow(row) {
-    const inner = `${badge(row)}
+    const inner = `${badge({ number: row.number, status: 'new' })}
       <span class="map__text"><span class="map__title">${esc(row.title)}</span><span class="map__question">${esc(row.question)}</span></span>
-      <span class="map__status map__status--${row.status}">${row.label}</span>`;
+      <span class="map__status map__status--${row.status}" role="img" aria-label="${row.label}" title="${row.label}">${icon(row.status)}</span>`;
     return `<li class="map__row">${row.href
       ? `<a class="map__item" href="${row.href}">${inner}</a>`
       : `<div class="map__item">${inner}</div>`}</li>`;
