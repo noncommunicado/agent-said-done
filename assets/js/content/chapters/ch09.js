@@ -103,7 +103,7 @@
     solution({
       id: 'A', script: 'include-boundary', records: FIRST,
       changes: [CHANGES.script, CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.version, CHANGES.unknown,
-        change('compare', ['- report.add(host)', '+ elif version <= SAFE_VERSION:', '+     report.add(host)'], `Знак «меньше или равно» пропускает в отчёт и саму версию${NB}5.2.`)],
+        change('compare', ['- report.add(host)', '+ elif version <= SAFE_VERSION:', '+     report.add(host)'], `Из-за знака «меньше или равно» в отчёт попадает и сама версия${NB}5.2.`)],
       evidence: ['PC-112', 'compare'],
       doubt: 'В решении A не всё сошлось: сравните в таблице ожидание и факт на границе.',
       why: `NetPult${NB}5.2 безопасна, а скрипт о ней сообщает. В условии стоит «меньше или равно» вместо «меньше».`
@@ -188,8 +188,9 @@
       },
       {
         id: 'diff', tag: 'Проверка 3', title: 'Нет ли лишнего',
-        body: `<p>Сначала наберите <code class="keep">git status -u</code>: команда покажет изменённые и новые файлы. Потом <code>git diff</code>: она покажет строки, но о новых файлах промолчит.</p>
+        body: `<p>Сначала наберите <code class="keep">git status -u</code>: команда покажет изменённые и новые файлы. Потом <code>git diff</code>: она покажет строки, но о новых файлах промолчит. ${Course.reviewRules.empty}</p>
           <p>О каждой правке спросите: «Просили ли об этом?» Лишнее возвращайте, даже если вывод верный.</p>`,
+        note: Course.reviewRules.danger('памятки <a href="#/memos/check">«Проверка результата»</a>'),
         facts: Course.agentSwitch.facts('diff'),
         scene: {
           type: 'table',
@@ -197,7 +198,7 @@
             title: 'Что нашлось после работы агента', columns: ['Изменение', 'Где видно', 'Просили?'],
             rows: [
               { cells: ['<code>find_software.py</code> условие о версии', '<code>git diff</code>', 'Да'] },
-              { cells: ['<code>README.md</code> новое описание', '<code>git diff</code>', '<strong>Нет</strong>'] },
+              { cells: ['<code>find_software.py</code> слово <code>requests</code>, это связь с сетью', '<code>git diff</code>', '<strong>Нет</strong>'] },
               { cells: ['<code>send_mail.py</code> новый файл', '<code class="keep">git status -u</code>', '<strong>Нет</strong>'], accent: true }
             ]
           }

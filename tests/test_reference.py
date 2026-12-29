@@ -227,7 +227,7 @@ class PracticeTests(Folder):
     def test_ready_project_passes(self):
         code, text = self.unittest(self.project())
         self.assertEqual(code, 0, text)
-        self.assertIn("Ran 8 tests", text)
+        self.assertIn("Ran 9 tests", text)
 
     def test_rows_of_the_learner_fail_before_the_agent(self):
         code, text = self.unittest(self.project(rows=LEARNER_ROWS))
@@ -247,6 +247,20 @@ class PracticeTests(Folder):
                 code, text = self.unittest(self.project(REFERENCE / f"wrong_{name}.py", LEARNER_ROWS))
                 self.assertEqual(code, 1, text)
                 self.assertIn("ожидание", text)
+
+    def test_a_list_that_works_without_being_asked_is_caught(self):
+        folder = self.project(SOLUTION, LEARNER_ROWS)
+        script = folder / "find_software.py"
+        text = script.read_text(encoding="utf-8")
+        always = text.replace('"--allowed", help', '"--allowed", default="allowed_hosts.txt", help')
+        shorter = text.replace('host = record["host.name"].strip()', 'host = record["host.name"].strip().split(".")[0]')
+        for name, wrong in (("always", always), ("shorter", shorter)):
+            with self.subTest(name=name):
+                self.assertNotEqual(wrong, text)
+                script.write_text(wrong, encoding="utf-8")
+                code, output = self.unittest(folder)
+                self.assertEqual(code, 1)
+                self.assertIn("Правило: без параметра --allowed", output)
 
     def test_table_edited_in_windows(self):
         def edit(data):

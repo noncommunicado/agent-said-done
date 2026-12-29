@@ -114,7 +114,7 @@
             conditions: [{ text: 'Условие', accent: true }],
             records: [{ text: 'Да' }, { text: 'Нет', stop: 1 }],
             report: 'Выход',
-            aside: 'Запись пропущена'
+            aside: 'Запись не прошла'
           }
         }
       },

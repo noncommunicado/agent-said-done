@@ -21,7 +21,7 @@
   // What the practice project answers before any work. tests/prepare.test.js runs it and compares.
   const FIRST_RUN = ['REPORT', 'ADM-01', 'ADM-011', 'ADM-02.runo.example', 'PC-011', 'PC-017', 'CHECK MANUALLY', 'ADM-03', 'PC-023'];
   const RUN_NOTE = 'Сравните каждую строку. Порядок и имена должны совпасть.';
-  const TESTS = { expect: ['Ran 8 tests in 0.489s', '', 'OK'], note: `Выше может стоять строка из точек. Время будет другим, важно слово${NB}<code>OK</code>.` };
+  const TESTS = { expect: ['Ran 9 tests in 0.489s', '', 'OK'], note: `Выше может стоять строка из точек. Время будет другим, важно слово${NB}<code>OK</code>.` };
 
   Course.prepare = {
     checkedOn: '29.12.2026',
@@ -110,7 +110,7 @@
           html('<p>Теперь отберите все файлы и сделайте снимок:</p>'),
           command('git add .', { expect: ["warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it"], maybe: true, note: 'Предупреждения безобидны, их может быть несколько. Windows отмечает конец строки двумя знаками, другие системы одним, и Git об этом напоминает.', os: WINDOWS }),
           command('git add .', { note: 'Команда ничего не отвечает.', os: MACOS }),
-          command('git commit -m "start"', { expect: ['[master (root-commit) d5ccdbe] start', ' 9 files changed, 524 insertions(+)'], note: 'Номер снимка будет другим, вместо <code>master</code> может стоять <code>main</code>. Ниже Git перечислит файлы.' }),
+          command('git commit -m "start"', { expect: ['[master (root-commit) d5ccdbe] start', ' 9 files changed, 532 insertions(+)'], note: 'Номер снимка будет другим, вместо <code>master</code> может стоять <code>main</code>. Ниже Git перечислит файлы.' }),
           help([
             { html: '<strong><code>Author identity unknown</code>.</strong> Git не знает имени и почты. Повторите обе команды <code>git config</code>, затем снимок.' },
             { html: '<strong><code>not a git repository</code>.</strong> Терминал открыт в другой папке, или команду <code>git init</code> вы пропустили. Вернитесь к шагу\u00a04.' },

@@ -3,6 +3,8 @@
 // Memos and links: what they hold, and that the memos say the same as the chapters.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { loadCourse } = require('./helpers/load.js');
 
 const Course = loadCourse();
@@ -117,6 +119,30 @@ test('a rule that a memo repeats has the words of the chapter', () => {
     const chapter = Course.chapters.find(item => item.id === chapterId);
     assert.ok(textOf(chapter).toLowerCase().includes(phrase.toLowerCase()), `${chapterId}: ${phrase}`);
   }
+});
+
+test('the memo about checking, 9.4 and 11.5 say the same about dangerous words and an empty diff', () => {
+  const { words, danger, empty } = Course.reviewRules;
+  const stepOf = (chapterId, id) => JSON.stringify(Course.chapters.find(item => item.id === chapterId).steps.find(step => step.id === id));
+  const [start, end] = danger('|').split('|').map(text => JSON.stringify(text).slice(1, -1));
+  for (const text of [stepOf('ch09', 'diff'), stepOf('ch11', 'check'), JSON.stringify(memo('check').html)]) {
+    for (const phrase of [start, end, JSON.stringify(empty).slice(1, -1)]) assert.ok(text.includes(phrase), phrase);
+  }
+  // The words must not raise a false alarm: neither the script nor the right solution has them.
+  const list = words.flatMap(([, codes]) => plain(codes).split(', ')).filter(word => !word.startsWith('open(')).filter(word => word !== '"w")');
+  assert.ok(list.length >= 8);
+  for (const name of ['practice/find_software.py', 'reference/solution.py']) {
+    const script = fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+    for (const word of list) assert.ok(!script.includes(word), `${name}: ${word}`);
+  }
+});
+
+test('the agent may change only the script: the rules of the practice project and the request of 11.4 agree', () => {
+  const rules = fs.readFileSync(path.join(__dirname, '..', 'practice', 'AGENTS.md'), 'utf8');
+  const request = plain(JSON.stringify(Course.chapters.find(({ id }) => id === 'ch11').steps.find(({ id }) => id === 'talk')));
+  assert.match(rules, /Меняйте только `find_software\.py`\. .*`expected\.md`.* меняет человек/);
+  assert.match(request, /Менять только find_software\.py\. Ожидания и проверки не трогать/);
+  for (const text of [rules, request]) assert.match(text, /без сети и без записи файлов/);
 });
 
 test('the template names the file of the logs and closes the others', () => {

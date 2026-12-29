@@ -243,6 +243,14 @@ class KnownRules(unittest.TestCase):
             "имена идут по алфавиту и не повторяются; компьютер из REPORT не попадает в CHECK MANUALLY",
         )
 
+    def test_without_the_list(self):
+        self.check(
+            [record("ADM-01"), record("PC-001.runo.example")],
+            ["ADM-01", "PC-001.runo.example"],
+            [],
+            "без параметра --allowed скрипт сообщает обо всех и пишет имена так, как они записаны в логах",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
