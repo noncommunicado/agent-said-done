@@ -4,6 +4,8 @@ Addresses, paths and keys are assembled from parts here: otherwise the check wou
 them in this very file.
 """
 
+import hashlib
+import importlib.util
 import io
 import os
 import subprocess
@@ -194,6 +196,27 @@ class Patterns(Repository):
         self.commit("add", {"picture.bin": bytes(range(256)) * 4 + b"\0 " + MAIL.encode() + b" "})
         lines = self.not_checked("picture.bin")
         self.assertTrue(any(line.endswith(f"| email | {MAIL}") for line in lines), lines)
+
+    def test_binary_file_that_somebody_has_seen(self):
+        picture = bytes(range(256)) * 4
+        spec = importlib.util.spec_from_file_location("check_privacy", TOOL)
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        self.assertTrue(all(len(digest) == 64 and why for digest, why in tool.SEEN_BINARIES.items()))
+        tool.SEEN_BINARIES[hashlib.sha256(picture).hexdigest()] = "a test picture"
+        self.commit("add", {"picture.bin": picture})
+        self.assertEqual(tool.check(self.repo, None), ([], []))
+        self.commit("change", {"picture.bin": picture + b"\0 " + MAIL.encode()})
+        findings, unchecked = tool.check(self.repo, None)
+        self.assertTrue(findings and all(value == MAIL for _, _, value in findings))
+        self.assertTrue(unchecked and all(where.endswith("picture.bin") for where, _, _ in unchecked))
+
+    def test_web_routes_are_not_home_folders(self):
+        routes = ["GET /" + "users/42", "/" + "users/list?page=2", "https://site.example/api/" + "users/7/orders", "/" + "users/{id}"]
+        self.commit("add", {"notes.txt": "\n".join(routes)})
+        self.clean()
+        self.commit("add", {"notes.txt": "/" + "Users/list/x\n/" + "users/listov\n"})
+        self.assertEqual(len([line for line in self.found() if line.startswith("notes.txt:")]), 2)
 
     def test_exclamation_mark_in_a_path(self):
         self.commit("add", {f"{MAIL}!/notes.txt": "x\n"})

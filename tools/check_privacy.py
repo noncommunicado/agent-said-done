@@ -17,6 +17,7 @@ Exit code: 0 nothing found, 1 something found, 2 the check could not be done, in
 """
 
 import argparse
+import hashlib
 import io
 import os
 import re
@@ -33,6 +34,13 @@ FREE_DOMAINS = ("example", "example.com", "invalid", "users.noreply.github.com")
 FREE_ADDRESSES = ("noreply@anthropic.com", "noreply@github.com")  # the second one signs merge commits of GitHub
 # Names in a home folder path that are not a person.
 PLACEHOLDERS = {"name", "username", "user", "you", "имя", "пользователь", "shared", "public", "default"}
+# Words after /users/ that are pages of a web service (/users/list), like numbers (/users/42). Only for small letters:
+# macOS writes its home folders with a capital one.
+ROUTES = {"all", "edit", "id", "list", "login", "me", "new", "profile", "search", "settings"}
+# Pictures, fonts and other binary files: nobody can search them for words, so a person looks at each one, also at what
+# is written inside (author, place, camera). sha256 of the content: what it is, who looked at it and when.
+# A changed file has another sum and has to be looked at again. Its readable strings are searched anyway.
+SEEN_BINARIES = {}
 # Invented examples of the course that look like private data: (rule, value): why it is allowed.
 ALLOWED = {
     ("token", "8f1c27"): "chapter 3: the made-up token in the command line of a training log",
@@ -113,6 +121,8 @@ def matches(text, words):
             yield match.start(), "email", match.group()
     for match in HOME.finditer(text):
         name = match.group(1).rstrip(".…")
+        if match.group().startswith("/users/") and (name.isdigit() or name in ROUTES):
+            continue
         if name and name.lower() not in PLACEHOLDERS:
             yield match.start(), "home-path", match.group().rstrip(".…")
     for match in PRIVATE_IP.finditer(text):
@@ -189,8 +199,9 @@ def scan_file(name, data, words, prefix=""):
     for text in readings:
         for line, rule, value in private(text, words):
             yield label, line, rule, value
-    if not readable:
-        yield label, None, "unchecked", "not a text in a known encoding"
+    digest = hashlib.sha256(data).hexdigest()
+    if not readable and digest not in SEEN_BINARIES:
+        yield label, None, "unchecked", f"not a text; look at it and add its sha256 to SEEN_BINARIES: {digest}"
 
 
 def finding(place, line, rule, value):
