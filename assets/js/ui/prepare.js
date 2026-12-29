@@ -16,7 +16,7 @@
   const linksHtml = links => `<dl class="facts">${links.map(({ name, url, text, note }) => `<div class="facts__row"><dt>${esc(name)}</dt>
     <dd><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a><p>${note}</p></dd></div>`).join('')}</dl>`;
 
-  const helpHtml = items => `<details class="help"><summary>${icon('info')}<span>Если вышло иначе</span></summary>
+  const helpHtml = items => `<details class="help"><summary>${icon('info')}<span>Если что-то пошло не так</span></summary>
     <ul class="flow">${items.map(({ html, command, os }) => `<li class="flow"${os ? ` data-for-os="${os}"` : ''}><p>${html}</p>${command ? Course.copy.html(command) : ''}</li>`).join('')}</ul></details>`;
 
   function blockHtml(block) {
@@ -56,7 +56,7 @@
     const state = ctx.store.get();
     el.innerHTML = `<div class="prepare">
       <section class="card prepare__step">
-        <h1 class="title title--page">Подготовка к итоговому делу</h1>
+        <h1 class="title title--page">Подготовка к итоговому заданию</h1>
         <p>Для глав\u00a01–10 ничего устанавливать не нужно. В главе\u00a011 вы работаете с настоящим агентом, и для этого понадобятся Git, Python и сам агент.</p>
         <div class="callout"><p>На рабочем компьютере программы ставят по правилам компании. Если нужно разрешение, сначала получите его.</p>
           <p>Реальных логов на компьютере с агентом быть не должно. Если убрать их нельзя, спросите ответственного за защиту данных.</p></div>

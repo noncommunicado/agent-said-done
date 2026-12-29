@@ -87,8 +87,8 @@
 
     const names = list => list.map(({ id, text }) => (text ? `${id} (${text})` : id)).join(', ');
     return iso.drawing({
-      title: `Лента снимков: ${names(snapshots)}`,
-      desc: [branch && `Ветка от снимка ${snapshots[branch.from - 1].id}: ${names(branch.snapshots)}`, back !== undefined && `Возврат к снимку ${snapshots[back - 1].id}`].filter(Boolean).join('; '),
+      title: `История снимков: ${names(snapshots)}`,
+      desc: [branch && `Ветка от снимка ${snapshots[branch.from - 1].id}: ${names(branch.snapshots)}`, back !== undefined && `Откат к снимку ${snapshots[back - 1].id}`].filter(Boolean).join('; '),
       items: [iso.box({ at: [-EDGE, -EDGE, 0], size: [(columns - 1) * STEP + SIDE + 2 * EDGE, depth + 2 * EDGE, 0], tone: 'floor' }), items]
     });
   }

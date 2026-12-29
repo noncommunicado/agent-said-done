@@ -42,7 +42,7 @@ test('a careful reader: every chapter, the results, a saved file and two tabs', 
     const steps = chapters.flatMap(({ number, steps: list }) => list.map((step, index) => `#/${number}/${index + 1}`));
     assert.deepEqual(passed, [...steps, '#/finish'], 'every step once, in order');
 
-    assert.match(await text(page, '.finish'), /Оба дела закрыты/);
+    assert.match(await text(page, '.finish'), /Вы справились с обеими задачами/);
     assert.equal(await page.evaluate(`document.querySelectorAll('.finish ul:not(.finish__links) > .finish__skill').length`), finish.SKILLS.length);
     assert.equal(await page.evaluate(`document.querySelector('#finish-left')`), null);
 

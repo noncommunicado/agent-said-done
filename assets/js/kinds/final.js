@@ -80,25 +80,25 @@
     },
     'training-logs': {
       title: 'Это вывод по учебным логам',
-      text: ({ run }) => `Для итога нужен запуск на файле <code>control-logs.jsonl</code>: ${last(run)}`
+      text: ({ run }) => `Для итоговой проверки нужен запуск на файле <code>control-logs.jsonl</code>: ${last(run)}`
     }
   };
 
   function leftHtml(left, checklist) {
     const items = checklist.filter(({ id }) => left.includes(id));
-    return `<p>Осталось в\u00a0списке:\u00a0${left.length}.</p><ul class="final__left">${items.map(({ text, href, step }) => `<li>${text} <a class="keep" href="${href}">Шаг\u00a0${step}</a></li>`).join('')}</ul>`;
+    return `<p>Осталось пунктов:\u00a0${left.length}.</p><ul class="final__left">${items.map(({ text, href, step }) => `<li>${text} <a class="keep" href="${href}">Шаг\u00a0${step}</a></li>`).join('')}</ul>`;
   }
 
   function summary({ problem, isRight, missing, extra, left }, { checklist, places }) {
     if (problem) return PROBLEMS[problem].text(places);
     if (isRight) return leftHtml(left, checklist);
-    return `<p>Не хватает компьютеров:\u00a0${missing}. Лишних:\u00a0${extra}.${missing && extra ? ' Компьютер не в своём разделе входит в оба числа.' : ''}</p>
+    return `<p>Не хватает компьютеров:\u00a0${missing}. Лишних:\u00a0${extra}.${missing && extra ? ' Компьютер, попавший не в свой раздел, учтён в обоих числах.' : ''}</p>
       <p>Имён сайт не называет. Как найти причину и рассказать о ней агенту: ${last(places.report)}</p>`;
   }
 
   function message({ problem, isRight }) {
     if (problem) return { look: 'note', title: PROBLEMS[problem].title };
-    return isRight ? { look: 'note', title: 'Вывод сошёлся, остался список' } : { look: 'bad', title: 'Пока не сходится' };
+    return isRight ? { look: 'note', title: 'Вывод сошёлся, отметьте оставшиеся пункты' } : { look: 'bad', title: 'Пока не сходится' };
   }
 
   // ---------- The controls ----------
@@ -106,7 +106,7 @@
   // After the credit the reader sees what the control logs were testing.
   const TRAPS = [
     ['Похожие имена', '<code>ADM-011</code> начинается так же, как <code>ADM-01</code>, но это другой компьютер. Сравнивать нужно имя целиком.'],
-    ['Большие и маленькие буквы', '<code>adm-01</code> и <code>ADM-01</code> — один компьютер.'],
+    ['Заглавные и строчные буквы', '<code>adm-01</code> и <code>ADM-01</code> — один компьютер.'],
     ['Имя с доменом', '<code>ADM-01.runo.example</code> и <code>ADM-01</code> — тоже один компьютер.'],
     ['Пустая строка в списке', 'Она не означает никакого компьютера и не должна исключать остальные.']
   ];

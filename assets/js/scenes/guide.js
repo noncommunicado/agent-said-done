@@ -24,7 +24,7 @@
 
   // A browser does not save a text file from a disk, it shows it. mount() opens these words there.
   const downloadHtml = ({ href, text }) => `<div class="flow"><div><a class="button" href="${esc(href)}" download>${esc(text)}</a></div>
-    <p class="muted" data-from-disk hidden>Сайт открыт с диска, поэтому вместо скачивания может показаться текст. Тогда скопируйте файл из папки <code>downloads</code>, она лежит рядом с сайтом.</p></div>`;
+    <p class="muted" data-from-disk hidden>Сайт открыт с диска, поэтому вместо скачивания может открыться текст файла. Тогда скопируйте файл из папки <code>downloads</code>, она лежит рядом с сайтом.</p></div>`;
 
   const rowHtml = ({ title, text, commands = [], answer = null, download = null, facts = null }, index) => `<li class="panel__row guide__row">
     <span class="badge" aria-hidden="true">${index + 1}</span>

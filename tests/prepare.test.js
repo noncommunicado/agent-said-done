@@ -90,7 +90,7 @@ test('the control file is run away from the agent, and an open folder is not cal
     assert.match(text, /в отдельном окне терминала/);
     assert.match(text, /Терминал внутри VS Code или приложения агента не подходит/);
   }
-  assert.match(JSON.stringify(stepOf('agent')), /Защитой это не служит/);
+  assert.match(JSON.stringify(stepOf('agent')), /Но это не защита/);
 });
 
 test('copying uses the clipboard, then the old way, and says when neither worked', async () => {

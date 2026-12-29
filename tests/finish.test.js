@@ -43,10 +43,10 @@ test('a skipped chapter is listed with a link, and its skill is not claimed', ()
 });
 
 test('without chapter 9 the first case is not called closed', () => {
-  assert.match(page(ids), /Оба дела закрыты/);
+  assert.match(page(ids), /Вы справились с обеими задачами/);
   const html = page(ids.filter(id => id !== 'ch09'));
-  assert.match(html, /Итоговое дело закрыто\. Теперь вы сами/);
-  assert.doesNotMatch(html, /Оба дела/);
+  assert.match(html, /Итоговое задание выполнено\. Теперь вы сами/);
+  assert.doesNotMatch(html, /обеими задачами/);
 });
 
 test('the home page leads here when the final case is done and something is skipped', () => {
@@ -61,7 +61,7 @@ test('the home page leads here when the final case is done and something is skip
 });
 
 test('before the final case nothing is said about the end of the course', () => {
-  assert.doesNotMatch(page(ids.slice(0, 5)), /понедельник|Оба дела|data-flock/);
+  assert.doesNotMatch(page(ids.slice(0, 5)), /понедельник|обеими задачами|data-flock/);
 });
 
 test('the memos of the page exist', () => {

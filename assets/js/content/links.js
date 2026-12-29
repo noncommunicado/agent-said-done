@@ -33,7 +33,7 @@
     },
     {
       id: 'mcp-architecture', title: 'MCP: Architecture', url: 'https://modelcontextprotocol.io/specification/latest/architecture', lang: 'en', level: 'средний', chapter: 'general',
-      why: 'Раздел Core Components объясняет, за что отвечают host, client и server. Остальное нужно разработчикам.'
+      why: 'Раздел Core Components объясняет, за что отвечают хост, клиент и сервер. Остальное нужно разработчикам.'
     }
   ];
 })(globalThis.Course = globalThis.Course || {});

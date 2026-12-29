@@ -185,7 +185,7 @@
       import(text) {
         const imported = parse(text);
         if (!imported) {
-          return { ok: false, error: 'Это не файл прогресса курса или он повреждён. Текущий прогресс не изменён.' };
+          return { ok: false, error: 'Это не файл с прогрессом курса, либо файл повреждён. Текущий прогресс не изменён.' };
         }
         begin(imported);
         return { ok: true, error: null };

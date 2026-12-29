@@ -34,8 +34,8 @@
 
     el.innerHTML = `<div class="home">
       <section class="home__intro card" aria-labelledby="case-title">
-        <h1 class="title title--hero" id="case-title">Дело № 1: NetPult</h1>
-        <p class="lead">Вы научитесь проверять работу <span class="keep">ИИ-агента</span> на вымышленных логах и обоснованно решать, принять её или вернуть. Уметь программировать для этого не нужно.</p>
+        <h1 class="title title--hero" id="case-title">Как проверить работу ИИ-агента</h1>
+        <p class="lead">На вымышленных логах вы научитесь находить ошибки в его работе и обоснованно решать, принять её или вернуть. Уметь программировать для этого не нужно.</p>
         ${action
           ? `<a class="button button--primary button--large" href="${action.href}"><span>${esc(action.label)}${action.title ? ` <span class="keep">${esc(action.title)}</span>` : ''}</span></a>`
           : '<p class="callout">Следующие главы готовятся.</p>'}
@@ -50,14 +50,14 @@
       <section class="home__map card" aria-labelledby="map-title">
         <h2 class="title" id="map-title">Главы</h2>
         <ol class="map">${rows.map(mapRow).join('')}</ol>
-        <p class="muted home__prepare">Для главы\u00a011 понадобятся Git, Python и агент. Разрешение на установку лучше получить заранее. <a href="#/prepare">Открыть подготовку</a></p>
+        <p class="muted home__prepare">Для главы\u00a011 понадобятся Git, Python и агент. Разрешение на установку лучше получить заранее. <a href="#/prepare">Как подготовиться</a></p>
       </section>
       <section class="home__data card" aria-labelledby="data-title">
         <h2 class="title" id="data-title">Ваш прогресс</h2>
-        <p class="muted">Он хранится только в этом браузере. Файл поможет перенести его на другой компьютер.</p>
+        <p class="muted">Прогресс хранится только в этом браузере. Перенести его на другой компьютер можно через файл.</p>
         <div class="actions actions--grid">
           <button class="button" type="button" data-save>Сохранить прогресс в файл</button>
-          <button class="button" type="button" data-load>Загрузить</button>
+          <button class="button" type="button" data-load>Загрузить файл</button>
           <button class="button" type="button" data-once data-reset>Начать заново</button>
           <input type="file" accept=".json,application/json" data-file hidden>
         </div>
@@ -67,7 +67,7 @@
 
     el.querySelector('[data-save]').addEventListener('click', () => {
       saveFile(ctx.store.export());
-      showMessage(el, 'ok', 'Файл с прогрессом передан браузеру. Обычно он попадает в папку «Загрузки».');
+      showMessage(el, 'ok', 'Браузер скачивает файл с прогрессом. Обычно он попадает в папку «Загрузки».');
     });
     const file = el.querySelector('[data-file]');
     el.querySelector('[data-load]').addEventListener('click', () => file.click());
@@ -130,7 +130,7 @@
   function reset(el, ctx) {
     confirm({
       title: 'Начать курс заново?',
-      text: 'Отметки о главах и черновики ответов будут удалены из этого браузера. Если они ещё понадобятся, сначала сохраните прогресс в файл.',
+      text: 'Отметки о пройденных главах и черновики ответов будут удалены из этого браузера. Если они ещё понадобятся, сначала сохраните прогресс в файл.',
       action: 'Начать заново'
     }, () => {
       const { theme, agent, os, prepared } = ctx.store.get();
@@ -170,8 +170,8 @@
     const isUnknown = id && !Course.glossary.some(term => term.id === id);
     el.innerHTML = `<section class="page card glossary">
       <h1 class="title title--page">Словарь</h1>
-      <p>Термины курса: короткое объяснение, пример и глава, в которой о них рассказано.</p>
-      ${isUnknown ? '<p class="callout">Термина из этой ссылки в словаре нет. Поищите его по названию.</p>' : ''}
+      <p>У каждого термина есть короткое объяснение, пример и ссылка на главу.</p>
+      ${isUnknown ? '<p class="callout">Такого термина в словаре нет. Поищите его по названию.</p>' : ''}
       <div class="search">${icon('search')}<input class="field" type="search" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Найти в словаре" placeholder="Найти в словаре" data-filter></div>
       <p class="muted" role="status" data-count></p>
       <div class="glossary__list" data-list></div>
@@ -229,7 +229,7 @@
     return `<section class="page card">
       <h1 class="title title--page">Памятки</h1>
       <p>Короткие правила из глав курса. Каждая памятка помещается на один лист A4, её можно распечатать.</p>
-      ${isUnknown ? '<p class="callout">Памятки из этой ссылки нет. Выберите нужную в списке.</p>' : ''}
+      ${isUnknown ? '<p class="callout">Такой памятки нет. Выберите нужную в списке.</p>' : ''}
       <ul>${Course.memos.map(({ id, title, about }) => `<li class="entry">
         <h2 class="title title--small"><a href="${Course.router.href({ view: 'memos', id })}">${esc(title)}</a></h2>
         <p class="muted">${esc(about)}</p></li>`).join('')}</ul>
@@ -263,7 +263,7 @@
       const isCopied = await Course.copy.write(memo.copy);
       if (!isCopied) window.getSelection().selectAllChildren(el.querySelector('[data-template]')); // then Ctrl+C is enough
       message.className = `message message--${isCopied ? 'ok' : 'bad'}`;
-      message.textContent = isCopied ? 'Шаблон скопирован. Вставьте его в поле запроса или в документ.' : 'Браузер не дал скопировать. Текст выделен: нажмите Ctrl+C, в macOS Cmd+C.';
+      message.textContent = isCopied ? 'Шаблон скопирован. Вставьте его в поле запроса или в документ.' : 'Браузер запретил копирование. Текст выделен: нажмите Ctrl+C, в macOS — Cmd+C.';
     });
   }
 
@@ -290,7 +290,7 @@
       <h1 class="title title--page">Ссылки</h1>
       <p>Что почитать дальше и зачем. Страницы откроются в новой вкладке.</p>
       ${isUnknown ? '<p class="callout">Такой ссылки в списке нет. Посмотрите остальные.</p>' : ''}
-      <p class="muted">Это чужие страницы: их могут изменить или убрать. Последний раз мы проверили адреса ${esc(Course.linksCheckedOn)}.</p>
+      <p class="muted">Это сторонние сайты: страницу могут изменить или удалить. Последний раз мы проверяли адреса ${esc(Course.linksCheckedOn)}.</p>
       ${Course.outline.map(({ id: chapter, number, title }) => group(`Глава ${number}. ${esc(title)}`, chapter)).join('')}
       ${group('Общие материалы', 'general')}
     </section>`;

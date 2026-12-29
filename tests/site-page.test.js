@@ -113,7 +113,7 @@ test('a browser that stores nothing: the course works and warns, otherwise there
       'no room': `Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); };`
     })) {
       const page = await open(taskOf(1), { scripts, before });
-      assert.match(await notice(page), /Браузер не хранит прогресс/, name);
+      assert.match(await notice(page), /Браузер не сохраняет прогресс/, name);
       await page.evaluate(`document.querySelector('.task input').click(); document.querySelector('.task button[type=submit]').click()`);
       assert.equal(await has(page, '.task .result'), true, `${name}: the task works`);
     }

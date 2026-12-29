@@ -198,7 +198,7 @@ test('the filter looks at names first and at explanations only when no name fits
 test('a term leads to the step that explains it, or says that the chapter is not ready', () => {
   const get = id => C.glossary.find(item => item.id === id);
   assert.deepEqual(explainedIn(get('agent'), C.chapters), { label: 'Глава 1, «Агент сказал „Готово“»', href: '#/1/3' });
-  assert.deepEqual(explainedIn(get('mcp'), []), { label: 'Глава 10, «MCP: руки агента»', href: null });
+  assert.deepEqual(explainedIn(get('mcp'), []), { label: 'Глава 10, «MCP: что подключать к агенту»', href: null });
   const silent = [{ id: 'ch10', number: 10, steps: [{ body: 'Без термина' }] }];
   assert.equal(explainedIn(get('mcp'), silent).href, '#/10/1');
 });

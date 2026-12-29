@@ -34,7 +34,7 @@
     const leave = [lane, end + way, 0];
 
     return iso.drawing({
-      title: `Работа по кругу: ${steps.map(({ text }) => text).join(', ')}`,
+      title: `Цикл работы агента: ${steps.map(({ text }) => text).join(', ')}`,
       desc: 'После четвёртого шага круг начинается снова или работа заканчивается',
       items: [
         iso.box({ at: [-0.2, -0.2, 0], size: [end + 0.4, end + 0.4, 0], tone: 'floor' }),

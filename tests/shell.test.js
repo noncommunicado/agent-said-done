@@ -43,8 +43,8 @@ test('a started chapter opens where it was left, a finished one from the start',
 test('the main button starts, continues and finishes', () => {
   assert.deepEqual(primaryAction(state(), all), { label: 'Начать', href: '#/1/1' });
   assert.deepEqual(primaryAction(state(['ch01'], { ch05: { step: 3 } }, { chapter: 'ch05', step: 3 }), all),
-    { label: 'Продолжить: глава 5,', title: '«Скрипт без страха»', href: '#/5/3' });
-  assert.equal(primaryAction(state(['ch01', 'ch02', 'ch03']), all).title, '«Git как кнопка „Назад“»');
+    { label: 'Продолжить: глава 5,', title: '«Как устроен скрипт»', href: '#/5/3' });
+  assert.equal(primaryAction(state(['ch01', 'ch02', 'ch03']), all).title, '«Git: снимки и откат»');
   assert.equal(primaryAction(state(all.map(c => c.id)), all).href, '#/finish');
 });
 
