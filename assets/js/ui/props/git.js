@@ -9,15 +9,22 @@
   const ROOM = 5; // units of the drawing: the white edge of a photo
 
   // What was in the folder when the picture was taken, w by h units: a folder with its files.
-  function view(pen, w, h, { broken = false, files = 3 }) {
+  // named: { name, accent }: the first file is wider than the others and has its name on it.
+  const NAMED = { x: -28, y: -20, width: 32, tall: 24 };
+  function view(pen, w, h, { broken = false, files = 3, named = null }) {
     const [x, y, s] = [w / 2, h / 2 + 3, Math.min(w / 62, h / 44)];
     const at = (dx, dy) => `${x + dx * s} ${y + dy * s}`;
+    const sheet = (left, top, width) => pen.path('paper', `M${at(left, 6)}L${at(left, top)}L${at(left + width, top)}L${at(left + width, 6)}Z`)
+      + pen.path('hatch', `M${at(left + 3, top + 5)}L${at(left + width - 3, top + 5)}M${at(left + 3, top + 9)}L${at(left + width - 3, top + 9)}`);
+    const { x: left, y: top, width } = NAMED;
     return [
       pen.path('dark-side', `M${at(-24, 17)}L${at(-24, -14)}L${at(-8, -14)}L${at(-4, -9)}L${at(24, -9)}L${at(24, 17)}Z`),
-      Array.from({ length: files }, (_, i) => pen.path('paper', `M${at(-19 + i * 13, 6)}L${at(-19 + i * 13, -18 + i * 2)}L${at(-7 + i * 13, -18 + i * 2)}L${at(-7 + i * 13, 6)}Z`)
-        + pen.path('hatch', `M${at(-16 + i * 13, -13 + i * 2)}L${at(-10 + i * 13, -13 + i * 2)}M${at(-16 + i * 13, -9 + i * 2)}L${at(-10 + i * 13, -9 + i * 2)}`)).join(''),
+      named
+        ? sheet(6, -14, 11) + sheet(17, -12, 10) + pen.path(named.accent ? 'accent' : 'paper', `M${at(left, 6)}L${at(left, top)}L${at(left + width, top)}L${at(left + width, 6)}Z`)
+          + pen.text(named.name, x + (left + width / 2) * s, y + (top + 9.5) * s, { strong: true })
+        : Array.from({ length: files }, (_, i) => sheet(-19 + i * 13, -18 + i * 2, 12)).join(''),
       pen.path('dark', `M${at(-28, 18)}L${at(-24, -1)}L${at(28, -1)}L${at(24, 18)}Z`),
-      broken ? signs.bad(pen, x, y + 8 * s, 9) : ''
+      broken && !named ? signs.bad(pen, x, y + 8 * s, 9) : ''
     ].join('');
   }
 
@@ -35,8 +42,8 @@
   };
 
   // at: the lower back corner of the photo. caption: what the reader looks for; id: the number, small on the margin.
-  // broken: the script on it does not work; empty: a dashed place, the photo is not taken yet. accent: what the step is about.
-  props.photo = function photo(iso, [x, y, z], { size = null, axis = 'y', caption = '', id = '', accent = false, broken = false, empty = false, files = 3, mark = '' } = {}) {
+  // named: { name, accent }, the first file with its name. broken: the script on it does not work; empty: a dashed place, the photo is not taken yet. accent: what the step is about.
+  props.photo = function photo(iso, [x, y, z], { size = null, axis = 'y', caption = '', id = '', accent = false, broken = false, empty = false, files = 3, named = null, mark = '' } = {}) {
     const { width, height, picture, max, row } = size || props.photoSize(iso, [{ caption, id }]);
     const thick = empty ? 0 : iso.grid(3);
     return iso.prism({
@@ -46,7 +53,7 @@
         const lines = captionLines(iso, caption, max);
         return [
           empty ? pen.rect('lost', 0, 0, w, h, 3) : pen.rect(accent ? 'paper' : 'side', ROOM, ROOM, w - 2 * ROOM, picture[1], 2),
-          empty ? '' : view(Course.solids.pen({ x: ROOM, y: ROOM, baseline: iso.TO_BASELINE }), w - 2 * ROOM, picture[1], { broken, files }),
+          empty ? '' : view(Course.solids.pen({ x: ROOM, y: ROOM, baseline: iso.TO_BASELINE }), w - 2 * ROOM, picture[1], { broken, files, named }),
           lines.map((text, i) => pen.text(text, w / 2, first + i * row, { strong: !iso.narrow, tone: empty ? 'text' : 'ink' })).join(''),
           id ? pen.text(id, w / 2, h - ROOM - row / 2 + 1, { tone: empty ? 'text' : 'ink' }) : '',
           mark ? signs[mark](pen, w - 4, 4, 10) : ''

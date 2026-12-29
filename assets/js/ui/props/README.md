@@ -69,7 +69,7 @@
 | Контекст | `desk` | `size`; вещи ставьте на `deskTop` |
 | Число, которое можно сосчитать | `coins` | `count`, `size`, `step`, `accent` |
 | Путь с остановками | `road`, `stopNumber` | `stops`: повороты дороги по порядку, стрелки нарисованы на ней; `beside`: места рядом на том же полу |
-| Снимок Git | `photo`, `photoRope` | `caption`, `id` (мелко), `broken`, `empty`, `accent`, `mark`; `photoSize` |
+| Снимок Git | `photo`, `photoRope` | `caption`, `id` (мелко), `broken`, `empty`, `named`: `{ name, accent }`, первый файл с именем; `accent`, `mark`; `photoSize` |
 | Папка проекта, файлы рядом | `project` | `files`: `{ name, accent }`; `projectSize` |
 | Снимок этой папки крупно | `print` | `files`, `tall`, `foot` |
 | Git снимает папку | `camera` | фотоаппарат сзади, на его экране папка; `size`, `height` |

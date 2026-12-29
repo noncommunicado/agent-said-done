@@ -160,7 +160,7 @@
             main: [{ caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok', wide: true }],
             branch: { after: 1, photos: [{ caption: 'проба 1', mark: 'ask', accent: true }, { caption: 'проба 2', mark: 'ask', accent: true, wide: true }] },
             worker: true,
-            notes: { main: 'Основная ветка не меняется', branch: 'Ветка для пробы' }
+            notes: { main: 'Основная ветка не меняется', branch: 'Агент пробует здесь' }
           }
         }
       },
@@ -213,9 +213,9 @@
         scene: {
           type: 'restore',
           props: {
-            photos: [{ caption: 'до агента', mark: 'ok' }, { caption: 'после агента', broken: true }],
+            photos: [{ caption: 'до агента', mark: 'ok' }, { caption: 'после агента', mark: 'bad' }],
             files: ['.py', '.md', '.txt'],
-            notes: { photo: 'Прежний снимок', file: 'Файл вернули в папку' }
+            notes: { photo: 'Берём файл из снимка', file: 'Кладём в папку', spoiled: 'Испорченный файл' }
           }
         }
       },
@@ -227,11 +227,11 @@
         scene: {
           type: 'branches',
           props: {
-            title: 'Коллега проверяет правку на вашей ветке, и она попадает в основную ветку',
-            main: [{ caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok' }, { caption: 'правка принята', mark: 'ok' }],
+            title: 'Коллега проверяет правку на вашей ветке, место для неё в основной ветке ещё пустое',
+            main: [{ caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok' }, { empty: true }],
             branch: { after: 1, photos: [{ caption: 'ваша правка', accent: true }] },
             review: true,
-            notes: { main: 'Основная ветка', branch: 'Ваша ветка', review: 'Проверка коллеги' }
+            notes: { main: 'Правки здесь ещё нет', branch: 'Ваша ветка', review: 'Коллега проверяет' }
           }
         }
       },

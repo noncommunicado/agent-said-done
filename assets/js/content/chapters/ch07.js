@@ -40,7 +40,7 @@
         scene: {
           type: 'gatekeeper',
           props: {
-            sheep: [{}, { mark: true }, {}, { mark: true }, {}, {}, {}], gate: 'closed',
+            sheep: [{}, { mark: true }, {}, { mark: true }, {}, {}, {}], gate: 'closed', plate: ['Только', 'с меткой'],
             captions: { mark: 'С меткой две из семи', shepherd: '«Выйдут эти две»' }, accent: 'shepherd'
           }
         }
@@ -92,14 +92,14 @@
         scene: {
           type: 'ruler',
           props: {
-            title: 'Одни и те же версии по порядку чисел и по порядку текста',
+            title: 'Одни и те же версии: при сравнении по частям и при сравнении как текста',
             sides: [['Старые'], ['Новые']],
             rulers: [
-              { name: 'Как числа', versions: ['5.1', '5.2', '5.10'], split: 1, mark: { at: '5.10', sign: 'ok' } },
-              { name: 'Как текст', versions: ['5.1', '5.10', '5.2'], split: 2, mark: { at: '5.10', sign: 'bad' } }
+              { name: ['По частям:', '10 > 2'], versions: ['5.1', '5.2', '5.10'], split: 1, mark: { at: '5.10', sign: 'ok' } },
+              { name: ['Как текст:', '1 < 2'], versions: ['5.1', '5.10', '5.2'], split: 2, mark: { at: '5.10', sign: 'bad' } }
             ],
             accent: '5.10',
-            notes: [{ text: '10 больше 2', at: '5.10', ruler: 0 }, { text: '5.10 попала к старым', at: '5.10', ruler: 1, side: 'bottom', accent: true }]
+            notes: [{ text: '5.10 среди новых', at: '5.10', ruler: 0 }, { text: '5.10 попала к старым', at: '5.10', ruler: 1, side: 'bottom', accent: true }]
           }
         }
       },

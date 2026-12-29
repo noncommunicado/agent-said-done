@@ -2,7 +2,7 @@
 // props: {
 //   sheets:  [{ title, accent, missing }]   up to four on the pad; missing: an empty place, nobody has given this sheet
 //   robot:   { state, holds }               options of props.robot
-//   thought: ['Наверное,', '5.10 < 5.2']    what the agent has made up; wrong: a red cross on it
+//   thought: ['Версия 5.10', 'старее 5.2']  what the agent has made up; wrong: a red cross on it
 //   wrong:   true | false
 //   pushed:  true | false                   an old sheet slides off the full desk, others are on the floor
 //   bin:     true | false                   a waste bin with yesterday's sheets

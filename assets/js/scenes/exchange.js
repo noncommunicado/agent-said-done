@@ -19,53 +19,69 @@
     const widest = Math.max(...[...sent, back].map(text => iso.measure(text, { strong: true })));
 
     function wide() {
-      const sheet = [Math.max(1.4, iso.onFace(widest + 22)), 1.45];
-      const lane = { there: 0.35, home: 0.35 + sheet[0] + 0.85 };
-      const [start, step] = [2.5, 1.75];
-      const rack = { at: [start + step * 2 + 1.1, 0, 0], size: [1.8, 2, 3.7] };
+      const sheet = [Math.max(1.4, iso.onFace(widest + 14)), 1.5];
+      const lane = { there: 0.3, home: 0.3 + sheet[0] + 0.55 };
+      const desk = { at: [0, sheet[0] * 0.5, 0], size: [1.7, 2.9] };
+      const near = desk.at[1] + desk.size[1] + 0.75; // where the person stands
+      // Arrows go from thing to thing. A sheet hides the ground right behind it, so an arrow ends before that.
+      const hidden = sheet[0] / 2 + 0.12;
+      const LONG = 0.95; // of an arrow
+      const xs = sent.map((_, i) => desk.size[0] + 0.08 + (i + 1) * (LONG + hidden) + i * 0.1);
+      const rack = { at: [xs.at(-1) + 1.75, 0, 0], size: [1.7, 1.8, 3.7] };
+      const laptop = [0.2, desk.at[1] + 0.45, props.deskTop];
       const page = (title, x, y) => props.page(iso, [x, y, 0.02], { axis: 'x', title, lines: 5, size: sheet });
       const middle = y => y + sheet[0] / 2;
-      const home = middle(lane.home);
-      const person = props.person(iso, [0.45, 4.25, 0], { size: 3.1, pose: 'think' });
-      const cloud = props.cloud(iso, [0.45, 4.25, 3.1], { lines: mind, shift: 4, lift: 16 });
-      const floor = [rack.at[0] + rack.size[0] + 0.9, 5.4];
+      const [there, home] = [middle(lane.there), middle(lane.home)];
+      const person = props.person(iso, [0.35, near, 0], { size: 3.1, pose: 'think' });
+      const cloud = props.cloud(iso, [0.35, near, 3.1], { lines: mind, shift: 0, lift: 16 });
+      const reply = xs[0] + 0.5;
+      const chain = [...xs.flatMap(x => [x - hidden, x + 0.1]).slice(1), rack.at[0] - (rack.size[1] - there) - 0.12];
+      const keys = [1.6, laptop[1] + 1, props.deskTop + 0.12]; // the edge of the computer next to the reader
       return [
-        iso.box({ at: [-0.5, -0.4, 0], size: [...floor, 0], tone: 'floor' }),
-        props.desk(iso, [0, 0.2, 0], { size: [1.7, 2.5] }),
-        props.laptop(iso, [0.2, 0.5, props.deskTop], { width: 1.8, screen: 'code' }),
+        iso.box({ at: [-0.5, -0.4, 0], size: [rack.at[0] + rack.size[0] + 0.8, Math.max(near + 0.9, home + 0.9), 0], tone: 'floor' }),
+        props.desk(iso, desk.at, { size: desk.size }),
+        props.laptop(iso, laptop, { width: 2, screen: 'code' }),
         person, cloud, props.server(iso, rack.at, { size: rack.size, units: 6 }),
-        // The server hides the ground behind it, so the arrow ends before that.
-        iso.path([[1.9, middle(lane.there), 0], [rack.at[0] - (rack.size[1] - middle(lane.there)) - 0.12, middle(lane.there), 0]]),
-        iso.path([[rack.at[0] + 0.9, rack.size[1] + 0.15, 0], [rack.at[0] + 0.9, home, 0], [1.9, home, 0]]),
-        sent.map((title, i) => page(title, start + (i + (2 - sent.length) / 2) * step, lane.there)),
-        page(back, start + 1.35 * step, lane.home),
+        iso.hop([keys[0], keys[1] - 0.75, keys[2]], [xs[0], lane.there + sheet[0] + 0.12, 1], { rise: 0.3 }),
+        xs.map((_, i) => iso.path([[chain[2 * i], there, 0], [chain[2 * i + 1], there, 0]])),
+        iso.path([[rack.at[0] + 0.9, rack.size[1] + 0.12, 0], [rack.at[0] + 0.9, home, 0], [reply + 0.1, home, 0]]),
+        iso.hop([reply, home + 0.2, sheet[1] + 0.12], [keys[0], keys[1] + 0.45, keys[2]], { rise: 0.1 }),
+        sent.map((title, i) => page(title, xs[i], lane.there)),
+        page(back, reply, lane.home),
         note('model', [rack.at[0] + 0.4, rack.at[1] + 0.4, rack.size[2]], 'top'),
         note('mind', cloud.tip, 'top')
       ];
     }
 
     // The way goes up the picture: the computer below, the server above. The person with the thought stands to the left.
+    // Arrows go from thing to thing, and the sheets stand between them.
     function tall() {
       const px = iso.grid;
       const at = (...place) => iso.spot(...place);
-      const sheet = [iso.onFace(widest + 12), px(40)];
+      const HIGH = 38;
+      const sheet = [iso.onFace(widest + 12), px(HIGH)];
       const half = sheet[0] / px(1) * 0.433; // of a sheet, as the reader sees it
       const [there, home] = [WING - 3 * half - 10, WING - half - 2]; // the middles of the ways
-      const page = (title, right, down) => { const [x, y] = at(right, down); return props.page(iso, [x, y - sheet[0] / 2, 0], { axis: 'x', title, lines: 2, size: sheet, thick: px(2) }); };
+      const page = (title, right, down) => { const [x, y] = at(right, down); return props.page(iso, [x, y - sheet[0] / 2, 0], { axis: 'x', title, lines: 1, size: sheet, thick: px(2) }); };
       const between = (there + home) / 2;
       const rack = at(between, 4);
-      const [w, d, h] = [px(58), px(58), px(102)];
-      const computer = at(between - 12, 226);
-      const feet = 134;
+      const [w, d, h] = [px(58), px(58), px(98)];
+      const [top, low] = [26, 210]; // where the ways begin and end: under the server and over the computer
+      const computer = at(between - 6, low + 62);
+      const feet = 142;
       const mine = -WING + 40;
-      const head = at(mine, feet, 104);
-      const cloud = props.cloud(iso, head, { lines: mind, shift: props.cloudHalf(iso, mind) - WING - mine, lift: 8 });
+      const cloud = props.cloud(iso, at(mine, feet, 104), { lines: mind, shift: props.cloudHalf(iso, mind) - WING - mine, lift: 8 });
+      const ARROW = (low - top - sent.length * HIGH) / (sent.length + 1); // between the sheets that go up
+      const lows = sent.map((_, i) => low - (i + 1) * ARROW - i * HIGH); // where the sheets stand
+      const mid = (low + top + HIGH) / 2 + 8;
+      const arrow = (right, from, till) => iso.path([at(right, from), at(right, till)]);
       return [
-        iso.sheet([at(between, -38), at(WING, 8), at(WING, 226), at(between - 12, 272), at(-WING, 158), at(-WING, 112)], 'iso__ground'),
+        iso.sheet([at(between, -38), at(WING, 8), at(WING, low + 44), at(between - 6, low + 104), at(-WING, 166), at(-WING, 112)], 'iso__ground'),
         props.server(iso, [rack[0] - w / 2, rack[1] - d / 2, 0], { size: [w, d, h] }),
-        iso.path([at(there, 176), at(there, 30)]), iso.path([at(home, 30), at(home, 186)]),
-        sent.map((title, i) => page(title, there, 88 + (sent.length - 1 - i) * 54)),
-        page(back, home, 118),
+        lows.map(y => arrow(there, y + ARROW - 3, y + 4)), arrow(there, lows.at(-1) - HIGH - 3, top),
+        arrow(home, top, mid - HIGH - 4), arrow(home, mid + 4, low + 24),
+        sent.map((title, i) => page(title, there, lows[i])),
+        page(back, home, mid),
         props.laptop(iso, [computer[0] - px(30), computer[1] - px(45), 0], { width: px(90), screen: 'code' }),
         props.person(iso, at(mine, feet), { size: px(104), pose: 'think' }), cloud,
         note('model', [rack[0] - w * 0.3, rack[1] - d * 0.3, h], 'top'),
@@ -77,7 +93,7 @@
       title: 'Что уходит к модели и что возвращается',
       desc: `С компьютера на сервер едут листы: ${sent.join(', ')}; обратно: ${back}; в голове у человека осталось: «${mind.join(' ')}»`,
       items: narrow ? tall : wide,
-      art: narrow ? 420 : 500
+      art: narrow ? 446 : 500
     });
   }
 
