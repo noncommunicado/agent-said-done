@@ -71,7 +71,19 @@
     ['Снимок папки', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'работает', id: '4a79' })],
     ['Снимок сломанной папки, под акцентом', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'после агента', id: '0e52', broken: true, accent: true })],
     ['Снимка ещё нет', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'новый', empty: true })],
-    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items]
+    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items],
+
+    ['Сервер компании', (iso, p) => p.tower(iso, [1.2, 1.4, 0], { label: 'SRV-02' })],
+    ['Сервер компании и сервер модели', (iso, p) => [p.tower(iso, [0.4, 2.4, 0], { axis: 'y' }), p.server(iso, [2.2, 0.4, 0])]],
+    ['Журнал машины', (iso, p) => p.journal(iso, [1.4, 0.4, 0], { sheets: ['Неудачный вход', 'Неудачный вход', 'Вход'].map(text => ({ text })) })],
+    ['Журнал с подписью: записи стёрты', (iso, p) => p.journal(iso, [1.4, 0.4, 0], { title: ['Журнал', 'безопасности'], sheets: [{ gone: true }, { gone: true }, { gone: true }, { text: 'Журнал очищен' }] })],
+    ['Журнал смотрит влево', (iso, p) => p.journal(iso, [0.4, 1.4, 0], { axis: 'y', sheets: [{ gone: true }, { text: 'Вход', accent: true }] })],
+    ['Сборщик логов', (iso, p) => p.collector(iso, [1.2, 1.2, 0])],
+    ['Картотека: в ящике больше трёх записей', (iso, p) => p.archive(iso, [0, 0.4, 0], { records: ['Неудачный вход', 'Неудачный вход', 'Вход', 'Журнал очищен'].map(text => ({ text })) })],
+    ['Картотека: ящик под акцентом, место для новой записи', (iso, p) => p.archive(iso, [0, 0.4, 0], { records: ['Неудачный вход', 'Вход'].map(text => ({ text })), room: 3, out: 2, accent: true })],
+    ['Экран поиска', (iso, p) => p.monitor(iso, [1.6, 0.6, 0])],
+    ['Экран поиска с заголовком, смотрит влево', (iso, p) => p.monitor(iso, [0.6, 1.6, 0], { axis: 'y', title: 'Kibana' })],
+    ['Одна запись с полями', (iso, p) => p.record(iso, [1.8, 0.4, 0], { rows: ['03.03 02:41', 'SRV-02', { text: '4624', accent: true }, 'farm-admin'] })]
   ];
 
   if (typeof document === 'undefined') return;
