@@ -1,4 +1,4 @@
-// A plan before the work: the agent waits, a person ticks «agreed» on the plan, the script is not touched yet.
+// A plan before the work: the agent asks and waits, a person holds a pencil at the box that is still empty.
 // props: {
 //   title
 //   plan: 'План', rows: 3, consent: 'Согласовано'  words of the board with the plan and the number of its lines
@@ -16,7 +16,8 @@
       const words = { axis: 'x', title: plan, rows: Array.from({ length: rows }, () => ({ text: '' })), foot: { text: consent } };
       const { width, height } = props.boardSize(iso, words);
       const robot = [0.5, width + (narrow ? 1.25 : 1.6), 0];
-      const person = [2.1, 0.15, 0];
+      const reach = iso.grid(narrow ? 6 : 8); // the pencil touches the box, not the edge of the board
+      const person = [2.1 - reach, 0.15 + reach, 0];
       const cloud = () => {
         const size = iso.grid(iso.measure(thought, { strong: true }) * (narrow ? 1.45 : 1.6));
         const at = [robot[0], robot[1], 2.75];

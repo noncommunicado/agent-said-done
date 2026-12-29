@@ -28,7 +28,7 @@
 
 | Смысл | Функция | Параметры и состояния |
 |---|---|---|
-| Запись лога | `card` | `name`, `version` (`null`: версии нет) или `text` («4625»); `outcome`: `ok`, `failed`; `state`: `paper`, `struck` (лишняя), `lost` (контур потерянной); `mark`: `ok`, `bad`. Общий размер: `cardSize(iso, карточки)` |
+| Запись лога | `card` | `name`, `version` (`null`: версии нет) или `text` («4625»); `outcome`: `ok`, `failed`; `state`: `paper`, `struck` (лишняя), `lost` (контур потерянной), `quiet` (бледнее, второй план); `mark`: `ok`, `bad`. Общий размер: `cardSize(iso, карточки)` |
 | Файл, страница | `page` | `title`, `rows`, `lines`, `real` (замок), `struck` (не вышло), `accent`, `size` |
 | Логи | `stack` | `size`, `height`, `title`, `real` (замок) |
 | Неудачный черновик | `crumple` | `size`, `side` |
@@ -38,7 +38,7 @@
 | Доступ | `pass` | `size`, `accent` |
 | Что вернул инструмент | `arrived` | `kind`: `code`, `site`, `real` (замок); `size` |
 | Отчёт, список проверок в руках | `clipboard` | `title`, `rows`: тексты или `{ text, done }`, `lines`, `mark`; `rows: 3` с `size`: три отмеченные строки без слов |
-| План, список проверок на доске | `board` | `title`, `rows`: `{ text, done }`, пустой `text`: просто строка; `foot`: `{ text }` с галочкой или `{ text, lost: true }`, место для штампа; `boardSize` |
+| План, список проверок на доске | `board` | `title`, `rows`: `{ text, done }`, пустой `text`: просто строка; `foot`: `{ text, done }` с галочкой или пустой клеткой или `{ text, lost: true }`, место для штампа; `boardSize` |
 | Принять работу | `stamp` | `size` |
 
 **Машины, ELK, подключения** (`machines.js`, `cabinet.js`, `connections.js`)

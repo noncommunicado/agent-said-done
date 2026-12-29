@@ -225,7 +225,7 @@ test('ch07: the expectation before the run is the answer of the correct script',
 test('ch07: on the step about failed installations only the old version gives the script away', () => {
   const [old, safe] = sceneOf('ch07', 'failed').props.records;
   assert.deepEqual([old.version, old.stop, old.mark], ['4.9', undefined, 'bad']);
-  assert.deepEqual(safe, { version: '6.0', outcome: 'failed', stop: 2 });
+  assert.deepEqual([safe.version, safe.stop, safe.mark], ['6.0', 2, undefined]);
 });
 
 test('ch07: the rulers show the order of numbers and of text, and the scripts split them there', () => {
