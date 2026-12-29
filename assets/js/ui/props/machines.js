@@ -212,7 +212,7 @@
           button ? key(iso, pen, width / 2, (row + 11 + height) / 2, button, on) : pen.path('hatch', [0, 1, 2].map(i => `M${width / 2 - 16} ${row + 22 + i * 6}L${width / 2 + 16} ${row + 22 + i * 6}`).join(''))
         ].join('')
       }),
-      iso.prism({ at: [x + w, y + 0.2, z + 0.25], size: [0.07, d - 0.4, 0.42], axis: 'x', radius: 0.06, tone: 'dark', hatch: false, face: (pen, a, b) => pen.rect('ink bare', 5, 5, a - 10, b - 10, 2) }),
+      iso.prism({ at: [x + w, y + 0.2, z + 0.25], size: [0.07, d - 0.4, iso.least(0.42, 14)], axis: 'x', radius: 0.06, tone: 'dark', hatch: false, face: (pen, a, b) => pen.rect('ink bare', 5, 5, a - 10, b - 10, 2) }),
       iso.prism({ at: [x + w / 2 - 0.22, y + d / 2 - 0.22, z + h], size: [0.44, 0.44, 0.1], radius: 0.22, tone: 'dark', hatch: false }),
       iso.prism({ at: [x + w / 2 - 0.15, y + d / 2 - 0.15, z + h + 0.1], size: [0.3, 0.3, 0.26], radius: 0.15, tone: on ? 'accent' : 'dark', hatch: false })
     );
