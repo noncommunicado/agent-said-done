@@ -218,15 +218,15 @@ test('ch06: both variants need all seven parts, and the length of a phrase does 
 });
 
 test('ch07: the expectation before the run is the answer of the correct script', () => {
-  const { records, expected, fact } = sceneOf('ch07', 'before').props;
-  assert.deepEqual([records, expected, fact], [7, ['011', '017'], undefined]);
-  for (const host of expected) assert.match(chapter('ch07').steps.find(({ id }) => id === 'before').body, new RegExp(`PC-${host}`));
+  const { expected } = sceneOf('ch07', 'before').props;
+  assert.deepEqual(expected, ['PC-011', 'PC-017']);
+  for (const host of expected) assert.match(chapter('ch07').steps.find(({ id }) => id === 'before').body, new RegExp(host));
   assert.equal(sceneOf('ch07', 'flock').props.sheep.length, 7);
   assert.equal(sceneOf('ch07', 'flock').props.sheep.filter(({ mark }) => mark).length, 2);
 });
 
 test('ch07: on the step about failed installations only the old version gives the script away', () => {
-  assert.deepEqual(sceneOf('ch07', 'failed').props.records, [{ text: '4.9' }, { text: '6.0', stop: 2 }]);
+  assert.deepEqual(sceneOf('ch07', 'failed').props.records, [{ version: '4.9', outcome: 'failed', state: 'struck' }, { version: '6.0', outcome: 'failed', stop: 2 }]);
 });
 
 // ---------- Chapter 10 ----------
@@ -307,6 +307,27 @@ test('blocks: a link to a block that is not there names it', () => {
   assert.throws(() => Course.scene.draw({ type: 'blocks', props }, true), /blocks: no block "b"/);
 });
 
+test('sorter: a wrong number of frames or a wrong stop is an error that names the problem', () => {
+  const sorter = (count, records) => () => Course.scene.draw({ type: 'sorter', props: { frames: Array.from({ length: count }, (_, i) => ({ lines: [`№ ${i + 1}`] })), records } }, true);
+  assert.doesNotThrow(sorter(2, [{ version: '5.1' }, { name: 'Zip', version: '1.0', stop: 2 }]));
+  for (const count of [0, 4]) assert.throws(sorter(count, [{ version: '5.1' }]), new RegExp(`sorter: ${count} frames, 1 to 3 are possible`));
+  for (const stop of [0, 3, 1.5, '1']) assert.throws(sorter(2, [{ version: '5.1', stop }]), /sorter: record "NetPult 5\.1" has stop .*, 1 to 2 are possible/);
+  assert.throws(sorter(1, []), /sorter: no records/);
+});
+
+test('sorter: a narrow stage leaves out the frames marked wide with their records, the rest keep their places', () => {
+  const { props } = sceneOf('ch01', 'rule');
+  const words = narrow => [...Course.scene.draw({ type: 'sorter', props }, narrow).matchAll(/<tspan[^>]*>([^<]*)/g)].map(([, text]) => text);
+  assert.ok(words(false).includes('Zip') && words(false).includes('Успешно?'));
+  assert.ok(!words(true).includes('Zip') && words(true).includes('Успешно?') && words(true).includes('4.9') && words(true).includes('6.0'));
+});
+
+test('rope: two to four photos', () => {
+  const rope = count => () => Course.scene.draw({ type: 'rope', props: { photos: Array.from({ length: count }, (_, i) => ({ caption: `${i}` })) } }, false);
+  assert.doesNotThrow(rope(2));
+  for (const count of [1, 5]) assert.throws(rope(count), new RegExp(`rope: ${count} photos, 2 to 4 are possible`));
+});
+
 test('gate: a wrong number of conditions or a wrong stop is an error that names the problem', () => {
   const gate = (count, records) => () => Course.scene.draw({ type: 'gate', props: { conditions: Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` })), records } }, true);
   assert.doesNotThrow(gate(3, [{ text: '5.1' }, { text: 'Zip', stop: 3 }]));
@@ -317,24 +338,25 @@ test('gate: a wrong number of conditions or a wrong stop is an error that names 
 
 test('loop, context and tools: a wrong number of parts is an error that names the problem', () => {
   const draw = (type, props) => () => Course.scene.draw({ type, props }, false);
-  const named = count => Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` }));
+  const named = count => Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}`, thing: 'lens' }));
   assert.throws(draw('loop', { steps: named(3) }), /loop: 3 steps, 4 are needed/);
   assert.throws(draw('context', { sheets: named(5) }), /context: 5 sheets and 0 beside, at most 4 and 2 are possible/);
   assert.throws(draw('context', { sheets: named(1), outside: named(3) }), /context: 1 sheets and 3 beside/);
   for (const count of [1, 4]) assert.throws(draw('tools', { tools: named(count) }), new RegExp(`tools: ${count} tools, 2 or 3 are possible`));
 });
 
-test('route, zones and cards: a missing part is an error that names the problem', () => {
+test('route, limits, entry, rooms and cards: a missing part is an error that names the problem', () => {
   const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
   assert.doesNotThrow(draw('route', { sent: 'Запрос' }));
   assert.throws(draw('route', { sent: 'Запрос', accent: 'back' }), /route: accent "back"/);
   assert.throws(draw('route', { sent: 'Запрос', accent: 'copy' }), /route: accent "copy" needs a file/);
   assert.throws(draw('route', { file: 'Лог' }), /route: accent "sent" needs the caption sent/);
 
-  const zones = { inside: { text: 'А', caption: 'Здесь' }, sign: 'Просьба', wall: 'Стена', outside: { text: 'Б', caption: 'Там' } };
-  assert.doesNotThrow(draw('zones', zones));
-  for (const name of ['sign', 'wall']) assert.throws(draw('zones', { ...zones, [name]: undefined }), new RegExp(`zones: no ${name}`));
-  assert.throws(draw('zones', { ...zones, outside: { text: 'Б' } }), /zones: no outside\.caption/);
+  const needs = { limits: { sign: ['Нельзя'], request: 'Просьба', ban: 'Стена' }, entry: { input: 'А', condition: 'Б', output: 'В' }, rooms: { samples: 'А', carry: 'Б', real: 'В' } };
+  for (const [type, props] of Object.entries(needs)) {
+    assert.doesNotThrow(draw(type, props));
+    for (const name of Object.keys(props)) assert.throws(draw(type, { ...props, [name]: undefined }), new RegExp(`${type}: no ${name}`));
+  }
 
   const card = { tag: 'host.name', code: 'PC-014' };
   assert.doesNotThrow(draw('cards', { title: 'Запись', cards: [card] }));

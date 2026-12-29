@@ -56,9 +56,8 @@
         scene: {
           type: 'expect',
           props: {
-            records: SET.length,
-            expected: Course.sim.run('correct', SET).report.map(host => host.replace('PC-', '')),
-            captions: { records: 'Записей семь', expected: 'Ожидание: PC-011 и\u00a0PC-017', run: 'Запуска ещё не было', fact: 'Факт пока неизвестен' }
+            expected: Course.sim.run('correct', SET).report,
+            captions: { records: 'Семь записей', expected: 'Ожидание уже записано', run: 'Скрипт ещё не запускали', fact: 'Отчёта пока нет' }
           }
         }
       },
@@ -67,12 +66,11 @@
         body: `<p>Начните с записи, в которой нет подвоха: NetPult${NB}5.1 установлен успешно. Ожидание: сообщить.</p>
           <p>Рядом нужна запись с ответом «нет». Например, другая программа, Zip. Ожидание: молчать. Без неё вы не заметите скрипт, который сообщает обо всём подряд.</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            conditions: [{ text: 'Скрипт' }],
-            records: [{ text: '5.1' }, { text: 'Zip', stop: 1 }],
-            report: 'Ожидание: сообщить',
-            aside: 'Ожидание: молчать'
+            frames: [{ lines: ['Скрипт'] }],
+            records: [{ version: '5.1', mark: 'ok' }, { name: 'Zip', version: '1.0', stop: 1, mark: 'ok' }],
+            notes: { report: { text: 'Ожидание: сообщить', accent: true }, aside: { text: 'Ожидание: молчать', accent: true } }
           }
         }
       },
@@ -110,13 +108,11 @@
         body: `<p>Допустим, скрипт не смотрит, чем закончилась установка. Возьмите две записи с ошибкой${NB}1603. О версии${NB}6.0 он промолчит: она и так безопасна. Ошибки скрипта не видно.</p>
           <p>Версия${NB}4.9 уязвима, и молчать о ней можно только из-за сбоя. Скрипт сообщит о ней и выдаст себя.</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            input: 'Сбои',
-            conditions: [{ text: 'Успешно?', off: true, accent: true }, { text: 'Ниже 5.2?' }],
-            records: FAILED.map(item => (isReported('ignore-status', item) ? { text: item.host } : { text: item.host, stop: 2 })),
-            report: 'Факт: сообщил',
-            aside: 'Факт: промолчал'
+            frames: [{ lines: ['Успешно?'], off: true }, { lines: ['Ниже', '5.2?'] }],
+            records: FAILED.map(({ version }, i) => ({ version, outcome: 'failed', ...(isReported('ignore-status', FAILED[i]) ? { state: 'struck' } : { stop: 2 }) })),
+            notes: { frame: { text: 'Рамку забыли поставить', accent: true }, report: { text: 'Ошибка видна' }, aside: { text: 'Ошибки не видно' } }
           }
         }
       },

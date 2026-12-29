@@ -66,6 +66,8 @@
     ['Дверь: открыта и заперта', (iso, p) => [p.door(iso, [0.6, 2.4, 0], { state: 'open' }), p.door(iso, [2.8, 0.4, 0], { state: 'locked' })]],
     ['Дверь с надписью: закрыта', (iso, p) => p.door(iso, [1.8, 1.2, 0], { label: 'Банк' })],
     ['Шлагбаум: закрыт и открыт', (iso, p) => [p.barrier(iso, [0.4, 1, 0]), p.barrier(iso, [2.6, 1, 0], { up: true })]],
+    ['Турникет: закрыт', (iso, p) => p.turnstile(iso, [1.4, 0.8, 0])],
+    ['Турникет: открыт, вы с пропуском', (iso, p) => [p.turnstile(iso, [1.8, 0.8, 0], { open: true }), p.person(iso, [0.8, 1.8, 0], { holds: 'pass', pass: false })]],
     ['Стол с ноутбуком', (iso, p) => [p.desk(iso, [0.8, 0.8, 0], { size: [1.6, 2.4] }), p.laptop(iso, [1, 1.2, p.deskTop])]],
 
     ['Снимок папки', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'работает', id: '4a79' })],

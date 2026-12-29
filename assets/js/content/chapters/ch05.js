@@ -108,14 +108,8 @@
         body: `<p>Скрипт снова работает. Чтобы понять, что он делает, не нужно знать каждое слово в коде. Вспомните проходную: вы показываете пропуск, охранник сверяет его со списком, турникет открывается или нет.</p>
           <p>В скрипте ищите те же три места: <a data-term="input">вход</a> (input), <a data-term="condition">условие</a> (condition) и <a data-term="output">выход</a> (output).</p>`,
         scene: {
-          type: 'gate',
-          props: {
-            input: 'Вход',
-            conditions: [{ text: 'Условие', accent: true }],
-            records: [{ text: 'Да' }, { text: 'Нет', stop: 1 }],
-            report: 'Выход',
-            aside: 'Запись не прошла'
-          }
+          type: 'entry',
+          props: { input: 'Вход: ваш пропуск', condition: 'Условие: есть ли он в списке', output: 'Выход: турникет открыт' }
         }
       },
       {
@@ -211,11 +205,12 @@
           explain: 'Если версии нет, компьютер идёт в список для ручной проверки. Иначе, если версия ниже безопасной, он идёт в отчёт.'
         },
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            conditions: [{ text: 'Версия есть?', accent: true }, { text: 'Ниже 5.2?' }],
-            records: [{ text: '5.1' }, { text: '?', stop: 1 }],
-            aside: 'Проверить вручную'
+            frames: [{ lines: ['Версия', 'есть?'], accent: true }, { lines: ['Ниже', '5.2?'] }],
+            records: [{ version: '5.1' }, { version: null, stop: 1 }],
+            aside: 'Вручную', asideMark: 'ask',
+            notes: { aside: { text: 'Проверить вручную', accent: true } }
           }
         }
       },

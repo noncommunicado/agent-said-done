@@ -12,9 +12,12 @@
       + pen.path('light', `M${x - 13} ${y - 13}Q${x - 12} ${y - 19} ${x - 6} ${y - 19}`),
     pencil: (pen, x, y) => pen.path('accent', `M${x - 13} ${y + 13}L${x + 11} ${y - 21}L${x + 18} ${y - 16}L${x - 6} ${y + 18}Z`)
       + pen.path('paper', `M${x - 13} ${y + 13}L${x - 6} ${y + 18}L${x - 15} ${y + 23}Z`) + pen.path('dark', `M${x + 11} ${y - 21}L${x + 14} ${y - 25}L${x + 21} ${y - 20}L${x + 18} ${y - 16}Z`),
+    pass: (pen, x, y) => pen.rect('paper', x - 11, y - 32, 24, 32, 3) + pen.oval('dark', x + 1, y - 21, 4.6) + pen.path('dark', `M${x - 7} ${y - 8}Q${x - 6} ${y - 14} ${x + 1} ${y - 14}Q${x + 8} ${y - 14} ${x + 9} ${y - 8}Z`),
     sheet: (pen, x, y) => pen.path('paper', `M${x - 12} ${y - 30}L${x + 20} ${y - 34}L${x + 25} ${y + 8}L${x - 7} ${y + 12}Z`)
       + pen.path('hatch', `M${x - 5} ${y - 22}L${x + 15} ${y - 24.5}M${x - 4} ${y - 14}L${x + 16} ${y - 16.5}M${x - 3} ${y - 6}L${x + 11} ${y - 7.7}`)
   };
+
+  Course.props.held = HELD; // held.lens(pen, x, y): the same things for other places
 
   // ---------- The robot: a box about 84 by 138 ----------
 
@@ -37,7 +40,7 @@
     look: { near: [[40, -46], [54, -60]], far: [[-37, -45], [-36, -30]] }
   };
 
-  // options: size (height), state: calm, think, work, look; holds: lens, pencil, sheet; pass: a pass on its neck; facing.
+  // options: size (height), state: calm, think, work, look; holds: lens, pencil, sheet, pass; pass: a pass on its neck; facing.
   Course.props.robot = function robot(iso, at, { size = 2.2, state = 'calm', holds = state === 'look' ? 'lens' : state === 'work' ? 'pencil' : '', pass = false, facing = 'right' } = {}) {
     if (!FACES[state]) throw new Error(`robot: no state "${state}"`);
     if (holds && !HELD[holds]) throw new Error(`robot: cannot hold "${holds}"`);
@@ -86,7 +89,7 @@
     think: { near: [[28, -68], [12, -86]], far: [[-23, -58], [8, -60]] }
   };
 
-  // options: size (height), pose: calm, show, work, think; holds: lens, pencil, sheet; colleague: another person; pass; facing.
+  // options: size (height), pose: calm, show, work, think; holds: lens, pencil, sheet, pass; colleague: another person; pass; facing.
   Course.props.person = function person(iso, at, { size = 2.95, pose = 'calm', holds = '', colleague = false, pass = true, facing = 'right' } = {}) {
     if (!POSES[pose]) throw new Error(`person: no pose "${pose}"`);
     if (holds && !HELD[holds]) throw new Error(`person: cannot hold "${holds}"`);

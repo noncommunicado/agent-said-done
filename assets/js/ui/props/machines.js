@@ -80,7 +80,7 @@
 
   props.cabinetSize = function cabinetSize(iso, { axis = 'x', drawers = ['', '', ''], title = 'ELK', deep = 1.4 } = {}) {
     const words = Math.max(...drawers.map(text => iso.measure(text)), iso.measure(title, { strong: true }) + 34);
-    const breadth = Math.max(1.5, iso.onFace(words + 30));
+    const breadth = Math.max(1.5, iso.onFace(words + 22));
     const step = Math.max(0.72, iso.onFace((drawers.some(Boolean) ? iso.lineHeight() : 12) + KNOB + 10));
     const head = title ? iso.onFace(iso.lineHeight() + 6) : 0.1;
     return { step, head, breadth, size: axis === 'x' ? [deep, breadth, head + drawers.length * step + 0.08] : [breadth, deep, head + drawers.length * step + 0.08] };
@@ -185,7 +185,7 @@
     const sign = iso.prism({
       at: [x, left, z + under], size: [thick, board.width, board.height], axis: 'x', radius: 0.07, tone: off ? 'none' : accent ? 'accent' : 'paper', front: off ? '' : 'top', hatch: false,
       face: (pen, w, h) => pen.plate(off ? 'lost' : 'none bare', 0, 0, w, h, 4)
-        + lines.map((text, i) => pen.text(text, w / 2, h / 2 + (i - (lines.length - 1) / 2) * boardRow(iso), { strong: true, tone: off ? 'text' : 'ink' })).join('')
+        + pen.words(lines.map((text, i) => [text, w / 2, h / 2 + (i - (lines.length - 1) / 2) * boardRow(iso), true]), { tone: off ? 'text' : 'ink' })
     });
     const posts = [y - POST - 0.03, y + width + 0.03].flatMap(side => [
       iso.prism({ at: [x + 0.03, side, z], size: [POST, POST, off ? 0.08 : under], tone: 'dark', hatch: false }),
@@ -202,19 +202,20 @@
     const [x, y, z] = at;
     const row = iso.lineHeight();
     const plate = iso.measure(label, { strong: true }) + 14;
+    const lamp = iso.least(0.44, 16);
     const [w, d, h] = size || [Math.max(1.7, iso.onFace(plate + 24)), 1.5, Math.max(1.4, iso.onFace(row * (button ? 2 : 1) + (button ? 46 : 36)))];
     return iso.group(
       iso.shadow([x + 0.05, y + 0.05, z], [w + 0.25, d]),
       iso.prism({
         at, size: [w, d, h], axis: 'y', radius: [0.05, 0.05, 0.2, 0.2],
         face: (pen, width, height) => [
-          pen.plate('dark', width / 2 - plate / 2, 9, plate, row + 2, 3), pen.text(label, width / 2, 10 + row / 2, { strong: true, tone: 'paper' }),
+          `<g>${pen.plate('dark', width / 2 - plate / 2, 9, plate, row + 2, 3)}${pen.text(label, width / 2, 10 + row / 2, { strong: true, tone: 'paper' })}</g>`,
           button ? key(iso, pen, width / 2, (row + 11 + height) / 2, button, on) : pen.path('hatch', [0, 1, 2].map(i => `M${width / 2 - 16} ${row + 22 + i * 6}L${width / 2 + 16} ${row + 22 + i * 6}`).join(''))
         ].join('')
       }),
-      iso.prism({ at: [x + w, y + 0.2, z + 0.25], size: [0.07, d - 0.4, 0.42], axis: 'x', radius: 0.06, tone: 'dark', hatch: false, face: (pen, a, b) => pen.rect('ink bare', 5, 5, a - 10, b - 10, 2) }),
-      iso.prism({ at: [x + w / 2 - 0.22, y + d / 2 - 0.22, z + h], size: [0.44, 0.44, 0.1], radius: 0.22, tone: 'dark', hatch: false }),
-      iso.prism({ at: [x + w / 2 - 0.15, y + d / 2 - 0.15, z + h + 0.1], size: [0.3, 0.3, 0.26], radius: 0.15, tone: on ? 'accent' : 'dark', hatch: false })
+      iso.prism({ at: [x + w, y + 0.2, z + 0.25], size: [0.07, d - 0.4, 0.42], axis: 'x', radius: 0.06, tone: 'dark', hatch: false, face: (pen, a, b) => pen.rect('ink bare', a * 0.12, b * 0.3, a * 0.76, b * 0.4, 2) }),
+      iso.prism({ at: [x + w / 2 - lamp / 2, y + d / 2 - lamp / 2, z + h], size: [lamp, lamp, lamp * 0.23], radius: lamp / 2, tone: 'dark', hatch: false }),
+      iso.prism({ at: [x + w / 2 - lamp / 3, y + d / 2 - lamp / 3, z + h + lamp * 0.23], size: [lamp / 1.5, lamp / 1.5, lamp * 0.6], radius: lamp / 3, tone: on ? 'accent' : 'dark', hatch: false })
     );
   };
 
@@ -222,8 +223,8 @@
   function key(iso, pen, x, y, word, pressed) {
     const width = iso.measure(word, { strong: true }) + 20;
     const height = iso.lineHeight() + 6;
-    return (pressed ? '' : pen.rect('accent-side', x - width / 2, y - height / 2 + 5, width, height, 8))
-      + pen.plate('accent', x - width / 2, y - height / 2, width, height, 8) + pen.text(word, x, y, { strong: true });
+    return `<g>${pressed ? '' : pen.rect('accent-side', x - width / 2, y - height / 2 + 5, width, height, 8)}${
+      pen.plate('accent', x - width / 2, y - height / 2, width, height, 8)}${pen.text(word, x, y, { strong: true })}</g>`;
   }
 
   // ---------- A camera on three legs: Git takes a picture of a folder ----------

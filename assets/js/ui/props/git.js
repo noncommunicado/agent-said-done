@@ -24,9 +24,10 @@
   // Lines of the caption at most `max` units wide.
   const captionLines = (iso, caption, max) => (caption ? iso.wrap(caption, max) : []);
 
+  // Captions are strong only on a wide stage: a row of photos has to fit a narrow one.
   // One size for the photos of a picture: { width, height, picture, rows }.
   props.photoSize = function photoSize(iso, photos, { picture = [66, 50] } = {}) {
-    const max = Math.max(picture[0], ...photos.flatMap(({ caption = '' }) => caption.split(' ').map(word => iso.measure(word, { strong: true }) + 2)));
+    const max = Math.max(picture[0], ...photos.flatMap(({ caption = '' }) => caption.split(' ').map(word => iso.measure(word, { strong: !iso.narrow }) + 2)));
     const rows = Math.max(0, ...photos.map(({ caption = '' }) => captionLines(iso, caption, max).length));
     const row = iso.lineHeight() * 0.9;
     const number = photos.some(({ id }) => id) ? row : 0;
@@ -46,7 +47,7 @@
         return [
           empty ? pen.rect('lost', 0, 0, w, h, 3) : pen.rect(accent ? 'paper' : 'side', ROOM, ROOM, w - 2 * ROOM, picture[1], 2),
           empty ? '' : view(Course.solids.pen({ x: ROOM, y: ROOM, baseline: iso.TO_BASELINE }), w - 2 * ROOM, picture[1], { broken, files }),
-          lines.map((text, i) => pen.text(text, w / 2, first + i * row, { strong: true, tone: empty ? 'text' : 'ink' })).join(''),
+          lines.map((text, i) => pen.text(text, w / 2, first + i * row, { strong: !iso.narrow, tone: empty ? 'text' : 'ink' })).join(''),
           id ? pen.text(id, w / 2, h - ROOM - row / 2 + 1, { tone: empty ? 'text' : 'ink' }) : '',
           mark ? signs[mark](pen, w - 4, 4, 10) : ''
         ].join('');
@@ -61,15 +62,18 @@
     const top = z + under + shape.height + 0.12;
     const place = i => x + ends + i * (shape.width + gap);
     const length = 2 * ends + photos.length * shape.width + (photos.length - 1) * gap;
+    const thin = iso.least(0.14, 6);
     const post = px => [
       iso.shadow([px - 0.12, y - 0.12, z], [0.5, 0.4], 0.2),
-      iso.prism({ at: [px - 0.07, y - 0.07, z], size: [0.14, 0.14, top - z + 0.18], radius: 0.05, tone: 'dark', hatch: false })
+      iso.prism({ at: [px - thin / 2, y - thin / 2, z], size: [thin, thin, top - z + 0.18], radius: thin / 3, tone: 'dark', hatch: false })
     ];
     const hung = photos.map((photo, i) => props.photo(iso, [place(i), y + 0.06, z + under], { ...photo, size: shape }));
+    const size3 = iso.grid(3); // of a photo
     // The rope sags between the pegs.
     const pegs = photos.flatMap((_, i) => [place(i) + shape.width * 0.2, place(i) + shape.width * 0.8]);
     const rope = iso.cable([x, ...pegs, x + length].map(px => [px, y + 0.03, top - (px === x || px === x + length ? 0 : 0.08)]), { sag: 0.05, tone: 'paper' });
-    const peg = px => iso.prism({ at: [px - 0.045, y + 0.09, top - 0.26], size: [0.09, 0.06, 0.28], axis: 'y', radius: 0.03, tone: 'dark', hatch: false });
+    const clip = iso.least(0.09, 5);
+    const peg = px => iso.prism({ at: [px - clip / 2, y + 0.06 + size3, top - 2.6 * clip], size: [clip, clip * 0.6, 3 * clip], axis: 'y', radius: clip / 3, tone: 'dark', hatch: false });
     return { items: [post(x), post(x + length), rope, hung, pegs.map(peg)], photos: hung, length, top, size: shape };
   };
 })(globalThis.Course = globalThis.Course || {});

@@ -149,18 +149,8 @@
           <p>Отчёт получается тот же, а реальные записи к модели не попадают. Подключать боевой ELK для этого не нужно.</p>`,
         note: 'Тестовый ELK, в котором только вымышленные логи, подключить можно. Важно, что лежит внутри, а не как называется система.',
         scene: {
-          type: 'blocks',
-          props: {
-            title: 'Агент пишет скрипт по вымышленным логам, человек запускает его на реальных',
-            blocks: [
-              { id: 'fake', at: [0, 0, 0], size: [2.5, 2.5, 0.4], label: 'Файл', text: 'Вымышленные логи', side: 'top' },
-              { id: 'agent', at: [4.5, 0, 0], size: [2.5, 2.5, 0.6], tone: 'dark', label: 'Агент' },
-              { id: 'script', at: [4.5, 4.5, 0], size: [2.6, 2.6, 0.4], tone: 'accent', label: 'Скрипт', text: 'Запускаете вы, без агента', side: 'bottom', accent: true },
-              { id: 'real', at: [0, 4.5, 0], size: [2.5, 2.5, 0.6], tone: 'dark', label: 'ELK', text: 'Реальные логи', side: 'bottom' }
-            ],
-            floors: [['fake', 'agent'], ['real', 'script']], // the side of the agent and your side
-            links: [{ from: 'fake', to: 'agent', accent: true }, { from: 'agent', to: 'script', accent: true }, { from: 'real', to: 'script' }]
-          }
+          type: 'rooms',
+          props: { samples: 'Вымышленные логи', carry: 'Скрипт переносите вы', real: 'Реальные логи' }
         }
       },
       {

@@ -98,10 +98,11 @@
         body: `<p>Вы работаете в отделе ИБ «Золотого руна». Компания разводит овец, а компьютерами на фермах управляет через NetPult, программу удалённого доступа. В версиях ниже${NB}5.2 нашли уязвимость.</p>
           <p>Установки ищет <a data-term="script">скрипт</a> (script), небольшая программа для одной задачи. Он читает логи. Одна строка лога называется записью. В отчёт идут все записи о${NB}NetPult, даже о${NB}безопасных версиях. Их слишком много.</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            conditions: [{ text: 'Это NetPult?', accent: true }],
-            records: [{ text: '5.1' }, { text: '6.0' }, { text: 'Zip', stop: 1 }]
+            frames: [{ lines: ['Это', 'NetPult?'], accent: true }],
+            records: [{ version: '5.1' }, { version: '6.0' }, { name: 'Zip', version: '1.0', stop: 1 }],
+            notes: { report: { text: `Безопасная${NB}6.0 тоже здесь`, accent: true } }
           }
         }
       },
@@ -111,10 +112,13 @@
           <p>Версии сравнивают по частям, как числа. Например, 3.12 новее 3.9, потому что 12 больше 9.</p>
           <p>Кто добавит условия в скрипт?</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            conditions: [{ text: 'Это NetPult?' }, { text: 'Успешно?', accent: true }, { text: 'Ниже 5.2?', accent: true }],
-            records: [{ text: '5.1' }, { text: 'Zip', stop: 1 }, { text: 'Сбой', stop: 2 }, { text: '6.0', stop: 3 }]
+            frames: [{ lines: ['Это', 'NetPult?'], wide: true }, { lines: ['Успешно?'], accent: true }, { lines: ['Ниже', '5.2?'], accent: true }],
+            records: [
+              { version: '5.1', outcome: 'ok' }, { name: 'Zip', version: '1.0', stop: 1 },
+              { version: '4.9', outcome: 'failed', stop: 2 }, { version: '6.0', outcome: 'ok', stop: 3 }
+            ]
           }
         }
       },
@@ -153,14 +157,12 @@
         body: `<p>Возьмите вымышленную запись, для которой верный ответ знаете сами. Например, NetPult${NB}4.6 установлен успешно. Версия ниже${NB}5.2, поэтому запись должна попасть в отчёт. Это <a data-term="expected-result">ожидание</a> (expected result).</p>
           <p>Скрипт её туда и отправил. Это факт. Ожидание и факт совпали, код читать не пришлось.</p><p>Но одного примера мало.</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            input: EXAMPLE.version,
-            expected: `Ожидание: ${isExpected ? '' : 'не '}в${NB}отчёт`,
-            conditions: [{ text: 'Скрипт агента' }],
-            records: [{ text: EXAMPLE.version, stop: isReported ? undefined : 1 }],
-            report: isReported ? `Факт: в${NB}отчёте` : 'Отчёт',
-            aside: `Факт: не в${NB}отчёте`
+            frames: [{ lines: ['Скрипт', 'агента'] }],
+            records: [{ version: EXAMPLE.version, outcome: 'ok', stop: isReported ? undefined : 1, mark: isReported === isExpected ? 'ok' : 'bad' }],
+            list: { title: 'Ожидание', rows: [isExpected ? 'в отчёте' : 'не в отчёте'], person: true },
+            notes: { [isReported ? 'report' : 'aside']: { text: `Факт: ${isReported ? '' : 'не '}в${NB}отчёте`, accent: true } }
           }
         }
       },

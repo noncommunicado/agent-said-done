@@ -512,13 +512,12 @@ dialog::backdrop { background: var(--overlay); }
 .ink .ink__light-accent { fill: none; stroke: var(--art-accent); stroke-width: var(--art-stroke-strong); }
 .ink .ink__hatch, .ink .ink__mortar { fill: none; stroke: var(--art-hatch); }
 .ink .ink__sign { fill: none; stroke: var(--bg); stroke-width: var(--art-stroke-path); } /* the tick or the cross on --ok and --bad */
-.ink .ink__strike { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-staff); }
+.ink .ink__strike { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-staff); stroke-opacity: var(--art-strike-opacity); }
 .ink .ink__lost { fill: var(--card); stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
 .ink .ink__bold { stroke-width: var(--art-stroke-path); }
 .ink .ink__bare { stroke: none; }
 .ink .ink__shadow { fill: var(--art-hatch); fill-opacity: var(--art-shadow-opacity); stroke: none; }
 .art .ink__words { fill: var(--art-ink); }
-.art .ink__words--halo { stroke: var(--art-paper); stroke-width: var(--art-stroke-path); paint-order: stroke; } /* words over a strike */
 .art .ink__words--strong { font-weight: var(--weight-strong); }
 .art .ink__words--start { text-anchor: start; }
 .art .ink__words--paper { fill: var(--art-paper); }

@@ -43,7 +43,7 @@
       iso.prism({
         at: axis === 'x' ? [x + post, y, z + under] : [x, y + post, z + under], size: axis === 'x' ? [0.1, width, height] : [width, 0.1, height], axis, radius: 0.09,
         tone: accent ? 'accent' : 'paper', front: 'top', hatch: false,
-        face: (pen, w, h) => pen.plate('line', 3, 3, w - 6, h - 6, 4) + lines.map((text, i) => pen.text(text, w / 2, h / 2 + (i - (lines.length - 1) / 2) * row, { strong: true })).join('')
+        face: (pen, w, h) => pen.plate('line', 3, 3, w - 6, h - 6, 4) + pen.words(lines.map((text, i) => [text, w / 2, h / 2 + (i - (lines.length - 1) / 2) * row, true]))
       })
     );
   };
@@ -104,6 +104,25 @@
       stripes.map(i => iso.prism({ at: up ? [x + 0.16, y - 0.34, z + 1.05 + i * part] : [x + 0.16, y + i * part, z + 0.78], size: up ? [0.18, 0.18, part] : [0.18, part, 0.18], tone: i % 2 ? 'paper' : 'dark', hatch: false })),
       up ? null : iso.prism({ at: [x + 0.16, y + length, z], size: [0.18, 0.14, 0.78], tone: 'dark', hatch: false })
     );
+  };
+
+  // ---------- A turnstile on a way along x ----------
+
+  // width: of the way between its two posts. open: the sign on the near post is a tick, not a cross.
+  props.turnstile = function turnstile(iso, [x, y, z], { width = 1.2, open = false } = {}) {
+    const [long, thick, high] = [1, 0.34, 1.25];
+    const post = (side, face) => [
+      iso.shadow([x + 0.05, side + 0.05, z], [long + 0.12, thick]),
+      iso.prism({ at: [x, side, z], size: [long, thick, high - 0.12], axis: 'y', hatch: false, face }),
+      iso.prism({ at: [x - 0.04, side - 0.04, z + high - 0.12], size: [long + 0.08, thick + 0.08, 0.12], radius: 0.06, tone: 'dark', hatch: false })
+    ];
+    // Three arms on a hub: one across the way, two down.
+    const hub = [x + long * 0.55, y + thick, z + high * 0.66];
+    const arm = (dx, dy, dz) => iso.cable([hub, [hub[0] + dx, hub[1] + dy, hub[2] + dz]], { tone: 'paper' });
+    return [
+      post(y), post(y + thick + width, (pen, w, h) => signs[open ? 'ok' : 'bad'](pen, w / 2, h * 0.36, Math.min(12, w * 0.3))),
+      iso.group(arm(0, width * 0.86, 0), arm(-0.3, 0.42, -0.5), arm(0.3, 0.42, -0.5))
+    ];
   };
 
   // ---------- A desk ----------

@@ -178,11 +178,11 @@
         body: `<p>Лекарство сняло кашель, зато заболел желудок. Со скриптами так же: правка задевает то, что раньше работало. Это <a data-term="regression">регрессия</a> (regression).</p>
           <p>Поэтому после каждой правки запускайте и прежние примеры, с которыми скрипт справлялся. Набор вымышленных логов храните: он нужен снова и снова.</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            expected: `Ожидание: оба в${NB}отчёт`, report: `В${NB}отчёте`, aside: 'Пропала после правки',
-            conditions: [{ text: 'Новый скрипт', accent: true }],
-            records: [{ text: '5.1' }, { text: '5.0.7', stop: 1 }]
+            frames: [{ lines: ['Новый', 'скрипт'], accent: true }],
+            records: [{ version: '5.1', mark: 'ok' }, { version: '5.0.7', stop: 1, lost: true, mark: 'bad' }],
+            notes: { aside: { text: 'Пропала после правки', accent: true } }
           }
         }
       },

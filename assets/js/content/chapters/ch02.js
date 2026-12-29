@@ -142,9 +142,9 @@
           type: 'tools',
           props: {
             tools: [
-              { text: 'Чтение', result: 'Увидел скрипт' },
-              { text: 'Правка', result: 'Увидел замену' },
-              { text: 'Запуск', result: 'Отчёта не видел', off: true, accent: true }
+              { text: 'Чтение', thing: 'lens', result: 'Увидел скрипт' },
+              { text: 'Правка', thing: 'pencil', result: 'Увидел замену' },
+              { text: 'Запуск', thing: 'start', result: 'Отчёта не видел', off: true, accent: true }
             ]
           }
         }

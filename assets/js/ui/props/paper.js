@@ -30,6 +30,14 @@
   };
   props.signs = signs;
 
+  // A sign of the check hangs over the upper right corner of a sheet, so the drawing leaves room for it.
+  const HANGS = 13; // units
+  function withRoom(iso, sheet, axis) {
+    const { project, flatOf } = Course.solids;
+    const [x, y] = project(axis === 'x' ? [sheet.max[0], sheet.min[1], sheet.max[2]] : [sheet.max[0], sheet.max[1], sheet.max[2]]);
+    return { ...sheet, flat: () => [...flatOf(sheet), [x + iso.grid(HANGS), y - iso.grid(HANGS)]] };
+  }
+
   const strike = (pen, width, height) => pen.path('strike', `M8 8L${width - 8} ${height - 8}M${width - 8} 8L8 ${height - 8}`);
   // Lines of writing that nobody has to read.
   const scribble = (pen, left, top, width, count, step = 7, name = 'hatch') => (count > 0
@@ -51,7 +59,7 @@
 
   // One size for all cards of a picture, in steps of the grid: { width, height, thick }.
   props.cardSize = (iso, cards) => ({
-    width: iso.onFace(Math.max(...cards.map(card => cardWords(iso, card).width)) + 2 * SIDE),
+    width: iso.onFace(Math.max(...cards.map(card => cardWords(iso, card).width)) + 2 * (iso.narrow ? SIDE - 2 : SIDE)),
     height: iso.onFace((cards.some(card => !card.text) ? 2 : 1) * rowOf(iso) + 1.4 * PAD),
     thick: iso.grid(4)
   });
@@ -65,8 +73,7 @@
     const words = cardWords(iso, record);
     const lost = state === 'lost';
     const tone = lost ? 'text' : 'ink';
-    const halo = state === 'struck';
-    return iso.prism({
+    const sheet = iso.prism({
       at, size: stand(axis, width, height, lost ? 0 : thick), axis, radius: iso.grid(5), tone: lost ? 'none' : accent ? 'accent' : 'paper', front: 'top', hatch: false,
       face(pen, w, h) {
         const row = rowOf(iso);
@@ -74,15 +81,17 @@
         const from = w / 2 - words.second / 2;
         return [
           pen.plate(lost ? 'lost' : 'none bare', 0, 0, w, h, 5),
-          halo ? strike(pen, w, h) : '',
-          words.name ? pen.text(words.name, w / 2, second - row, { tone, halo }) : '',
-          pen.text(words.number, from + words.strong / 2, second, { strong: true, tone, halo }),
-          record.outcome === 'failed' ? pen.text(FAILED, from + words.second - iso.measure(FAILED) / 2, second, { tone, halo }) : '',
+          state === 'struck' ? strike(pen, w, h) : '',
+          pen.words([
+            [words.name, w / 2, second - row], [words.number, from + words.strong / 2, second, true],
+            [record.outcome === 'failed' ? FAILED : '', from + words.second - iso.measure(FAILED) / 2, second]
+          ], { tone }),
           record.outcome === 'ok' ? signs.tick(pen, from + words.second - 6, second) : '',
-          mark ? signs[mark](pen, w + 2, -3, 9) : ''
+          mark || state === 'struck' ? signs[mark || 'bad'](pen, w + 2, -3, 9) : ''
         ].join('');
       }
     });
+    return mark || state === 'struck' ? withRoom(iso, sheet, axis) : sheet;
   };
 
   // ---------- Pages ----------
@@ -101,8 +110,9 @@
         const first = PAD + row / 2 + 1;
         const under = words.length ? first + (words.length - 0.5) * row + 5 : PAD + 5;
         const room = h - under - (real ? 28 : 3);
+        const fold = Math.min(11, w * 0.24);
         return [
-          pen.path('side', `M${w - 11} 0L${w - 11} 11L${w} 11Z`),
+          pen.path('side', `M${w - fold} 0L${w - fold} ${fold}L${w} ${fold}Z`),
           words.map(([text, strong], i) => pen.text(text, w / 2 - (i ? 0 : 4), first + i * row, { strong })).join(''),
           scribble(pen, PAD + 3, under, w - 2 * PAD - 16, Math.min(lines, Math.floor(room / 7))),
           real ? signs.lock(pen, w / 2, h - 15) : ''
@@ -166,7 +176,7 @@
     const inner = Math.max(longest(iso, list.map(item => item.text)) + box, iso.measure(title, { strong: true }), 40) + 2 * PAD;
     const tall = (title ? row : 0) + list.length * row + lines * 8 + 2 * PAD;
     const [width, height] = size || [iso.onFace(inner + 12), iso.onFace(tall + 24)];
-    return iso.prism({
+    const board = iso.prism({
       at, size: stand(axis, width, height, 0.09), axis, radius: 0.08, tone: accent ? 'accent' : 'dark', hatch: false,
       face(pen, w, h) {
         const first = 16 + PAD + row / 2;
@@ -185,6 +195,7 @@
         ].join('');
       }
     });
+    return mark ? withRoom(iso, board, axis) : board;
   };
 
   // ---------- A notebook on rings ----------
@@ -200,10 +211,9 @@
         const rings = Math.floor((w - 12) / 11);
         const ring = i => w / 2 + (i - (rings - 1) / 2) * 11;
         return [
-          pen.plate('paper', 3, 5, w - 6, h - 8, 2),
+          pen.rect('paper', 3, 5, w - 6, h - 8, 2),
           Array.from({ length: rings }, (_, i) => pen.limb('side', [ring(i), 1], [ring(i), 9], 1.8)).join(''),
-          title ? pen.text(title, w / 2, first) : '',
-          rows.map((text, i) => pen.text(text, w / 2, first + (i + (title ? 1 : 0)) * row, { strong: true })).join('')
+          pen.words([[title, w / 2, first], ...rows.map((text, i) => [text, w / 2, first + (i + (title ? 1 : 0)) * row, true])])
         ].join('');
       }
     });
