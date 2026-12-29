@@ -23,7 +23,7 @@ test('every thing of the sheet is drawn on a wide and on a narrow stage', () => 
 });
 
 test('the sheet shows every thing', () => {
-  const helpers = ['signs', 'scribble', 'cardSize', 'frameSize', 'signSize', 'cabinetSize', 'photoSize', 'plugEnd', 'socket', 'trayFloor', 'deskTop'];
+  const helpers = ['signs', 'scribble', 'sheet', 'windowBar', 'held', 'crumpled', 'cardSize', 'frameSize', 'signSize', 'cabinetSize', 'smallCabinetSize', 'monitorSize', 'photoSize', 'projectSize', 'boardSize', 'boardLeg', 'cloudHalf', 'plugEnd', 'socket', 'trayFloor', 'deskTop'];
   const text = Course.propSheet.map(([, items]) => String(items)).join('');
   for (const name of Object.keys(Course.props)) {
     if (!helpers.includes(name)) assert.match(text, new RegExp(`p\\.${name}\\(|p\\.${name},|row\\(`), name);
@@ -42,11 +42,13 @@ test('an unknown state is an error that names it', () => {
   assert.throws(() => cabinet(iso, at, { state: 'broken' }), /cabinet: no state "broken"/);
   assert.throws(() => cabinet(iso, at, { state: 'drawer', out: 4 }), /cabinet: drawer 4, 1 to 3 are possible/);
   assert.throws(() => door(iso, at, { state: 'ajar' }), /door: no state "ajar"/);
+  assert.throws(() => Course.props.toolBox(iso, at, { tool: 'saw' }), /toolBox: no tool "saw"/);
+  assert.throws(() => Course.props.arrived(iso, at, { kind: 'mail' }), /arrived: no kind "mail"/);
 });
 
 test('a record says the program, the version and the outcome, or one short text', () => {
   const [iso] = kits;
-  const words = options => [...drawn(iso, () => [Course.props.card(iso, [0, 0, 0], options)]).matchAll(/<text[^>]*>([^<]*)/g)].map(([, text]) => text);
+  const words = options => [...drawn(iso, () => [Course.props.card(iso, [0, 0, 0], options)]).matchAll(/<tspan[^>]*>([^<]*)/g)].map(([, text]) => text);
   assert.deepEqual(words({ version: '5.1' }), ['NetPult', '5.1']);
   assert.deepEqual(words({ version: '4.9', outcome: 'failed' }), ['NetPult', '4.9', 'сбой']);
   assert.deepEqual(words({ version: null }), ['NetPult', '?']);
@@ -63,6 +65,14 @@ test('a drawing with things as wide as their words finds a scale at which everyt
     const width = Number(svg.match(/viewBox="0 0 (\d+)/)[1]);
     const lefts = [...svg.matchAll(/matrix\([^)]* (-?[\d.]+) -?[\d.]+\)/g)].map(([, x]) => Number(x));
     assert.ok(steps < 60 && lefts.every(x => x >= 0 && x < width), `${steps} rounds, ${lefts}`);
+  }
+});
+
+test('no scene has more words than its width can hold', () => {
+  for (const { id, steps } of Course.chapters) {
+    for (const step of steps.filter(({ scene }) => scene)) {
+      for (const narrow of [false, true]) assert.doesNotMatch(Course.scene.draw(step.scene, narrow), /data-tight/, `${id}/${step.id}, narrow: ${narrow}`);
+    }
   }
 });
 

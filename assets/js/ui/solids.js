@@ -15,7 +15,8 @@
   const corners = ({ min, max }) => [min[0], max[0]].flatMap(x => [min[1], max[1]].flatMap(y => [min[2], max[2]].map(z => [x, y, z])));
   const flatOf = item => (item.flat ? item.flat() : corners(item).map(project));
 
-  // A picture on a slanting face keeps the size of its letters: the face is narrower by SLOPE, so everything on it is larger by this.
+  // Letters on a slanting face are narrower by SLOPE. On a wide stage everything on a face is larger by this to make up for it;
+  // on a narrow one letters are large on the screen anyway, and every unit of the width counts.
   const ON_FACE = 1 / Math.sqrt(SLOPE);
 
   // What is farther from the reader is drawn first.
@@ -61,9 +62,12 @@
         return own.path(name, `M${ax1 - uy} ${ay1 + ux}C${ax1 - uy - ux * k} ${ay1 + ux - uy * k} ${ax1 + uy - ux * k} ${ay1 - ux - uy * k} ${ax1 + uy} ${ay1 - ux
         }L${bx + uy} ${by - ux}C${bx + uy + ux * k} ${by - ux + uy * k} ${bx - uy + ux * k} ${by + ux + uy * k} ${bx - uy} ${by + ux}Z`.replace(/-?\d+\.?\d*e-\d+/g, '0'));
       },
-      text(words, tx, ty, { strong = false, anchor = 'middle', tone = 'ink', halo = false } = {}) {
-        return `<text class="ink__words ink__words--${tone}${strong ? ' ink__words--strong' : ''}${halo ? ' ink__words--halo' : ''}${anchor === 'start' ? ' ink__words--start' : ''}" x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}">${esc(words)}</text>`;
-      }
+      text(words, tx, ty, { strong = false, anchor = 'middle', tone = 'ink' } = {}) {
+        return `<text class="ink__words ink__words--${tone}${strong ? ' ink__words--strong' : ''}${anchor === 'start' ? ' ink__words--start' : ''}" x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}">${esc(words)}</text>`;
+      },
+      // Several pieces on one thing, read together: [[words, x, y, strong], …].
+      words: (list, { tone = 'ink' } = {}) => `<text class="ink__words ink__words--${tone}">${list.filter(([words]) => words)
+        .map(([words, tx, ty, strong]) => `<tspan${strong ? ' class="ink__words--strong"' : ''} x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}">${esc(words)}</tspan>`).join('')}</text>`
     };
     return own;
   }
@@ -117,9 +121,10 @@
     }
   };
   const HATCH = 7; // units of the drawing between the lines
+  const FRONT = [99, 99, 99]; // nearer to the reader than any thing of a picture
   const HARD = 0.6; // radians: a sharper turn is an edge and gets a line
 
-  Course.solids = function solids({ baseline }) {
+  Course.solids = function solids({ baseline, grid, onFace: zoom = ON_FACE }) {
     // A body: an outline drawn along an axis. axis z: a slab or a cylinder on the ground, its front is the top;
     // axis y: a sheet that stands along x, its front looks left; axis x: a sheet that stands along y, its front looks right.
     // tone: paper, accent, dark, floor, ghost. face(pen, width, height): a picture on the front, in units of the drawing
@@ -170,7 +175,7 @@
         }
         if (face) {
           const start = { z: [a0, b0], y: [a0, b0 + height], x: [a0 + breadth, b0 + height] }[axis];
-          parts.push(onFace(matrix, to(point(...start, far)), face(pen({ baseline }), breadth * unit / ON_FACE, height * unit / ON_FACE)));
+          parts.push(onFace(matrix, to(point(...start, far)), face(pen({ baseline }), breadth * unit / zoom, height * unit / zoom)));
         }
         return `<g class="iso iso--${tone}">${parts.join('')}</g>`;
       }
@@ -184,7 +189,7 @@
     }
 
     function onFace(matrix, [x, y], content) {
-      return `<g class="ink" transform="matrix(${matrix.map(value => Math.round(value * ON_FACE * 1e4) / 1e4).join(' ')} ${num(x)} ${num(y)})">${content}</g>`;
+      return `<g class="ink" transform="matrix(${matrix.map(value => Math.round(value * zoom * 1e4) / 1e4).join(' ')} ${num(x)} ${num(y)})">${content}</g>`;
     }
 
     // Several items that keep together, for example a computer. Their own order is found inside the group.
@@ -197,6 +202,46 @@
         flat: () => items.flatMap(flatOf),
         draw: (to, unit) => `<g>${inOrder(items).map(item => item.draw(to, unit)).join('')}</g>`
       };
+    }
+
+    // The same items in another place. Labels move with their things. An item keeps its name, so a scene can find it there
+    // and lead an arrow from one picture to another: items.find(({ name }) => name === 'script').
+    function moved(items, [dx, dy, dz = 0]) {
+      const places = new Map();
+      const shift = ([x, y, z]) => [x + dx, y + dy, z + dz];
+      const [fx, fy] = project([dx, dy, dz]);
+      const move = item => {
+        if (!places.has(item)) {
+          places.set(item, {
+            name: item.name,
+            min: shift(item.min), max: shift(item.max),
+            flat: () => flatOf(item).map(([x, y]) => [x + fx, y + fy]),
+            draw: (to, unit) => item.draw(point => to(shift(point)), unit)
+          });
+        }
+        return places.get(item);
+      };
+      return items.flat(Infinity).filter(Boolean).map(item => (item.callout ? { ...item, to: Array.isArray(item.to) ? shift(item.to) : move(item.to) } : move(item)));
+    }
+
+    // Several pictures in one drawing, each built from (0, 0): one under another, or side by side with row: true.
+    // gap: between their outlines, in steps of the grid; below 0 the empty corners of two pictures lie over each other.
+    // drop: how much lower the next picture of a row stands.
+    function pictures(list, { gap = 0.4, row = false, drop = 0 } = {}) {
+      const boxOf = items => {
+        const flat = items.filter(item => !item.callout).flatMap(flatOf);
+        const range = i => [Math.min(...flat.map(point => point[i])), Math.max(...flat.map(point => point[i]))];
+        return [range(0), range(1)];
+      };
+      let before = null;
+      return list.map(picture => picture.flat(Infinity).filter(Boolean)).flatMap(items => {
+        const [[left, right], [top, bottom]] = boxOf(items);
+        // How far to move on the paper: the middles stand on one line.
+        const [dx, dy] = !before ? [0, 0] : row ? [before[0][1] + gap - left, (before[1][0] + before[1][1] - top - bottom) / 2 + drop]
+          : [(before[0][0] + before[0][1] - left - right) / 2, before[1][1] + gap - top];
+        before = [[left + dx, right + dx], [top + dy, bottom + dy]];
+        return moved(items, [dy + dx / SLOPE / 2, dy - dx / SLOPE / 2]);
+      });
     }
 
     // A flat figure that stands at a point and looks at the reader. draw(pen) works in units of its own design:
@@ -243,18 +288,29 @@
       };
     }
 
+    // A point of the ground by its place on the paper, in units of the drawing: to the right of [0, 0, 0] and down from it.
+    // A narrow picture is laid out like this when words take its whole width. Works only while drawing() calls items().
+    const spot = (right, down, up = 0) => [grid(down + right / (2 * SLOPE)), grid(down - right / (2 * SLOPE)), grid(up)];
+
     // An arrow through the air: something falls, is thrown or carried from one place to another.
-    // rise: how high the middle of the way is over the straight line, in steps of the grid.
-    function hop(from, till, { rise = 0.6, accent = false, dashed = false } = {}) {
-      const top = from.map((value, i) => (value + till[i]) / 2 + (i === 2 ? 2 * rise : 0));
+    // rise: how high the middle of the way is over the straight line, aside: how far to the right of it, in steps of the grid.
+    // strong: as bright as words and with a light edge, so it is seen over dark things. The middle itself is in the field `middle`, for a caption.
+    function hop(from, till, { rise = 0.6, aside = 0, accent = false, strong = false, dashed = false } = {}) {
+      const bend = [aside, -aside, rise];
+      const top = from.map((value, i) => (value + till[i]) / 2 + 2 * bend[i]);
+      const middle = from.map((value, i) => (value + till[i]) / 2 + bend[i]);
       return {
-        min: from.map((value, i) => Math.min(value, till[i])),
-        max: from.map((value, i) => Math.max(value, till[i], i === 2 ? (from[2] + till[2]) / 2 + rise : value)),
+        middle,
+        min: FRONT, // a sign, not a thing: nothing may hide it
+        max: FRONT,
+        flat: () => [from, middle, till].map(project),
         draw(to) {
           const [[ax, ay], [mx, my], [bx, by]] = [from, top, till].map(to);
           const angle = Math.atan2(by - my, bx - mx);
           const wing = turn => [bx - 11 * Math.cos(angle + turn), by - 11 * Math.sin(angle + turn)];
-          return `<g class="iso iso__path${accent ? ' iso__path--accent' : ''}"><path class="${dashed ? 'iso__dashed' : ''}" d="M${num(ax)} ${num(ay)}Q${num(mx)} ${num(my)} ${num(bx)} ${num(by)}"/><path d="${line([wing(0.45), [bx, by], wing(-0.45)])}"/></g>`;
+          const way = `M${num(ax)} ${num(ay)}Q${num(mx)} ${num(my)} ${num(bx)} ${num(by)}`;
+          const head = line([wing(0.45), [bx, by], wing(-0.45)]);
+          return `<g class="iso iso__path${accent ? ' iso__path--accent' : strong ? ' iso__path--strong' : ''}">${strong ? `<path class="iso__halo" d="${way}${head}"/>` : ''}<path class="${dashed ? 'iso__dashed' : ''}" d="${way}"/><path d="${head}"/></g>`;
         }
       };
     }
@@ -275,8 +331,8 @@
       return { min: axis(Math.min), max: axis(Math.max), flat: () => points.map(project), draw: to => `<g class="iso"><path class="${name}" d="${line(points.map(to))}Z"/></g>` };
     }
 
-    return { prism, group, figure, cable, hop, shadow, sheet };
+    return { prism, group, moved, pictures, figure, cable, hop, shadow, sheet, spot };
   };
 
-  Object.assign(Course.solids, { project, line, corners, flatOf, inOrder, pen, ON_FACE });
+  Object.assign(Course.solids, { FRONT, project, line, corners, flatOf, inOrder, pen, ON_FACE });
 })(globalThis.Course = globalThis.Course || {});

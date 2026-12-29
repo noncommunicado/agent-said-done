@@ -10,10 +10,11 @@
   // ---------- Text size ----------
 
   // One drawing is 640 units wide, or 300 on a narrow stage. The text never gets smaller than 12 px on the screen there.
+  // side: the least distance from the picture to the edge.
   // unit: the longest one block may be on the screen; art: the largest height of the picture without its labels.
   const FRAMES = {
-    wide: { width: 640, art: 390, unit: 92, text: '--art-text', columns: 2, plate: 230 },
-    narrow: { width: 300, art: 250, unit: 56, text: '--art-text-narrow', columns: 1, plate: 280 }
+    wide: { width: 640, art: 390, unit: 92, text: '--art-text', columns: 2, plate: 230, side: 10 },
+    narrow: { width: 300, art: 250, unit: 56, text: '--art-text-narrow', columns: 1, plate: 280, side: 4 }
   };
   const NARROW_BELOW = 27.5; // rem of the place, not of the window: 440 px, more with larger text in the browser
   const MARGIN = 10;
@@ -55,6 +56,7 @@
 
   function kit(narrow) {
     const frame = narrow ? FRAMES.narrow : FRAMES.wide;
+    const zoom = narrow ? 1 : ON_FACE; // of pictures and words on a slanting face
     const size = () => textSize(frame);
 
     const measure = (text, options) => textWidth(text, size(), options);
@@ -102,7 +104,7 @@
     let scale = frame.unit;
     const grid = units => units / scale;
     // The same for a face of a body: pictures and words on it are a bit larger.
-    const onFace = units => grid(units * ON_FACE);
+    const onFace = units => grid(units * zoom);
     // Posts, walls and belts keep a thickness that can be seen when the grid gets small.
     const least = (steps, units) => Math.max(steps, grid(units));
 
@@ -170,6 +172,7 @@
       return {
         min: [0, 1, 2].map(i => axis(Math.min, i)),
         max: [0, 1, 2].map(i => axis(Math.max, i)),
+        flat: () => points.map(project),
         draw(to) {
           const flat = points.map(to);
           let head = '';
@@ -182,30 +185,6 @@
           return `<g class="iso iso__path${accent ? ' iso__path--accent' : ''}"><path class="${dashed ? 'iso__dashed' : ''}" d="${line(flat)}"/>${head}</g>`;
         }
       };
-    }
-
-    // An arrow along the ground from one box to another. It turns once when the boxes stand on different lanes,
-    // and stops before the place that the second box hides from the reader.
-    function link(from, to, options) {
-      const middle = (item, i) => (item.min[i] + item.max[i]) / 2;
-      const z = Math.min(from.min[2], to.min[2]);
-      const space = 0.12;
-      const other = i => 1 - i;
-      const point = (i, along, across) => (i === 0 ? [along, across, z] : [across, along, z]);
-      // Leaves or enters a box along axis i at the given lane; the near sides of a box hide the ground behind it.
-      const forward = i => to.min[i] >= from.max[i];
-      const leave = (i, lane) => (middle(to, i) > middle(from, i) ? from.max[i] + space : from.min[i] - (from.max[other(i)] - lane) - space);
-      const enter = (i, lane, down) => (down ? to.min[i] - (to.max[other(i)] - lane) - space : to.max[i] + space);
-
-      const lanes = [0, 1].filter(i => middle(from, other(i)) > to.min[other(i)] && middle(from, other(i)) < to.max[other(i)]);
-      if (lanes.length) {
-        const i = lanes[0];
-        const lane = middle(from, other(i));
-        return path([point(i, leave(i, lane), lane), point(i, enter(i, lane, forward(i)), lane)], options);
-      }
-      const laneY = middle(from, 1);
-      const laneX = middle(to, 0);
-      return path([[leave(0, laneY), laneY, z], [laneX, laneY, z], [laneX, enter(1, laneX, middle(to, 1) > laneY), z]], options);
     }
 
     // Any flat picture standing at a point. width and height are in grid units; draw(x, y, width) gets units of the drawing.
@@ -324,7 +303,7 @@
       const flat = solids.flatMap(flatOf);
       const range = i => [Math.min(...flat.map(point => point[i])), Math.max(...flat.map(point => point[i]))];
       const [[left, right], [top, bottom]] = [range(0), range(1)];
-      return { left, right, top, bottom, unit: Math.min((frame.width - 2 * MARGIN) / (right - left), art / (bottom - top), frame.unit) };
+      return { left, right, top, bottom, unit: Math.min((frame.width - 2 * frame.side) / (right - left), art / (bottom - top), frame.unit) };
     }
 
     // Puts everything together: finds the scale, places the labels and returns the whole <svg>.
@@ -342,7 +321,7 @@
       if (typeof items === 'function') {
         for (let round = 0; round < 60; round += 1) {
           const { unit } = fit(solids, tall);
-          const isFound = Math.abs(unit - scale) < 0.01;
+          const isFound = Math.abs(unit / scale - 1) < 0.002;
           scale = unit;
           [solids, callouts] = sort(items());
           if (isFound) break;
@@ -350,6 +329,8 @@
       }
       const { left, right, top, bottom, unit } = fit(solids, tall);
 
+      // Words that need more than the whole width never find a scale. A test looks for this mark.
+      const tight = typeof items === 'function' && Math.abs(unit / scale - 1) > 0.01 ? ' data-tight' : '';
       const artHeight = (bottom - top) * unit;
       const shiftX = frame.width / 2 - (left + right) / 2 * unit;
       const place = shiftY => point => {
@@ -408,11 +389,11 @@
       const description = [desc, ...callouts.map(item => item.text)].filter(Boolean).join('; ');
       drawings += 1;
       const id = `art-${drawings}`;
-      return `<svg class="art${narrow ? ' art--narrow' : ''}" viewBox="0 0 ${frame.width} ${Math.ceil(height)}" role="img" aria-labelledby="${id}-title" aria-describedby="${id}-desc">
+      return `<svg class="art${narrow ? ' art--narrow' : ''}"${tight} viewBox="0 0 ${frame.width} ${Math.ceil(height)}" role="img" aria-labelledby="${id}-title" aria-describedby="${id}-desc">
         <title id="${id}-title">${esc(title)}</title><desc id="${id}-desc">${esc(description)}</desc>${body}</svg>`;
     }
 
-    return { ...Course.solids({ baseline: TO_BASELINE }), TO_BASELINE, narrow, measure, lineHeight, grid, onFace, least, wrap, box, path, link, sprite, sheep, callout, drawing };
+    return { ...Course.solids({ baseline: TO_BASELINE, grid, onFace: zoom }), TO_BASELINE, narrow, measure, lineHeight, grid, onFace, least, wrap, box, path, sprite, sheep, callout, drawing };
   }
 
   // ---------- The registry ----------

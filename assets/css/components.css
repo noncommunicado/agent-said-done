@@ -477,6 +477,8 @@ dialog::backdrop { background: var(--overlay); }
 .art .iso--floor .iso__label, .art .iso--ghost .iso__label { fill: var(--text); }
 .iso.iso__path path { stroke: var(--art-line); stroke-width: var(--art-stroke-path); }
 .iso.iso__path--accent path { stroke: var(--accent-text); }
+.iso.iso__path--strong path { stroke: var(--text); }
+.iso.iso__path--strong .iso__halo { stroke: var(--card); stroke-width: var(--art-stroke-wire-edge); }
 .iso .iso__dashed { stroke-dasharray: var(--art-dash-path); }
 
 /* Bodies with round corners: a side without a line, its outline alone, a soft shadow, a wire */
@@ -491,7 +493,10 @@ dialog::backdrop { background: var(--overlay); }
 .iso--none .iso__top, .iso--none .iso__left, .iso--none .iso__right { fill: none; stroke: none; } /* a dashed outline is drawn on the face */
 .iso .iso__gone { fill: none; stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
 .iso .iso__ground { fill: var(--art-floor); stroke: var(--line); }
-.iso__beam { fill: var(--art-accent); fill-opacity: var(--art-shadow-opacity); }
+.iso .iso__ground.iso__bare { stroke: none; }
+.iso .iso__road { fill: var(--art-dark); }
+.iso .iso__mark { fill: var(--art-paper-side); stroke: none; } /* painted on the road */
+.iso .iso__missing { fill: none; stroke: var(--text); stroke-dasharray: var(--art-dash-ghost); }
 
 /* Things: flat shapes of ui/props on the ground and on the faces of bodies. One ink, one light. */
 .ink path, .ink ellipse, .ink rect { stroke: var(--art-ink); }
@@ -512,17 +517,22 @@ dialog::backdrop { background: var(--overlay); }
 .ink .ink__light-accent { fill: none; stroke: var(--art-accent); stroke-width: var(--art-stroke-strong); }
 .ink .ink__hatch, .ink .ink__mortar { fill: none; stroke: var(--art-hatch); }
 .ink .ink__sign { fill: none; stroke: var(--bg); stroke-width: var(--art-stroke-path); } /* the tick or the cross on --ok and --bad */
-.ink .ink__strike { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-staff); }
+.ink .ink__strike { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-staff); stroke-opacity: var(--art-strike-opacity); }
+.ink .ink__missing { fill: var(--card); stroke: var(--text); stroke-dasharray: var(--art-dash-ghost); } /* it should be here */
 .ink .ink__lost { fill: var(--card); stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
 .ink .ink__bold { stroke-width: var(--art-stroke-path); }
 .ink .ink__bare { stroke: none; }
 .ink .ink__shadow { fill: var(--art-hatch); fill-opacity: var(--art-shadow-opacity); stroke: none; }
 .art .ink__words { fill: var(--art-ink); }
-.art .ink__words--halo { stroke: var(--art-paper); stroke-width: var(--art-stroke-path); paint-order: stroke; } /* words over a strike */
 .art .ink__words--strong { font-weight: var(--weight-strong); }
 .art .ink__words--start { text-anchor: start; }
 .art .ink__words--paper { fill: var(--art-paper); }
 .art .ink__words--text { fill: var(--text); }
+
+.ink .ink__tick { fill: none; stroke: var(--art-ink); stroke-width: var(--art-stroke-staff); }
+.ink .ink__cross { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-path); } /* a thin strike: the word under it stays readable on a phone */
+.ink .ink__gap { fill: none; stroke: var(--art-ink); stroke-dasharray: var(--art-dash-ghost); }
+.iso .iso__plank { fill: var(--art-paper-side); }
 
 /* The sheep */
 .sheep path, .sheep ellipse, .sheep rect { stroke: var(--art-ink); stroke-width: var(--art-stroke-strong); }
@@ -560,6 +570,8 @@ dialog::backdrop { background: var(--overlay); }
 .shepherd__scarf { fill: var(--art-paper-side); }
 .shepherd .shepherd__pupil { fill: var(--art-ink); stroke: none; }
 .shepherd .shepherd__staff { stroke: var(--art-line); stroke-width: var(--art-stroke-staff); }
+
+.ink .ink__slot { fill: none; stroke: var(--art-paper-side); stroke-width: var(--art-stroke-strong); stroke-dasharray: var(--art-dash-ghost); }
 
 /* A conversation with the agent */
 .chat__list { display: grid; gap: var(--space-16); padding: var(--space-16); }
@@ -825,6 +837,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .access { container-type: inline-size; }
 .access__grid { display: grid; gap: var(--space-12); }
 .access .art { max-width: var(--scene-narrow-width); margin-inline: auto; }
+@media (min-width: 56.25em) and (min-height: 30em) { .access .art { max-height: var(--outcome-art); } }
 .access__switches { display: grid; gap: var(--space-8); min-width: 0; padding: 0; border: 0; }
 .access__switches > legend { padding: 0; margin-bottom: var(--space-4); }
 .access__list { display: grid; gap: var(--space-4); }
@@ -834,11 +847,13 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .access__switches, .access__words { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .access__switches { font-size: var(--size-sm); }
   .access__outcome { min-height: var(--outcome-min); }
+  @media (min-width: 56.25em) and (min-height: 47.5em) { .access .art { max-height: var(--outcome-art-row); } }
 
   /* In a low window the words stand beside the picture, so the switches and what they change are in sight together.
      Below 30em the page has one column and scrolls: there the words stay right under the switches. */
   @media (min-height: 30em) and (max-height: 47.499em) {
     .access__grid { grid-template: "picture outcome" minmax(var(--outcome-beside-min), auto) "switches switches" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
+    .access .art { max-height: none; }
     .access__switches { grid-area: switches; }
     .access__outcome { grid-area: outcome; align-self: stretch; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
     .access__words { grid-template-columns: minmax(0, 1fr); }

@@ -119,17 +119,25 @@
         id: 'text', tag: 'Взгляд агента', title: 'Агент не видит того, что знаете вы',
         body: `<p>Посмотрим на задачу глазами агента. Вы помните просьбу руководителя и знаете, зачем нужен отчёт. Агенту об этом никто не сказал.</p>
           <p>Решения за него принимает <a data-term="model">модель</a> (model). Это программа, которая получает текст и подбирает к нему продолжение. Обычно она работает на сервере. Туда уходят ваш запрос и прочитанные файлы, назад приходит ответ.</p>`,
-        scene: { type: 'route', props: { from: 'Ваш компьютер', to: 'Модель', sent: 'Запрос и файлы', back: 'Ответ' } }
+        scene: {
+          type: 'exchange',
+          props: {
+            sent: ['Запрос', 'Файл'], back: 'Ответ', mind: ['Зачем нужен', 'отчёт'],
+            notes: { model: { text: 'Модель на сервере' }, mind: { text: 'Модель этого не видит', accent: true } }
+          }
+        }
       },
       {
         id: 'loop', tag: 'Цикл', title: 'Читает, думает, делает, смотрит',
         body: `<p>Повар солит суп, пробует и досаливает. Агент работает похоже: читает, думает, делает шаг и смотрит, что вышло. Потом начинает новый круг.</p>
           <p>Когда остановиться, он решает сам. В прошлой главе агент изменил условие и сразу написал «Готово». Посмотреть на результат он не стал.</p>`,
         scene: {
-          type: 'loop',
+          type: 'cycle',
           props: {
-            input: 'Ваш запрос', output: 'Ответ агента',
-            steps: [{ text: 'Читает' }, { text: 'Думает' }, { text: 'Делает' }, { text: 'Смотрит', accent: true }]
+            steps: [
+              { text: 'Читает', state: 'calm', holds: 'sheet' }, { text: 'Думает', state: 'think' },
+              { text: 'Делает', state: 'work' }, { text: 'Смотрит', state: 'look', accent: true }
+            ]
           }
         }
       },
@@ -141,9 +149,9 @@
           type: 'tools',
           props: {
             tools: [
-              { text: 'Чтение', result: 'Увидел скрипт' },
-              { text: 'Правка', result: 'Увидел замену' },
-              { text: 'Запуск', result: 'Отчёта не видел', off: true, accent: true }
+              { text: 'Чтение', thing: 'lens', result: 'Увидел скрипт' },
+              { text: 'Правка', thing: 'pencil', result: 'Увидел замену' },
+              { text: 'Запуск', thing: 'start', result: 'Отчёта не видел', missing: 'Отчёт', off: true, accent: true }
             ]
           }
         }
@@ -153,15 +161,26 @@
         body: `<p>Всё, что агент сейчас видит, называется <a data-term="context">контекстом</a> (context). Представьте стол с листами: ваш запрос, прочитанный файл, вывод команды, ответы самого агента.</p>
           <p>Размер стола, или <a data-term="context-window">окно контекста</a> (context window), ограничен. Когда место кончается, агент заменяет старые листы кратким пересказом. Подробности теряются.</p>`,
         note: 'Размер контекста измеряют в <a data-term="token">токенах</a> (token), фрагментах текста.',
-        scene: { type: 'context', props: { desk: 'Контекст заполнен', accent: 'desk', sheets: [{ text: 'Запрос' }, { text: 'Файл' }, { text: 'Вывод' }, { text: 'Ответ' }] } }
+        scene: {
+          type: 'workplace',
+          props: {
+            sheets: [{ title: 'Запрос' }, { title: 'Файл' }, { title: 'Вывод' }, { title: 'Ответ' }],
+            robot: { state: 'look', holds: 'sheet' }, pushed: true,
+            notes: { desk: { text: 'Контекст заполнен', accent: true }, pushed: { text: 'Старое не помещается' } }
+          }
+        }
       },
       {
         id: 'gap', tag: 'Догадка', title: 'Чего нет в контексте, агент додумает',
         body: `<p>Про неудачные установки вы агенту не написали. Как сравнивать версии, тоже не сказали.</p>
           <p>Вопросов он не задал и заполнил пробелы сам. Сбои не упомянул. Версии сравнил как текст, знак за знаком, и${NB}5.10 оказалась меньше${NB}5.2. Так в отчёт попали лишние строки.</p>`,
         scene: {
-          type: 'context',
-          props: { desk: 'Агент знает', aside: 'Агент догадывается', accent: 'aside', sheets: [{ text: 'Запрос' }, { text: 'Скрипт' }], outside: [{ text: 'Сбои' }, { text: 'Версии' }] }
+          type: 'workplace',
+          props: {
+            sheets: [{ title: 'Запрос' }, { title: 'Скрипт' }, { title: 'Сбои?', missing: true }, { title: 'Версии?', missing: true }],
+            robot: { state: 'think' }, thought: ['Версия 5.10', 'старее 5.2'], wrong: true,
+            notes: { missing: { text: 'Этого вы не написали' }, thought: { text: 'Агент додумал сам', accent: true } }
+          }
         }
       },
       {
@@ -170,8 +189,11 @@
           <p>Постоянные правила записывают в файл <a data-term="agents-md">AGENTS.md</a> в папке проекта. Агент читает его в начале сессии. У${NB}Claude Code такой файл обычно называется <code>CLAUDE.md</code>.</p>`,
         facts: Course.agentSwitch.facts('rules-file'),
         scene: {
-          type: 'context',
-          props: { desk: 'Новая сессия', aside: 'Вчерашний разговор', sheets: [{ text: 'Правила', accent: true }], outside: [{ text: 'Вчера' }] }
+          type: 'workplace',
+          props: {
+            sheets: [{ title: 'Правила', accent: true }], bin: true,
+            notes: { sheet: { text: 'Новая сессия: только правила', accent: true }, bin: { text: 'Вчерашний разговор' } }
+          }
         }
       },
       {

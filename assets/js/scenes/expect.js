@@ -1,48 +1,64 @@
-// The expected answer is written down before the script runs, and stands in front of the gate while the fact is unknown.
+// The answer is written down and sealed before the script runs: a person with an envelope, a machine with a start key
+// that nobody has pressed, and an empty tray for the report.
 // props: {
-//   records:  7                how many records there are
-//   expected: ['011', '017']   the computers named in advance, two short labels; on a narrow stage only the caption names them
+//   expected: ['PC-011', 'PC-017']   the answer on the envelope
 //   captions: { records, expected, run, fact }
 // }
 (function (Course) {
   'use strict';
 
-  const DEFAULTS = { records: 'Записи', expected: 'Ожидание', run: 'Запуска ещё не было', fact: 'Факт пока неизвестен' };
-  const CARD = 1.15;
-  const GAP = 0.2;
-  const DEEP = 2 * CARD + 3 * GAP;
-  const LANE = DEEP / 2; // the middle of the road
+  const DEFAULTS = { records: 'Записи', expected: 'Ожидание записано', run: 'Скрипт не запущен', fact: 'Отчёта нет' };
 
-  function draw({ records, expected, captions = {} }, { iso, narrow }) {
-    if (expected.length !== 2) throw new Error(`expect: ${expected.length} expected computers, 2 are needed`);
+  function draw({ expected, captions = {} }, { iso, narrow }) {
+    if (!expected?.length) throw new Error('expect: no expected answer');
+    const { props } = Course;
     const text = { ...DEFAULTS, ...captions };
-    const pile = Array.from({ length: 4 }, (_, i) => iso.box({ at: [0, LANE - 0.75, i * 0.22], size: [1.5, 1.5, 0.22], tone: 'dark', label: i === 3 ? String(records) : '' }));
-    // Two answers on a sheet: written down on the left, empty places for the same two on the right.
-    const sheet = (x, tone, cards, labels) => [
-      iso.box({ at: [x, 0, 0], size: [CARD + 2 * GAP, DEEP, 0.2], tone }),
-      ...labels.map((label, i) => iso.box({ at: [x + GAP, GAP + i * (CARD + GAP), 0.2], size: [CARD, CARD, 0.3], tone: cards, label }))
-    ];
-    const paper = sheet(2.7, 'accent', 'paper', expected.map(label => (narrow ? '' : label)));
-    const result = sheet(7.9, 'ghost', 'ghost', ['?', '?']);
-    const gateX = 6.1;
-    const posts = [LANE - 1.2, LANE + 0.85].map(y => iso.box({ at: [gateX, y, 0], size: [0.4, 0.35, 1.5] }));
-    const beam = iso.box({ at: [gateX, LANE - 1.2, 1.5], size: [0.4, 2.4, 0.35] });
-    const bar = iso.box({ at: [gateX + 0.1, LANE - 0.85, 0.55], size: [0.2, 1.7, 0.2], hatch: false }); // the gate is closed: no run yet
-    const back = DEEP + 0.45;
+
+    // The machine with the records before it and the tray after it.
+    function run() {
+      const stack = narrow ? null : props.stack(iso, [0, 0.1, 0], { size: [1.25, 1.3], height: 0.6 });
+      const from = narrow ? 0.9 : 1.75;
+      const machine = props.machine(iso, [from, 0, 0], { button: 'Пуск' });
+      const wall = Math.max(0.4, iso.onFace(iso.lineHeight() + 4));
+      const at = [machine.max[0] + (narrow ? 0.2 : 0.4), -0.1, 0];
+      const size = [narrow ? 0.9 : 1.4, Math.max(1.7, iso.onFace(iso.measure('Отчёт', { strong: true }) + 18)), wall];
+      return {
+        machine,
+        right: at[0] + size[0] + 0.35,
+        front: size[1] + 0.3,
+        items: [
+          stack, machine, props.tray(iso, at, { size, label: 'Отчёт', labelOn: 'x' }),
+          iso.callout({ to: [from + 0.5, 0.75, machine.max[2] - 0.36], text: text.run, side: 'top' }),
+          narrow ? null : iso.callout({ to: [0.6, 0.7, 0.6], text: text.records, side: 'top' }),
+          iso.callout({ to: [at[0] + size[0] / 2, at[1] + size[1], wall / 2], text: text.fact, side: 'bottom' })
+        ]
+      };
+    }
+
+    // On a narrow stage the person stands behind the envelope and takes no room at its side.
+    function letter(at) {
+      const envelope = props.envelope(iso, at, { title: narrow ? '' : 'Жду в отчёте', rows: expected });
+      const [, deep] = envelope.max;
+      const size = iso.least(2.95, narrow ? 146 : 118);
+      const person = narrow ? props.person(iso, [at[0] - size * 0.12, (at[1] + deep) / 2 - size * 0.08, 0], { size })
+        : props.person(iso, [at[0] - 0.15, deep + size * 0.33, 0], { pose: 'show', size });
+      return { front: narrow ? deep + 0.2 : person.max[1] + 0.3, items: [person, envelope, iso.callout({ to: [envelope.max[0], deep - 0.15, 0.1], text: text.expected, accent: true, side: 'bottom' })] };
+    }
+
+    function items() {
+      const script = run();
+      const [from, till] = narrow ? [-0.3, 0.9] : [-0.2, 1.6];
+      const paper = letter([narrow ? 0.4 : 0.7, script.front + (narrow ? 0.05 : 0.6), 0]);
+      return [
+        iso.sheet([[-0.35, -0.4], [script.right, -0.4], [script.right, script.front], [till, script.front], [till, paper.front], [from, paper.front], [from, script.front], [-0.35, script.front]].map(([x, y]) => [x, y, 0]), 'iso__ground'),
+        script.items, paper.items
+      ];
+    }
+
     return iso.drawing({
-      title: 'Сначала ожидание, потом запуск',
-      desc: `Записей: ${records}`,
-      items: [
-        iso.box({ at: [-0.3, -0.4, 0], size: [10.1, DEEP + 1.2, 0], tone: 'floor' }),
-        iso.link(pile[0], paper[0]), iso.path([[4.4, LANE, 0], [5.7, LANE, 0]]),
-        // The two answers meet only at the end.
-        iso.path([[3.5, DEEP + 0.1, 0], [3.5, back, 0], [8.7, back, 0], [8.7, DEEP + 0.1, 0]], { dashed: true, accent: true }),
-        pile, paper, posts, beam, bar, result,
-        iso.callout({ to: pile[3], text: text.records, side: 'bottom' }),
-        iso.callout({ to: paper[0], text: text.expected, accent: true, side: 'top' }),
-        iso.callout({ to: beam, text: text.run, side: 'top' }),
-        iso.callout({ to: result[0], text: text.fact, side: 'bottom' })
-      ]
+      title: 'Ответ записан до запуска скрипта',
+      desc: `В конверте ожидание: ${expected.join(', ')}. Кнопку «Пуск» ещё не нажали, лоток отчёта пуст`,
+      items, art: narrow ? 360 : 0
     });
   }
 

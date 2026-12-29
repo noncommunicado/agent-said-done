@@ -112,6 +112,8 @@
   --outcome-min: 11rem; /* what the switches of 10.5 give: room for the longest answer, so nothing moves */
   --outcome-beside-min: 18rem; /* the same beside the picture */
   --signs-min: 27rem; /* a case of the scene «tests-signs»: a short one does not move the tabs */
+  --outcome-art: 15.5rem; /* the picture of 10.5 where the switches stand under it in a column */
+  --outcome-art-row: calc(100svh - 32rem); /* and where they stand in a row: what the rest of the step leaves, so the words are in sight */
   --scene-page-width: 34rem; /* a drawing on a page of text: its labels are as large as the text */
   --hint-art-width: 20rem;
   --page-width: 70rem;
@@ -131,6 +133,7 @@
   --art-dash-ghost: 5 4;
   --art-dash-path: 6 5;
   --art-shadow-opacity: 0.28;
+  --art-strike-opacity: 0.7; /* a cross over a record leaves its words readable */
 
   --off-opacity: 0.4; /* a sign that cannot be pressed now; it has no box that could say it */
 
