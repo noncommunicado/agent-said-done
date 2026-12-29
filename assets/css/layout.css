@@ -304,6 +304,9 @@ a.map__item:hover { background: var(--raised); }
   .pill { flex: 0 1 auto; border-radius: var(--radius-md); }
   .keep { display: inline; }
   .finder__switches .keep, .finder__query .keep .keep { display: inline-block; }
+  .panel--search .finder__count { font-size: var(--size-sm); }
+  .panel--asked { margin-inline: calc(-1 * var(--space-12)); border-inline: 0; border-radius: 0; } /* from edge to edge of the card: the longest value of a list needs the room */
+  .panel--asked > :is(.panel__head, .finder) { padding-inline: var(--space-4); }
   .brand .icon, .lesson__move .icon { display: none; }
   .header__tools { gap: 0; }
 
