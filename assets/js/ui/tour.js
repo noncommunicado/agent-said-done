@@ -23,7 +23,7 @@
     box(12, 12, 176, 96, 'on'), box(34, 38, 50, 30, 'paper'), box(116, 38, 50, 30, 'accent'), '<path class="tour__line" d="M88 53h22m-5 -5l5 5l-5 5"/>',
     box(198, 12, 110, 96), line(210, 30, 56, 'strong'), line(210, 46, 84), line(210, 58, 76), line(210, 70, 84), line(210, 82, 50),
     ...[0, 1, 2, 3, 4].map(i => `<circle class="tour__step${i === 1 ? ' tour__step--now' : ''}" cx="${36 + i * 32}" cy="127" r="6"/>`),
-    box(198, 117, 34, 20), box(238, 117, 70, 20, 'accent'),
+    box(198, 114, 34, 26), box(238, 114, 70, 26, 'accent'),
     number(174, 26, 1), number(294, 26, 2), number(288, 127, 3)
   ].join(''));
 

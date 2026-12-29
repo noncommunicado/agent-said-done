@@ -344,3 +344,8 @@ test('tools: a wrong number of parts is an error that names the problem', () => 
 test('in chapter 1 one sheep of the flock of chapter 7 is missing', () => {
   assert.equal(sceneOf('ch01', 'flock').props.sheep, sceneOf('ch07', 'flock').props.sheep.length - 1);
 });
+
+test('no JSON is typed into a text: a scene, a hint and a term give the value, and it is shown in a block of code', () => {
+  const texts = JSON.stringify([Course.chapters, Course.glossary, Course.agents, Course.memos], (key, value) => (key === 'json' ? undefined : value));
+  assert.doesNotMatch(texts, /\{ ?(?:\\"|&quot;)[\w@.-]+(?:\\"|&quot;):/);
+});

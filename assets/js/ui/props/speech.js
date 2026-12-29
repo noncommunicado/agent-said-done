@@ -21,12 +21,12 @@
     };
   }
 
-  // Lines around the middle (x, y). Every line has its own invisible plate: the audits check that it stays inside and in the middle.
-  const words = (iso, pen, lines, x, y, width) => lines.map((text, i) => {
+  // Lines around the middle (x, y) on one invisible plate: the audits check that they stay inside of it.
+  const words = (iso, pen, lines, x, y, width) => {
     const row = iso.lineHeight();
-    const middle = y + (i - (lines.length - 1) / 2) * row;
-    return `<g>${pen.plate('none bare', x - width / 2, middle - row / 2, width, row)}${pen.text(text, x, middle, { strong: true })}</g>`;
-  }).join('');
+    const high = lines.length * row + 6; // the letters of Segoe UI take a bit more than a row
+    return `<g>${pen.plate('none bare', x - width / 2, y - high / 2, width, high)}${pen.words(lines.map((text, i) => [text, x, y + (i - (lines.length - 1) / 2) * row, true]))}</g>`;
+  };
   const widest = (iso, lines) => Math.max(...lines.map(text => iso.measure(text, { strong: true })));
 
   // ---------- What somebody says ----------

@@ -266,6 +266,7 @@ code { font-family: var(--font-code); line-height: 1; overflow-wrap: anywhere; }
 .code > code { display: grid; width: max-content; min-width: 100%; overflow-wrap: normal; }
 .code__line { display: block; margin: 0 calc(-1 * var(--space-12)); padding: 0 var(--space-12); }
 .code__line--marked { background: var(--raised); }
+.code__line--long { word-break: break-all; }
 .code__line--added { background: var(--code-added); }
 .code__line--removed { background: var(--code-removed); }
 /* A line of a diff that stands alone has its colour around it */
@@ -284,6 +285,9 @@ code { font-family: var(--font-code); line-height: 1; overflow-wrap: anywhere; }
 .facts__row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-12); padding: var(--space-8) 0; border-top: 1px solid var(--line); }
 .facts__row:first-child { border-top: 0; }
 .facts dt { color: var(--muted); }
+/* The lines of a settings file need the whole width of the card */
+[data-agent="codex"] .facts__row:has([data-for-agent="codex"] .code), [data-agent="claude"] .facts__row:has([data-for-agent="claude"] .code) { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+[data-for-agent] > .flow, .entry > .flow { margin-top: var(--space-8); }
 
 /* Message after an action */
 .message { font-size: var(--size-sm); outline: none; }
@@ -527,9 +531,12 @@ path.tour__line:not([class*="--"]) { stroke-width: var(--art-stroke-path); }
 .scheme__link--dashed path:first-child { stroke-dasharray: var(--art-dash-path); }
 
 /* Scene «flow»: a scheme with frames, the buttons and what happens in this one */
-.frames { display: grid; gap: var(--space-12); width: 100%; }
+.frames { display: grid; gap: var(--space-12); width: 100%; container-type: inline-size; }
 @media (min-width: 56.25em) and (min-height: 30em) { .frames .art { max-height: var(--frames-art); } }
 .frames__bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); }
+.frames__text { display: grid; gap: var(--space-4); align-content: start; }
+.frames__words .code { background: var(--raised); }
+@container (min-width: 28rem) { .frames__words:has(.code) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-16); } } /* the message beside the words about it */
 .frames__count { text-align: center; color: var(--muted); font-size: var(--size-sm); }
 .frames__words { display: grid; gap: var(--space-4); align-content: start; min-height: var(--frames-words); padding: var(--space-12) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
 
@@ -896,6 +903,11 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 }
 
 /* Scene «lines»: code or a log line by line, with the meaning of every line */
+.fields { display: grid; gap: var(--space-12); padding: var(--space-12) var(--space-16) var(--space-16); }
+.fields .code { background: var(--raised); }
+.fields__list { display: grid; gap: var(--space-8) var(--space-24); line-height: var(--leading-snug); }
+.fields__list dt { color: var(--muted); font-size: var(--size-sm); }
+@container (min-width: 28rem) { .fields__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lines__row { gap: var(--space-4) var(--space-24); align-items: baseline; }
 .lines__code { min-width: 0; font-size: var(--size-sm); white-space: pre-wrap; }
 .lines__code--hang { padding-left: var(--code-hang); text-indent: calc(-1 * var(--code-hang)); }

@@ -17,7 +17,7 @@
   }
 
   // The same place of the page for both agents. draw(agent) returns HTML.
-  const both = draw => IDS.map(id => `<span data-for-agent="${id}">${draw(Course.agents[id])}</span>`).join('');
+  const both = (draw, tag = 'span') => IDS.map(id => `<${tag} data-for-agent="${id}">${draw(Course.agents[id])}</${tag}>`).join('');
 
   const itemOf = (agent, topic) => {
     const item = agent.items.find(entry => entry.topic === topic);
@@ -25,6 +25,12 @@
     return item;
   };
   const pageLink = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+
+  // Where it is, with the lines of a settings file under the words.
+  const whereHtml = (topic, place) => both(agent => {
+    const { where, json } = itemOf(agent, topic);
+    return `<p>${where[place]}</p>${json[place] ? Course.lesson.jsonHtml(json[place]) : ''}`;
+  }, 'div');
 
   // `facts` of a step: where the thing is in the desktop app and in VS Code.
   // The switch stands right above the words that it changes. The rows are made when the card is drawn, so it shows the current choice.
@@ -35,7 +41,7 @@
       get rows() {
         return [
           ['Показать для', switchHtml('agent-facts')],
-          ...Object.entries(PLACES).map(([place, label]) => [label, both(agent => itemOf(agent, topic).where[place])]),
+          ...Object.entries(PLACES).map(([place, label]) => [label, whereHtml(topic, place)]),
           ['Проверено', both(agent => `${agent.checkedOn}, ${pageLink(itemOf(agent, topic).url, 'документация')}`)]
         ];
       }
@@ -60,7 +66,7 @@
   Course.scene.register('where', () => panel({ title: 'Мой агент', label: 'Где это в вашем агенте', aside: switchHtml('agent-scene') }, `<ul>${Course.agents[IDS[0]].items.map(({ topic, title }) => `<li class="panel__row where__row">
       <p class="where__topic">${esc(title)}</p>
       ${Object.entries(PLACES).map(([place, label]) => `<div><p class="tag">${both(agent => pageLink(itemOf(agent, topic).links[place], label))}</p>
-        <p>${both(agent => itemOf(agent, topic).where[place])}</p></div>`).join('')}</li>`).join('')}</ul>
+        ${whereHtml(topic, place)}</div>`).join('')}</li>`).join('')}</ul>
     <p class="panel__foot muted">${both(agent => `${esc(agent.app)}. Названия проверены ${agent.checkedOn}. В новой версии они могут измениться.`)}</p>`));
 
   Course.agentSwitch = { html: switchHtml, pickHtml, sample, facts, show };

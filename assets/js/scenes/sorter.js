@@ -143,10 +143,10 @@
         const isStop = i === stop - 1;
         const answer = answerOf(record, i);
         const wide = wideOf(answer);
-        body += `<g class="way__answer${isStop ? ' way__answer--stop' : ''}">${plate('', gates[i] - wide / 2, middle - row / 2 - 2, wide, row + 4, narrow ? 8 : 12)}${say([answer], gates[i], middle - row / 2, 'way__word')}</g>`;
+        body += `<g class="way__answer${isStop ? ' way__answer--stop' : ''}">${plate('', gates[i] - wide / 2, middle - row / 2 - 4, wide, row + 8, narrow ? 5 : 11)}${say([answer], gates[i], middle - row / 2, 'way__word')}</g>`;
       });
       body += plate(inReport ? 'way__end' : 'way__end way__end--out', till, y, end, high) + say(goal, till + end / 2, middle - goal.length * row / 2, inReport ? 'way__goal' : 'way__goal way__goal--out');
-      if (mark) body += `<g class="way__mark way__mark--${mark}"><circle cx="${num(width - EDGE - 4)}" cy="${num(y + 4)}" r="9"/><path d="${mark === 'ok' ? `M${num(width - EDGE - 8)} ${num(y + 4)}l3 3l5-6` : `M${num(width - EDGE - 7.5)} ${num(y + 0.5)}l7 7m0-7l-7 7`}"/></g>`;
+      if (mark) body += `<g class="way__mark way__mark--${mark}"><circle cx="${num(width - EDGE - 4)}" cy="${num(y + 1)}" r="9"/><path d="${mark === 'ok' ? `M${num(width - EDGE - 8)} ${num(y + 1)}l3 3l5-6` : `M${num(width - EDGE - 7.5)} ${num(y - 2.5)}l7 7m0-7l-7 7`}"/></g>`;
       y += high + 4;
       const under = [expected && [`Ожидание: ${expected.rows.join(' ')}`, false], note && [note.text, note.accent], lost && [lost.text, false]].filter(Boolean);
       for (const [text, accent] of under) {

@@ -1,8 +1,8 @@
 // A scheme that changes step by step: the reader goes through its frames with two buttons.
 // props: {
 //   base:   props of the scene «scheme»
-//   frames: [{ title, text, links, nodes, code }]   title and text: what happens now; links: arrows of this frame (instead of those in base);
-//           nodes: { id: changes of a block }; code: lines of a message, optional
+//   frames: [{ title, text, links, nodes, json }]   title and text: what happens now; links: arrows of this frame (instead of those in base);
+//           nodes: { id: changes of a block }; json: the message itself, optional
 //   next:   the words on the button that leads on, 'Дальше' by default; again: the words on the last frame
 // }
 (function (Course) {
@@ -20,7 +20,7 @@
     const { frames, next = 'Дальше', again = 'Сначала' } = props;
     if (frames.length < 2) throw new Error(`flow: ${frames.length} frames, at least 2 are needed`);
     const index = state.index || 0;
-    const { title, text, code } = frames[index];
+    const { title, text, json } = frames[index];
     const isLast = index === frames.length - 1;
     return `<div class="frames">
       <div class="frames__picture">${Course.scene.draw({ type: 'scheme', props: schemeOf(props, index) }, narrow)}</div>
@@ -30,8 +30,8 @@
         <button class="button button--primary" type="button" data-key="next" data-flow="${isLast ? -index : 1}">${esc(isLast ? again : next)}</button>
       </div>
       <div class="frames__words" role="status">
-        <p><strong>${title}</strong></p><p>${text}</p>
-        ${code ? `<pre class="code code--wrap"><code>${esc(code.join('\n'))}</code></pre>` : ''}
+        <div class="frames__text"><p><strong>${title}</strong></p><p>${text}</p></div>
+        ${json ? Course.lesson.jsonHtml(json) : ''}
       </div>
     </div>`;
   }

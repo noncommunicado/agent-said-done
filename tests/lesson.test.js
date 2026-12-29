@@ -47,9 +47,13 @@ test('code: marked lines, a diff, and a logs block that wraps', () => {
   const diff = codeHtml({ lang: 'diff', lines: [' a', '-b', '+c'] });
   assert.match(diff, /code__line--removed">-b/);
   assert.match(diff, /code__line--added">\+c/);
-  const json = codeHtml({ lang: 'json', lines: '{}\n{}' });
-  assert.match(json, /code--wrap/);
-  assert.doesNotMatch(json, /code--hang/);
+});
+
+test('JSON stands in a block of code, a field on a line', () => {
+  const html = Course.lesson.jsonHtml({ a: { b: 1 } });
+  assert.match(html, /<pre class="code code--wrap/);
+  const lines = html.split('<span class="code__line"').slice(1).map(line => line.slice(line.indexOf('>') + 1).split('</code>')[0].replace(/<[^>]*>/g, '').replaceAll('&quot;', '"'));
+  assert.deepEqual(lines, ['{', '  "a": {', '    "b": 1', '  }', '}']);
 });
 
 test('code wraps between words: a line knows its indentation, options and names of computers stay whole', () => {

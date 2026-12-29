@@ -1,4 +1,4 @@
-// Terms: { id, ru, en, text, example, aliases, chapter }. Every chapter adds its own with Course.glossary.push(…).
+// Terms: { id, ru, en, text, example, json, aliases, chapter }, json: a value to show under the example, optional. Every chapter adds its own with Course.glossary.push(…).
 // The terms of ch06 to ch10 are here.
 (function (Course) {
   'use strict';

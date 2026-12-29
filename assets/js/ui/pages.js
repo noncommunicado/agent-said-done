@@ -151,7 +151,7 @@
     return `<li class="entry"${isAsked ? ' aria-current="true" tabindex="-1" data-focus' : ''}>
       <h3 class="title title--small">${esc(Course.terms.capital(term.ru))}${Course.terms.hasTwoNames(term) ? ` <span class="entry__english" lang="en">${esc(term.en)}</span>` : ''}</h3>
       <p>${term.text}</p>
-      <p class="muted">Пример. ${term.example}</p>
+      <p class="muted">Пример. ${term.example}</p>${term.json ? Course.lesson.jsonHtml(term.json) : ''}
       <p class="muted">${href ? `<a href="${href}">${esc(label)}</a>` : `${esc(label)}, готовится`}</p>
     </li>`;
   }

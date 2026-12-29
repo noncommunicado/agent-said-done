@@ -253,17 +253,20 @@
       const down = b.y > a.y;
       let points;
       let middle; // of the words, between the edges of the frames
+      let upright = text ? uprightWords(text) : [];
       if (bottom - top > 10) {
         const lane = (top + bottom) / 2 + side * Math.min(18, (bottom - top) / 4);
         points = [[right ? a.x + a.width + DEPTH + 3 : a.x - 3, lane], [right ? b.x - 4 : b.x + b.width + DEPTH + 4, lane]];
         middle = right ? (away.right + near.x) / 2 : (near.right + away.x) / 2;
       } else if (last - first > 10) {
         // On a phone the names of the frames stand at the left, so an arrow with words goes right of the middle, and never through a name.
-        const wished = narrow && wordsAround.length && !text ? first + (last - first) * 0.3 : narrow && (side || text) ? first + (last - first) * (side < 0 ? 0.66 : side > 0 ? 0.77 : 0.7) : (first + last) / 2 + side * Math.min(60, (last - first) / 4);
+        const wished = narrow && wordsAround.length && !text ? first + (last - first) * 0.3 : narrow && (side || text) ? first + (last - first) * (side < 0 ? 0.66 : side > 0 ? 0.77 : 0.7) : (first + last) / 2 + (side && text ? 45 : 0) + side * Math.min(side && text ? 32 : 60, (last - first) / 4); // the words at the right have the gap beside the column too
         const [upper, lower] = down ? [from, to] : [to, from];
         const names = frames.filter(frame => holds(frame, lower) && !holds(frame, upper)).map(({ nameEnd }) => nameEnd + 12 + (side > 0 ? 28 : 0));
         // The words stay inside the drawing: an arrow with words on its left does not come closer to the edge than they need.
-        const beside = text ? widest(uprightWords(text)) + AIR + EDGE : 0;
+        // One of two arrows beside each other has only its own side for the words.
+        if (side && text && !narrow) upright = iso.wrap(text, Math.max(longest(text), Math.min(150, (side < 0 ? wished : width - wished) - AIR - EDGE)));
+        const beside = text ? widest(upright) + AIR + EDGE : 0;
         const lane = Math.max(first + 14, Math.min(Math.max(wished, side < 0 ? beside : 0, ...names), last - 14, side < 0 ? width : width - beside));
         points = [[lane, down ? a.y + a.height + DEPTH + 3 : a.y - 3], [lane, down ? b.y - 4 : b.y + b.height + DEPTH + 4]];
         middle = down ? (away.bottom + near.y) / 2 : (near.bottom + away.y) / 2;
@@ -274,7 +277,7 @@
         middle = (points[0][0] + turn) / 2;
       }
       const flat = points[0][1] === points[1][1];
-      const lines = text ? (flat ? levelWords(text) : uprightWords(text)) : [];
+      const lines = text && flat ? levelWords(text) : upright;
       const wide = widest(lines);
       // Over or under a level arrow, beside an upright one.
       const [lane, high] = [points[0][0], lines.length * small];

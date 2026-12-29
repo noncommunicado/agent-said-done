@@ -42,23 +42,27 @@
     return lang === 'text' ? html.replace(/(?:--[\w-]+(?:=\w+)?|\b[A-Z]{2,}-\d+)[,.;:!?»)]*/g, '<span class="keep">$&</span>') : html;
   }
 
+  // A line that does not fit goes on under itself, a bit to the right.
   // code: { title, lang: 'python' | 'json' | 'text' | 'diff', lines, highlight: [numbers from 1], explain, copy }
   // copy: the lines are a request to the agent and get a button (only beside a step)
   function codeHtml({ title = '', lang = 'text', lines, highlight = [], explain = '', copy = false }) {
     const list = Array.isArray(lines) ? lines : String(lines).split('\n');
-    const hangs = lang !== 'json'; // a line that does not fit goes on under itself, a bit to the right
     const rows = list.map((text, index) => {
       const names = ['code__line'];
       if (highlight.includes(index + 1)) names.push('code__line--marked');
       if (lang === 'diff' && DIFF[text[0]]) names.push(`code__line--${DIFF[text[0]]}`);
-      const indent = hangs && text.trim() ? text.search(/\S/) : 0;
+      if (/\S{30,}/.test(text)) names.push('code__line--long'); // it breaks inside the word, not before it
+      const indent = text.trim() ? text.search(/\S/) : 0;
       return `<span class="${names.join(' ')}"${indent ? ` style="--code-indent: ${indent}"` : ''}>${lineHtml(text, lang) || ' '}</span>`;
     });
-    const block = `<pre class="code code--wrap${hangs ? ' code--hang' : ''}"><code>${rows.join('')}</code></pre>`;
+    const block = `<pre class="code code--wrap code--hang"><code>${rows.join('')}</code></pre>`;
     return `<div class="flow">${title ? `<h3 class="title title--small">${esc(title)}</h3>` : ''}
       ${copy ? Course.copy.requestHtml(block, list.join('\n')) : block}
       ${explain ? `<p class="muted">${explain}</p>` : ''}</div>`;
   }
+
+  // JSON always stands in a block of code, a field on a line: give the value itself, not its text.
+  const jsonHtml = value => codeHtml({ lang: 'json', lines: JSON.stringify(value, null, 2) });
 
   // facts: { title, rows: [[name, value], …] }
   function factsHtml({ title = '', rows }) {
@@ -184,5 +188,5 @@
   }
 
   Course.pages.step = page;
-  Course.lesson = { turn, paint, lineHtml, codeHtml, factsHtml, tableHtml, takeawayHtml };
+  Course.lesson = { turn, paint, lineHtml, codeHtml, jsonHtml, factsHtml, tableHtml, takeawayHtml };
 })(globalThis.Course = globalThis.Course || {});
