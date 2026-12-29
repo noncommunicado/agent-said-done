@@ -121,7 +121,7 @@
     equal(await status.read(), [true, 1], 'one record');
     flip('host');
     equal([await status.read(), text('[data-status]')], [[true, 0], 'Найдено: 1 из 11'], 'still one record');
-    equal([find('fieldset legend').textContent, ...all('[name="finder-switch"]').map(nameOf)], ['Условия', 'Только сервер SRV-02', 'Без svc-backup', 'Только успешные входы'], 'the names of the switches');
+    equal([find('fieldset legend').textContent, ...all('[name="finder-switch"]').map(nameOf)], ['Условия', 'Сервер SRV-02', 'Без svc-backup', 'Успешные входы'], 'the names of the switches');
   });
 
   check('empty', 'the number and the words are read once, and only when they change', async () => {

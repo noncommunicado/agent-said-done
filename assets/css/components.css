@@ -233,7 +233,7 @@ select.field { /* its own arrow: Safari ignores the height of a list that looks 
 .panel--table .table :is(th, td):first-child { padding-left: var(--space-16); }
 .panel--table .table :is(th, td):last-child { padding-right: var(--space-16); }
 
-@container (min-width: 27.01rem) {
+@container (min-width: 32rem) {
   .table code .keep { white-space: nowrap; } /* a condition of a query stays whole, the words beside it make room */
 }
 
@@ -1014,9 +1014,9 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .memo__part, .memo__pair, .memo li, .memo__template, .entry { break-inside: avoid; }
   .memo .title { break-after: avoid; }
   /* Six requests on one sheet: two columns, and a request may go on in the second one. */
-  .memo__requests { display: block; columns: 2; column-gap: var(--space-16); font-size: var(--size-sm); }
+  .memo__requests { display: block; columns: 2; column-gap: var(--space-16); font-size: var(--size-xs); }
   .memo__requests > .memo__part { display: block; break-inside: auto; }
-  .memo__requests > .memo__part + .memo__part { margin-top: var(--space-8); }
+  .memo__requests > .memo__part + .memo__part { margin-top: var(--space-4); }
   .memo__request { padding: 0 0 0 var(--space-8); border-width: 0 0 0 1px; border-radius: 0; }
   .memo__pair { grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); padding: var(--space-4) 0; }
   .memo__pair--command { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
@@ -1119,7 +1119,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .hit__line > span { display: inline-block; }
 .hit__line:first-child { color: var(--muted); }
 .hit .mark { padding: var(--space-4) 0 0; }
-.finder__names { display: none; padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--size-xs); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.finder__names { display: none; padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--size-xs); line-height: var(--leading-tight); }
 @media (min-width: 45em) { .finder__names { display: block; } }
 
 /* What the query has shown: words under the records */

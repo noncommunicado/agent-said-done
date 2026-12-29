@@ -283,9 +283,9 @@
           props: {
             ...screen, show: 'rows', period: 'night',
             switches: [
-              { id: 'host', ...is('host.name', 'SRV-02'), text: 'Только сервер SRV-02' },
+              { id: 'host', ...is('host.name', 'SRV-02'), text: 'Сервер SRV-02' },
               { id: 'backup', ...is('user.name', 'svc-backup'), not: true, text: 'Без svc-backup' },
-              { id: 'login', ...is('event.code', '4624'), text: 'Только успешные входы' }
+              { id: 'login', ...is('event.code', '4624'), text: 'Успешные входы' }
             ]
           }
         }
