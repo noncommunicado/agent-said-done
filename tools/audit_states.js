@@ -87,6 +87,48 @@
         }
       }
     },
+    search: {
+      right: ({ right: { period, conditions } }) => ({ period, conditions }),
+      // The last period with only the first condition finds too much, the first period with the whole answer finds nothing.
+      wrong: ({ periods, right }) => [
+        { period: Course.search.idOf(periods.at(-1)), conditions: right.conditions.slice(0, 1) },
+        { period: Course.search.idOf(periods[0]), conditions: right.conditions }
+      ],
+      put(el, part, { period, conditions }) {
+        const choose = (key, value) => {
+          const list = el.querySelector(`[data-key="${key}"]`);
+          list.value = value;
+          list.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        while (el.querySelector('[data-remove]')) el.querySelector('[data-remove]').click();
+        choose('period', period);
+        conditions.forEach(({ field, value, not }, index) => {
+          el.querySelector('[data-key="add"]').click();
+          choose(`field-${index}`, field);
+          choose(`not-${index}`, not ? 'not' : '');
+          choose(`value-${index}`, value);
+        });
+      },
+      // More looks of this kind: three conditions with a long list, a condition that is only begun, too few records
+      more: {
+        'three conditions'(el, part) {
+          const conditions = Object.entries(part.values).slice(1).map(([field, values]) => ({ field, value: values.at(-1), not: true }));
+          ANSWERS.search.put(el, part, { period: Course.search.idOf(part.periods.at(-1)), conditions });
+          if (!el.querySelector('[data-key="add"]').disabled) throw new Error('a fourth condition is offered');
+        },
+        'half a condition'(el, part) {
+          ANSWERS.search.put(el, part, { ...ANSWERS.search.right(part), conditions: [{ field: Object.keys(part.values)[0], value: '' }] });
+          need('.task button[type=submit]').click();
+          if (!need('[data-pending]').textContent) throw new Error('half a condition was accepted');
+        },
+        'too few'(el, part) {
+          const { period, conditions } = ANSWERS.search.right(part);
+          ANSWERS.search.put(el, part, { period, conditions: [...conditions, { field: 'user.name', value: 'farm-admin' }] });
+          need('.task button[type=submit]').click();
+          need('.finder__asked.is-wrong');
+        }
+      }
+    },
     dialog: {
       right: part => Object.fromEntries(part.forks.map(fork => [fork.id, fork.options.find(option => option.correct).id])),
       wrong: part => [1, 2].map(place => Object.fromEntries(part.forks.map(fork => [fork.id, fork.options.filter(option => !option.correct)[place - 1].id]))),
@@ -205,6 +247,22 @@
             for (const input of document.querySelectorAll('.access input')) set(input, on);
           }
         });
+      }
+    });
+  }
+
+  // The search screen: every period, all conditions, every query with and without the known record.
+  for (const chapter of Course.chapters) {
+    chapter.steps.forEach(({ scene }, index) => {
+      if (scene?.type !== 'search') return;
+      const add = (name, run) => Course.auditStates.push({ route: `#/${chapter.number}/${index + 1}`, name, run });
+      const choose = (kind, id) => set(need(`[name="finder-${kind}"][value="${id}"]`), true);
+      const { periods = [], queries = [], switches } = scene.props;
+      for (const id of periods.map(Course.search.idOf)) add(`period ${id}`, () => choose('period', id));
+      if (switches) add('all conditions', () => { for (const { id } of switches) choose('switch', id); });
+      for (const { id } of queries) {
+        add(`query ${id}`, () => choose('query', id));
+        add(`query ${id}, known record`, () => { choose('query', id); need('[data-key="known"]').click(); });
       }
     });
   }

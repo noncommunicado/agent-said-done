@@ -37,6 +37,16 @@ const ANSWERS = {
       ];
     }
   },
+  search: {
+    right: ({ right: { period, conditions } }) => ({ period, conditions }),
+    // No conditions, one condition, or the right conditions in another period.
+    careless({ periods, values, right }) {
+      const ids = periods.map(period => period.id || period);
+      const single = Object.entries(values).flatMap(([field, list]) => list.map(value => [{ field, value }]));
+      return [...ids.flatMap(period => [[], ...single].map(conditions => ({ period, conditions }))),
+        ...ids.filter(id => id !== right.period).map(period => ({ period, conditions: right.conditions }))];
+    }
+  },
   dialog: {
     right: part => Object.fromEntries(part.forks.map(fork => [fork.id, fork.options.find(option => option.correct).id])),
     careless(part) {

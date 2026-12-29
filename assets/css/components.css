@@ -924,6 +924,116 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .finish__skill > .icon { color: var(--ok); }
 .finish__links { display: grid; gap: var(--space-12); }
 
+/* ---------- Searching in logs: the scene and the task «search» ---------- */
+
+.finder { display: grid; gap: var(--space-12); }
+.panel > .finder { padding: var(--space-12); }
+.finder__controls, .finder__screen { display: grid; gap: var(--space-12); align-content: start; min-width: 0; }
+.finder__set { display: grid; gap: var(--space-4); min-width: 0; padding: 0; border: 0; }
+.finder__set > legend { padding: 0; margin-bottom: var(--space-4); }
+.finder__switches { gap: var(--space-8); }
+.finder .segments.finder__segments { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+.finder--chart .segment :checked + span { border-color: var(--accent-text); }
+
+/* The line of the search looks like the one in Kibana, but nothing is typed in it */
+.finder__line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; align-content: center; gap: var(--space-8); min-height: var(--control); padding: var(--space-8) var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-md); background: var(--card); font-size: var(--size-xs); line-height: var(--leading-snug); }
+.finder__line > .icon { align-self: start; width: var(--space-16); height: calc(1em * var(--leading-snug)); color: var(--muted); } /* beside the first line */
+.finder__line code { line-height: inherit; }
+.finder__accent { color: var(--accent-text); }
+.finder__head { display: grid; gap: var(--space-4); }
+.finder__scope { font-weight: var(--weight-strong); }
+.finder__status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-12); font-variant-numeric: tabular-nums; }
+.finder__count { font-size: var(--size-lg); line-height: var(--leading-snug); }
+
+/* Everything that can stand here lies in one place, so the box is as large as the largest of them */
+.finder__room { display: grid; }
+.finder__room > * { grid-area: 1 / 1; min-width: 0; }
+.finder__sizer, .finder__view[data-off] { visibility: hidden; }
+.finder .finder__sizer--wide { display: none; }
+
+.finder__view { display: grid; gap: var(--space-8); align-content: start; }
+.finder__nothing { display: grid; place-items: center; min-height: var(--control-lg); padding: var(--space-12); text-align: center; }
+.finder__view > .finder__nothing { min-height: var(--chart-height); }
+.finder__bars { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--space-4); height: var(--chart-height); border-bottom: 1px solid var(--control-line); }
+.finder__part { display: grid; align-content: end; min-height: 0; }
+.finder__bar { height: calc((var(--chart-height) - var(--size-xs) * var(--leading-snug) - 1px) * var(--share)); /* under the number and over the line */ border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--control-line); }
+.finder__number { font-size: var(--size-xs); line-height: var(--leading-snug); text-align: center; }
+.finder__axis { margin-top: var(--space-4); color: var(--muted); font-size: var(--size-xs); }
+.finder__peak { font-size: var(--size-sm); }
+.finder__end { display: grid; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+
+/* Records: two lines each, in a wide place one line with columns */
+:is(.finder__hits, .finder__ends) { font-variant-numeric: tabular-nums; container-type: inline-size; }
+.hit { font-size: var(--size-sm); line-height: var(--leading-snug); }
+.finder__hits > .hit { padding: var(--space-8) 0; border-top: 1px solid var(--line); }
+.finder__hits > .hit:first-child { border-top: 0; }
+.hit__line { display: block; }
+.hit__line > span { display: inline-block; }
+.hit__line:first-child { color: var(--muted); }
+.hit .mark { padding: var(--space-4) 0 0; }
+
+/* What the query has shown: words under the records */
+.finder__tried { display: grid; gap: var(--space-12); }
+.finder__outcome { display: grid; gap: var(--space-8); align-content: start; }
+.finder__words { display: grid; gap: var(--space-8); }
+.finder__says { line-height: var(--leading-snug); }
+.finder__says--ok, .finder__says--bad { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-8); }
+.finder__says--ok > .icon { color: var(--ok); }
+.finder__says--bad > .icon { color: var(--bad); }
+
+/* The task */
+.finder__goal { display: grid; gap: var(--space-4); line-height: var(--leading-snug); }
+.finder__conditions { display: grid; gap: var(--space-12); container-type: inline-size; }
+.finder__conditions:empty { display: none; }
+.finder__condition { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); }
+.finder__condition .field { padding-right: calc(var(--space-16) + var(--space-4)); padding-left: var(--space-8); }
+.finder__not, .finder__value { grid-column: 1 / -1; }
+.finder__remove { grid-row: 1; grid-column: 2; }
+.finder__set > .button { justify-self: start; margin-top: var(--space-4); }
+.task__parts:disabled .finder .field { color: var(--text); opacity: 1; }
+.finder--task .panel .finder__line { border-width: 0 0 1px; border-radius: 0; }
+.finder__asked .mark { padding: var(--space-8) var(--space-12); }
+.finder--task .finder__hits > .hit { padding-inline: var(--space-12); }
+.finder .is-wrong { background-image: linear-gradient(var(--bad), var(--bad)); background-size: var(--border-strong) 100%; background-repeat: no-repeat; }
+
+@media (forced-colors: active) {
+  .finder__bar { background: CanvasText; }
+}
+@container (min-width: 19rem) {
+  .finder__condition { grid-template-columns: minmax(0, 1fr) auto auto; } /* «не равно» takes what it needs, «package.name» the rest */
+  .finder__not { grid-column: auto; }
+  .finder__remove { grid-column: 3; }
+}
+@container (min-width: 32rem) {
+  .finder .segments.finder__segments { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .finder__condition { grid-template-columns: minmax(0, 11fr) auto minmax(0, 15fr) auto; }
+  .finder__value { grid-column: auto; }
+  .finder__remove { grid-column: 4; }
+  .finder__line { font-size: var(--size-sm); }
+  .finder__switches { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: var(--size-sm); }
+  .finder__head { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: var(--space-24); }
+  .finder__head > .finder__status { justify-content: flex-end; }
+  .finder .finder__sizer--wide { display: grid; }
+  .finder__tried { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-16); }
+
+  /* One line: the time and the computer, the event and the account or the program */
+  .finder__end { grid-template-columns: minmax(max-content, 1fr) minmax(0, 7fr); align-items: baseline; gap: var(--space-8); }
+  :is(.finder__hits, .finder__ends) .hit { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); gap: 0 var(--space-16); }
+  .finder__hits > .hit { padding-block: var(--space-4); }
+  :is(.finder__hits, .finder__ends) .hit__line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); }
+  :is(.finder__hits, .finder__ends) .hit__line + .hit__line { grid-template-columns: minmax(0, 4fr) minmax(0, 3fr); }
+  :is(.finder__hits, .finder__ends) .hit__dot { display: none; }
+  .hit .mark { grid-column: 1 / -1; }
+}
+@container (min-width: 38rem) {
+  /* The conditions stand beside what they find */
+  .finder--task { grid-template-columns: minmax(0, 21fr) minmax(0, 20fr); gap: var(--space-16); }
+  .finder__conditions .field { font-size: var(--size-sm); }
+}
+@container (min-width: 48rem) {
+  .finder--task { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-24); }
+}
+
 /* An iPhone enlarges the whole page when the reader touches a field with smaller text, and the page slides aside */
 @media (pointer: coarse) {
   :root .field { font-size: var(--size-md); }

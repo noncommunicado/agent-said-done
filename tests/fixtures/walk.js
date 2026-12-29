@@ -32,6 +32,7 @@
     select: answer => answer.slice(0, 1),
     assign: answer => Object.fromEntries(Object.entries(answer).slice(0, 2)),
     catch: answer => answer.slice(0, 1),
+    search: answer => ({ ...answer, conditions: answer.conditions.slice(0, 1) }),
     dialog: answer => Object.fromEntries(Object.entries(answer).slice(0, 2)),
     verdict: answer => ({ ...answer, proof: {} }),
     final: answer => ({ ...answer, ticks: 2 })
@@ -117,6 +118,22 @@
         const records = all(boxOf(0), '[data-record]');
         setField(records.at(-1), 'version', records.length);
         setField(records.at(-1), 'expected', 1);
+      }
+    },
+    search: {
+      // The first or the last of everything; or the longest period with the first computer.
+      start(el, part, manner) {
+        const place = manner === 'last' ? -1 : 0;
+        const [field, values] = Object.entries(part.values).at(place);
+        ANSWERS.search.put(el, part, { period: Course.search.idOf(part.periods.at(manner === 'first' ? 0 : -1)), conditions: [{ field, value: values.at(place) }] });
+      },
+      // The next period; after the last one the next value too.
+      follow(wrong, part, el) {
+        const { period, conditions: [{ field, value }] } = Course.tasks.view('search').read(el);
+        const ids = part.periods.map(Course.search.idOf);
+        const values = part.values[field];
+        const next = ids[(ids.indexOf(period) + 1) % ids.length];
+        ANSWERS.search.put(el, part, { period: next, conditions: [{ field, value: next === ids[0] ? values[(values.indexOf(value) + 1) % values.length] : value }] });
       }
     },
     dialog: {

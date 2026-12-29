@@ -87,6 +87,9 @@
   --code-indent: 0; /* spaces before the line; the line sets its own number */
   --code-hang: 2ch; /* the rest of the line starts this much farther */
 
+  /* A bar of a chart */
+  --share: 0; /* its part of the highest one; the bar sets its own number */
+
   /* Sizes */
   --control: 2.5rem;
   --control-lg: 3rem;
@@ -113,6 +116,7 @@
   --outcome-beside-min: 18rem; /* the same beside the picture */
   --scene-page-width: 34rem; /* a drawing on a page of text: its labels are as large as the text */
   --hint-art-width: 20rem;
+  --chart-height: 6rem;
   --page-width: 70rem;
   --reading-width: 42rem;
 
