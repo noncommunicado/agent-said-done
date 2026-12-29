@@ -70,10 +70,10 @@ test('the takeaway is the last step and only there', () => {
   finds(/takeaway/, item => { delete item.takeaway; });
 });
 
-test('not more than 60 words of text on a step; tags and spaces are not words', () => {
+test('not more than 200 words of text on a step, 60 in a prompt; tags and spaces are not words', () => {
   const words = count => `<p class="one two">${Array(count).fill('слово').join(' <b>')}</p> &nbsp; — `;
-  assert.deepEqual(errors(item => { item.steps[0].body = words(60); }), []);
-  finds(/s1.*61 words/, item => { item.steps[0].body = words(61); });
+  assert.deepEqual(errors(item => { item.steps[0].body = words(200); }), []);
+  finds(/s1.*201 words/, item => { item.steps[0].body = words(201); });
   finds(/prompt.*61 words/, item => { task(item).prompt = words(61); });
 });
 

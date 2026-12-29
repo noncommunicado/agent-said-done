@@ -67,7 +67,7 @@ test('no real logs for the agent: neither in a request of the memo nor for an en
   const e2e = stepOf('levels').scene.props.levels.find(({ id }) => id === 'e2e');
   assert.match(plain(e2e.example), /На стенде вымышленная запись/);
   assert.match(plain(e2e.who), /никуда не ставят/);
-  assert.match(plain(stepOf('levels').body), /на отдельном стенде с вымышленными записями.*Боевой ELK агенту не давайте/);
+  assert.match(plain(stepOf('levels').body), /на отдельном стенде с вымышленными записями.*Боевой ELK к тестам агента не подключайте/);
 });
 
 // ---------- The scene of 'red-green' ----------

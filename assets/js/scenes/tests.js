@@ -225,56 +225,26 @@
 
   // ---------- Which parts take part ----------
 
-  function levelPicture({ name, caption, parts }) {
-    const iso = Course.scene.kit(true); // the words stand beside or below, so the picture always has the narrow form
-    const { props } = Course;
-    const has = part => parts.includes(part);
-    return iso.drawing({
-      title: `${name} тест: ${caption}`,
-      desc: `Путь записи: ELK, файл с записями, скрипт, отчёт. В тесте участвуют: ${parts.map(part => ({ function: 'одна функция внутри скрипта', elk: 'ELK', file: 'файл', script: 'скрипт', report: 'отчёт' })[part]).join(', ')}`,
-      art: 330,
-      items() {
-        const shelf = { title: 'ELK', drawers: ['', ''], deep: 1, real: false };
-        const sheet = { axis: 'x', title: 'Записи', lines: 3 };
-        const plan = { axis: 'x', title: 'Отчёт', lines: 2 };
-        const engine = { label: 'Скрипт', on: has('script'), size: [iso.onFace(iso.measure('Скрипт', { strong: true }) + 24), 1.3, Math.max(1.3, iso.onFace(iso.lineHeight() + 30))] };
-        const sizeOf = item => item.max.map((value, axis) => value - item.min[axis]);
-        // Two rows, one in front of the other. A thing is placed by its left edge on the paper and by its depth.
-        const at = ([w, d], left, depth) => [(depth + left + d) / 2, (depth - left - d) / 2, 0];
-        const [chest, page, box, list] = [props.cabinetSize(iso, shelf).size, sizeOf(props.page(iso, [0, 0, 0], sheet)), engine.size, sizeOf(props.clipboard(iso, [0, 0, 0], plan))];
-        const gap = iso.least(1.2, 34);
-        const left = Math.max(chest[0] + chest[1], list[0] + list[1]); // the width of the left column
-        const right = Math.max(page[0] + page[1], box[0] + box[1]);
-        const middle = (wide, size) => (wide - size[0] - size[1]) / 2;
-        const front = iso.least(4.6, 150);
-        const cabinet = props.cabinet(iso, at(chest, middle(left, chest), 0), shelf);
-        const file = props.page(iso, at(page, left + gap + middle(right, page), 0.4), sheet);
-        const machine = props.machine(iso, at(box, left + gap + middle(right, box), front), engine);
-        const report = props.clipboard(iso, at(list, middle(left, list), front + 0.3), plan);
-        const things = { elk: cabinet, file, script: machine, report };
-        // Its own piece of the floor under every thing: an accent one when it takes part in the test.
-        const under = ([part, { min, max }]) => iso.box({ at: [min[0] - 0.25, min[1] - 0.25, -0.06], size: [max[0] - min[0] + 0.5, max[1] - min[1] + 0.5, has(part) ? 0.06 : 0], tone: has(part) ? 'accent' : 'floor', hatch: false });
-        // One function: a small part on the roof of the script, away from its name.
-        const roof = box[2];
-        const lamp = [(machine.min[0] + machine.max[0]) / 2, machine.min[1] + box[1] / 2];
-        const piece = iso.prism({ at: [machine.max[0] - 0.95, machine.min[1] + 0.12, roof], size: [0.76, 0.76, 0.34], radius: 0.38, tone: 'accent', hatch: false });
-        const way = (from, to, part, rise = 0) => iso.hop(from, to, { rise, accent: has(part), dashed: !has(part) });
-        return [
-          Object.entries(things).map(under), cabinet, file, machine, report, has('function') ? piece : null,
-          way([cabinet.max[0] + 0.15, cabinet.min[1] - 0.15, 0.9], [file.min[0] - 0.15, file.max[1] + 0.15, 0.9], 'elk'),
-          way([file.max[0] + 0.05, file.max[1] + 0.2, 0.75], [lamp[0] - 0.3, lamp[1] + 0.25, roof + 0.05], 'file', -0.15),
-          way([machine.min[0] - 0.1, machine.max[1] + 0.1, 0.6], [report.max[0] + 0.1, report.min[1] - 0.1, 0.8], 'report'),
-          iso.callout({ to: has('function') ? [piece.max[0] - 0.05, piece.min[1] + 0.35, roof + 0.2] : [report.min[0], report.max[1] - 0.2, 0.2], text: caption, side: 'bottom', accent: true })
-        ];
-      }
-    });
+  // The way of a record: the parts of the test are solid, the others are only outlined.
+  function levelPicture({ name, caption, parts }, narrow) {
+    const one = parts.includes('function');
+    const has = part => parts.includes(part) || (one && part === 'script');
+    const names = { function: 'одна функция внутри скрипта', elk: 'ELK', file: 'файл', script: 'скрипт', report: 'отчёт' };
+    const node = (id, at, icon, title, line) => ({ id, at, icon, title, lines: [line], tone: !has(id) ? 'ghost' : id === 'script' ? 'accent' : 'paper' });
+    const nodes = [
+      node('elk', [1, 1], 'base', 'ELK', 'На стенде'), node('file', [2, 1], 'file', 'Файл', 'Вымышленные записи'),
+      node('script', [2, 2], 'tool', 'Скрипт', one ? 'Одна функция' : 'Весь целиком'), node('report', [1, 2], 'file', 'Отчёт', 'Два раздела')
+    ];
+    const links = [['elk', 'file'], ['file', 'script'], ['script', 'report']].map(([from, to]) => ({ from, to, accent: has(from) && has(to), dashed: !(has(from) && has(to)) }));
+    const desc = `Путь записи: ELK, файл с записями, скрипт, отчёт. В тесте участвуют: ${parts.map(part => names[part]).join(', ')}`;
+    return Course.scene.draw({ type: 'scheme', props: { title: `${name} тест: ${caption}`, desc, gap: [64, 44], nodes, links } }, narrow);
   }
 
   const wordsHtml = ({ what, example, who }) => `<dl class="access__words">${[['Что проверяет', what], ['Пример', example], ['Кому поручить', who]]
     .map(([name, value]) => `<div><dt class="tag">${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 
   // The frame is that of the scene «access»: a choice, under it the picture and the words beside or below.
-  function drawLevels({ legend, levels, start }, { state }) {
+  function drawLevels({ legend, levels, start }, { narrow, state }) {
     state.level ||= start;
     const level = levels.find(({ id }) => id === state.level);
     if (!level) throw new Error(`tests-levels: no level "${state.level}"`);
@@ -282,16 +252,16 @@
       <fieldset class="access__switches"><legend class="tag">${esc(legend)}</legend>
         ${levels.map(({ id, name }) => `<label class="choice choice__label"><input class="check" type="radio" name="tests-level" value="${esc(id)}" data-key="level-${esc(id)}"${id === state.level ? ' checked' : ''}><span>${esc(name)}</span></label>`).join('')}
       </fieldset>
-      <div data-level-picture>${levelPicture(level)}</div>
+      <div data-level-picture>${levelPicture(level, narrow)}</div>
       <div class="access__outcome" role="status" data-level-words>${wordsHtml(level)}</div>
     </div></div>`;
   }
 
-  function mountLevels(el, { levels }, { state }) {
+  function mountLevels(el, { levels }, { narrow, state }) {
     el.addEventListener('change', ({ target }) => {
       state.level = target.value;
       const level = levels.find(({ id }) => id === state.level);
-      el.querySelector('[data-level-picture]').innerHTML = levelPicture(level);
+      el.querySelector('[data-level-picture]').innerHTML = levelPicture(level, narrow);
       el.querySelector('[data-level-words]').innerHTML = wordsHtml(level);
     });
   }

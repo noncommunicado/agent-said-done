@@ -3,7 +3,8 @@
   'use strict';
 
   const STEPS = { min: 6, max: 9 };
-  const MAX_WORDS = 60;
+  const MAX_WORDS = 60; // of the prompt of a task
+  const MAX_BODY = 200; // of the text of a step: it explains, the picture only shows
   const FINAL_CHAPTER = 'ch11'; // its task has one variant
   const MIN_ERRORS = 3; // marking everything must not be repaired before the variant closes
   const MAX_LETTERS = { 2: 12, 3: 9 }; // in a word of a bucket name, for two and for three buckets in a row on a phone
@@ -84,7 +85,7 @@
     const where = `step ${step.id}`;
     for (const key of ['tag', 'title', 'body']) if (!isFilled(step[key])) fail(`${where}: no ${key}`);
     const words = wordCount(step.body || '');
-    if (words > MAX_WORDS) fail(`${where}: the body has ${words} words, at most ${MAX_WORDS} allowed`);
+    if (words > MAX_BODY) fail(`${where}: the body has ${words} words, at most ${MAX_BODY} allowed`);
     if (step.scene) {
       if (!isFilled(step.scene.type)) fail(`${where}: the scene has no type`);
       else if (scenes && !scenes.includes(step.scene.type)) fail(`${where}: unknown scene "${step.scene.type}"`);

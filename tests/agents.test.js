@@ -5,10 +5,10 @@ const assert = require('node:assert/strict');
 const { loadCourse } = require('./helpers/load.js');
 
 const Course = loadCourse();
-const TOPICS = ['plan', 'permissions', 'diff', 'rules-file', 'new-session'];
+const TOPICS = ['plan', 'permissions', 'limits', 'diff', 'rules-file', 'new-session'];
 const OFFICIAL = { codex: ['learn.chatgpt.com', 'developers.openai.com', 'code.visualstudio.com'], claude: ['code.claude.com'] };
 
-test('both agents have all five topics with an official page and a date', () => {
+test('both agents have all six topics with an official page and a date', () => {
   assert.deepEqual(Object.keys(Course.agents), ['codex', 'claude']);
   for (const [id, { name, app, checkedOn, items }] of Object.entries(Course.agents)) {
     assert.ok(name && app);

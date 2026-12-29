@@ -14,7 +14,7 @@
     const size = narrow ? 2.1 : 1.9;
     const tall = narrow ? 3.7 : 3.3;
     // Right and down from the far corner of the pen, in steps as the reader sees them.
-    const at = (right, down, up = 0) => [down + right / 1.732, down - right / 1.732, up];
+    const at = (right, down, up = 0) => [...Course.solids.ground(right, down), up];
     const asks = narrow ? [-3.7, 9.2] : [-3.6, 7.2];
     const answers = narrow ? [-0.6, 9.6] : [-1.6, 7.7];
     const away = at(...(narrow ? [4, 5.7] : [4.5, 5.2]));

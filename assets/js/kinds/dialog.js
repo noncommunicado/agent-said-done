@@ -53,10 +53,15 @@
       ${said('agent', resolve(fork.agent, before))}`;
   }
 
-  function choiceHtml(fork, option, before, isNamed) {
-    return `<li class="talk__choice${isNamed ? ' is-wrong' : ''}" data-fork="${esc(fork.id)}" data-choice="${esc(option.id)}"><ul>${said('you', option.text)}</ul>${isNamed ? START_HERE : ''}</li>
+  function choiceHtml(fork, option, before, { isNamed, isLast }) {
+    return `<li class="talk__choice${isNamed ? ' is-wrong' : ''}${isLast ? ' talk__choice--last' : ''}" data-fork="${esc(fork.id)}" data-choice="${esc(option.id)}">
+        <ul>${said('you', option.text)}</ul>${isLast ? `<p class="talk__sent">${icon('check')}Вы отправили этот ответ</p>` : ''}${isNamed ? START_HERE : ''}</li>
       ${said('agent', resolve(option.result, { ...before, [fork.id]: option.id }))}`;
   }
+
+  // How far the conversation has come: one mark for every fork.
+  const stepsHtml = (forks, done) => `<ol class="talk__steps" aria-label="Ход разговора">${forks.map(({ title }, i) => `<li class="talk__step${i < done ? ' talk__step--done' : i === done ? ' talk__step--now' : ''}"${i === done ? ' aria-current="step"' : ''}>
+    <span class="talk__number">${i < done ? icon('check') : i + 1}</span><span>${esc(title)}</span></li>`).join('')}</ol>`;
 
   // The options of every fork in the order of the shuffled items. By chance the right one could stand at the same place
   // everywhere, and pressing always the last button would earn the credit. So a place is right at half of the forks at most:
@@ -77,25 +82,32 @@
     const { opening = [], forks } = part;
     const done = Object.keys(answer).length;
     const current = forks[done];
-    const talk = [
-      ...opening.map(({ from, ...message }) => said(from, message)),
-      ...forks.slice(0, done + 1).map((fork, index) => {
+    const turns = [
+      opening.map(({ from, ...message }) => said(from, message)).join(''),
+      ...forks.slice(0, done).map((fork, index) => {
         const before = Object.fromEntries(forks.slice(0, index).map(({ id }) => [id, answer[id]]));
-        return forkHtml(fork, index, forks.length, before) + (index < done ? choiceHtml(fork, optionOf(fork, answer[fork.id]), before, named === fork.id) : '');
-      })
-    ].join('');
+        const choice = choiceHtml(fork, optionOf(fork, answer[fork.id]), before, { isNamed: named === fork.id, isLast: index === done - 1 && !named });
+        return [forkHtml(fork, index, forks.length, before), choice];
+      }).flat()
+    ];
+    // What is behind the last answer is folded, so on the screen stand only: what was sent, the reply, the next question.
+    const old = done && !named ? turns.slice(0, -1).join('') : '';
+    const fresh = done && !named ? turns.at(-1) : turns.join('');
+    const now = current ? forkHtml(current, done, forks.length, answer) : '';
     const reply = current
-      ? `<p class="tag" id="talk-reply">Что вы ответите?</p>
+      ? `<p class="talk__ask" id="talk-reply">Ваш ход. Что ответите агенту?</p>
         <ul class="talk__options" aria-labelledby="talk-reply">${inOrder(forks, items)[done].map(option => `<li>
-          <button class="talk__option" type="button" data-once data-key="${esc(keyOf(current, option))}" data-option="${esc(option.id)}">${option.text}</button></li>`).join('')}</ul>`
+          <button class="talk__option" type="button" data-once data-key="${esc(keyOf(current, option))}" data-option="${esc(option.id)}"><span>${option.text}</span>${icon('next')}</button></li>`).join('')}</ul>`
       : `<div class="talk__end" tabindex="-1" data-turn="${done}"><p>${named ? `Изменить ответ нельзя. Нажмите «${RESTART}».` : 'Разговор окончен. Нажмите «Проверить».'}</p></div>`;
     // On a phone the main button is far below, so there is one more at the top.
     return `<div class="talk">${named ? `<p class="task__shortcut"><button class="button" type="button" data-once data-restart>${RESTART}</button></p>` : ''}
-      ${Course.chat.html(talk)}
-      <div class="talk__reply">${reply}</div></div>`;
+      ${stepsHtml(forks, done)}
+      ${old ? `<details class="talk__old"><summary>${icon('next')}Начало разговора</summary><ul class="chat__list">${old}</ul></details>` : ''}
+      ${Course.chat.html(fresh + now)}
+      <div class="talk__reply${current ? ' talk__reply--now' : ''}">${reply}</div></div>`;
   }
 
-  // After a choice the reader continues from the answer of the agent, so the focus goes there, not to the new buttons.
+  // After a choice the reader sees what was sent and the reply to it, so the focus goes there, not to the new buttons.
   function goTo(box, target) {
     const el = box.querySelector(target);
     if (!el) return;
@@ -151,7 +163,7 @@
           const answer = Object.fromEntries([...el.querySelectorAll('[data-choice]')].map(({ dataset }) => [dataset.fork, dataset.choice]));
           const fork = part.forks[Object.keys(answer).length];
           change({ ...answer, [fork.id]: option.dataset.option });
-          goTo(box, `[data-fork="${fork.id}"] + li`);
+          goTo(box, `[data-fork="${fork.id}"]`);
         } else if (event.target.closest('[data-restart]')) {
           change({});
           goTo(box, '.chat');

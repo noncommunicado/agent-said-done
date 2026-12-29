@@ -270,16 +270,15 @@
     });
   }
 
-  // The way of a log: the journal is erased.
+  // The scenes with frames: the last one.
   for (const chapter of Course.chapters) {
     chapter.steps.forEach(({ scene }, index) => {
-      if (scene?.type !== 'logway' || scene.props.view !== 'path') return;
+      if (scene?.type !== 'flow') return;
       Course.auditStates.push({
         route: `#/${chapter.number}/${index + 1}`,
-        name: 'journal erased',
+        name: 'last frame',
         run() {
-          need('[data-logway-switch]').click();
-          if (need('.logway [role=status]').textContent !== scene.props.status[1]) throw new Error('the journal was not erased');
+          for (let i = 1; i < scene.props.frames.length; i += 1) need('.frames [data-key="next"]').click();
         }
       });
     });

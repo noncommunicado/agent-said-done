@@ -1,4 +1,4 @@
-// Where to find the same five things in Codex and in Claude Code. Names of buttons and modes stay in English, as on the screen.
+// Where to find the same six things in Codex and in Claude Code. Names of buttons and modes stay in English, as on the screen.
 // Checked against the official documentation on the date in checkedOn; open the pages again before changing a name.
 // Course.agents[id]: { name, app, checkedOn, items: [{ topic, title, where: { app, vscode }, links: { app, vscode }, url }] }
 // where: HTML, a short instruction for the desktop app and for the VS Code extension. Each one is also shown alone,
@@ -14,6 +14,7 @@
   const TITLES = {
     plan: 'Режим плана',
     permissions: 'Разрешения',
+    limits: 'Рамки папки',
     diff: 'Что изменилось',
     'rules-file': 'Файл с правилами',
     'new-session': 'Новая сессия'
@@ -38,6 +39,9 @@
         item('permissions',
           place('Переключатель под полем запроса. <strong>Ask for approval</strong>: решаете вы. <strong>Approve for me</strong>: решает другой ИИ.', `${CODEX}permission-modes`),
           place('Переключатель под полем запроса. Набор режимов может отличаться.', `${CODEX}permission-modes`)),
+        item('limits',
+          place('В файле <code>config.toml</code> задайте профиль доступа: <code>":root" = "deny"</code> закрывает все папки, <code>":workspace_roots"</code> открывает проект.', `${CODEX}permissions`),
+          place('Профиль доступа в файле <code>config.toml</code>. Готовый образец есть в документации.', `${CODEX}permissions`)),
         item('diff',
           place('Вкладка изменений (review): <strong>Ctrl+Shift+G</strong>.', `${CODEX}code-review?surface=app`),
           place('Раздел <strong>Source Control</strong> в VS Code.', VSCODE)),
@@ -60,6 +64,9 @@
         item('permissions',
           place('Список режимов под полем запроса. <strong>Manual</strong>: решаете вы. <strong>Auto</strong>: решает другой ИИ.', `${CLAUDE}desktop#choose-a-permission-mode`),
           place('Название режима внизу поля запроса. Новый разговор обычно начинается с <strong>Auto</strong>.', `${CLAUDE}vs-code-guide#switch-permission-modes`)),
+        item('limits',
+          place('В файле <code>.claude/settings.json</code> в папке проекта: <code>{ "permissions": { "blockReadsOutsideWorkingDirectories": true } }</code>', 'https://code.claude.com/docs/en/permissions#block-file-tool-reads-and-writes-outside-the-working-directories'),
+          place('В файле <code>.claude/settings.json</code>, строка <code>"blockReadsOutsideWorkingDirectories": true</code> в разделе <code>permissions</code>.', 'https://code.claude.com/docs/en/permissions#block-file-tool-reads-and-writes-outside-the-working-directories')),
         item('diff',
           place('Кнопка <strong>Changes</strong> (изменения) вверху сессии.', `${CLAUDE}desktop#review-changes-with-diff-view`),
           place('<strong>Ctrl+Shift+P</strong>, <strong>Claude Code: Review Session Changes</strong>. Может показать не все файлы, поэтому сверьтесь с <code class="keep">git status -u</code>.', `${CLAUDE}vs-code-guide#review-a-sessions-changes`)),

@@ -73,7 +73,7 @@
         const main = () => find('[data-actions] .button--primary');
         choose(2);
         ok(find('[data-note]').textContent.endsWith('развилок:\u00a02') && find('[data-note]').checkVisibility(), 'how much of the conversation is left');
-        ok(document.activeElement.matches('[data-choice] + li') && document.activeElement.getBoundingClientRect().top >= 0, 'the answer of the agent is in sight');
+        ok(document.activeElement.matches('[data-choice]') && document.activeElement.getBoundingClientRect().top >= 0, 'what was sent, with the answer of the agent under it, is in sight');
         choose(1);
         const { forks } = Course.chapters.find(({ id }) => id === 'ch08').steps.find(({ task }) => task).task.variants[0].parts[0];
         find(`[data-option="${forks[3].options.find(({ correct }) => !correct).id}"]`).click();

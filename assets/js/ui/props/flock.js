@@ -5,36 +5,29 @@
   Course.props = Course.props || {};
   const { props } = Course;
 
-  // ---------- The shepherd: the same lines and fills as the sheep, a box 80 by 150 ----------
+  // ---------- The shepherd: a sign of a person with a hat and a staff, a box 80 by 150 ----------
 
   const SHEPHERD = { width: 80, height: 150 };
 
-  function shepherd(x, y, width, worried) {
+  function shepherd(x, y, width) {
     const scale = width / SHEPHERD.width;
     const path = (name, d) => `<path class="${name}" d="${d}"/>`;
     const body = [
       '<ellipse class="shepherd__shadow" cx="0" cy="-2" rx="34" ry="8"/>',
-      path('shepherd__staff', 'M31-2V-112Q31-128 20-128Q10-128 10-118'),
-      path('shepherd__boot', 'M-17-14H-3V-1H-22Q-22-8-17-9Z'),
-      path('shepherd__boot', 'M3-14H17V-9Q22-8 22-1H3Z'),
-      path('shepherd__coat', 'M-13-92Q-25-86-28-12Q0-4 28-12Q25-86 13-92Z'),
-      path('shepherd__hatch', 'M10-14L25-34M2-13L24-44M17-15L26-26'),
-      path('shepherd__line', 'M0-88V-10'),
-      path('shepherd__sleeve', 'M12-86Q24-82 34-62L26-55Q17-66 9-70Z'),
-      '<circle class="shepherd__skin" cx="31" cy="-58" r="6"/>',
-      path('shepherd__skin', 'M-13-116H13V-104Q13-90 0-90Q-13-90-13-104Z'),
-      '<circle class="shepherd__pupil" cx="-1" cy="-106" r="1.8"/><circle class="shepherd__pupil" cx="8" cy="-106" r="1.8"/>',
-      path('shepherd__line', worried ? 'M0-97Q4-100.5 8-97M-5-112L1-110.5M7-110.5L12-112' : 'M0-99Q4-95 8-99'),
-      path('shepherd__scarf', 'M-15-93Q0-84 15-93L13-85Q0-77-13-85Z'),
-      path('shepherd__hat', 'M-12-117Q-13-134 0-134Q13-134 12-117Z'),
-      '<ellipse class="shepherd__hat" cx="0" cy="-116" rx="25" ry="5.5"/>'
+      path('shepherd__staff', 'M33-2V-124Q33-140 22-140Q12-140 12-130'),
+      path('shepherd__coat', 'M-25-7L-25-66Q-25-93 0-93Q25-93 25-66L25-7Q25 0 18 0L-18 0Q-25 0-25-7Z'),
+      path('shepherd__hatch', 'M-1-2L24-27M8-2L24-18M17-2L24-9'),
+      '<circle class="shepherd__skin" cx="0" cy="-116" r="18"/>',
+      path('shepherd__hat', 'M-15-124Q-14-141 0-141Q14-141 15-124Z'),
+      '<ellipse class="shepherd__hat" cx="0" cy="-123" rx="27" ry="4.5"/>',
+      path('shepherd__sleeve', 'M12-78L36-62L30-54L10-66Z')
     ].join('');
     return `<g class="shepherd" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})">${body}</g>`;
   }
 
-  // at: the point between the feet. size: his height; worried: he frowns.
-  props.shepherd = (iso, at, { size = 3.4, worried = false } = {}) => iso.sprite(at, {
-    width: size * SHEPHERD.width / SHEPHERD.height, height: size, draw: (x, y, width) => shepherd(x, y, width, worried)
+  // at: the point between the feet. size: the height.
+  props.shepherd = (iso, at, { size = 3.4 } = {}) => iso.sprite(at, {
+    width: size * SHEPHERD.width / SHEPHERD.height, height: size, draw: shepherd
   });
 
   // ---------- A fold with a gate in its right side ----------

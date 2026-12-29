@@ -4,7 +4,7 @@
   'use strict';
 
   const { esc } = Course.ui;
-  const { project, line, flatOf, inOrder, ON_FACE } = Course.solids;
+  const { project, line, flatOf, inOrder, ON_FACE, SLOPE } = Course.solids;
   const num = value => Math.round(value * 10) / 10;
 
   // ---------- Text size ----------
@@ -131,6 +131,7 @@
       return {
         min,
         max,
+        label,
         draw(to, unit) {
           const face = (name, points) => `<path class="iso__${name}" d="${line(points.map(to))}Z"/>`;
           const parts = [];
@@ -143,7 +144,8 @@
           if (label) {
             const [cx, cy] = to([x + w / 2, y + d / 2, max[2]]);
             const text = String(label);
-            const room = (Math.min(w, d) * unit - 0.75 * size()) * 1.732; // the width of the diamond at the upper edge of the letters (0.75 of the size)
+            const [slope, drop] = Course.solids.view();
+            const room = (Math.min(w, d) * unit * drop - 0.375 * size()) * 2 * slope / drop; // the width of the diamond at the upper edge of the letters (0.75 of the size)
             if (measure(text, { strong: true }) <= room) parts.push(lettering([text], cx, cy, 'iso__label'));
             else {
               const sizes = plate(text);
@@ -187,9 +189,33 @@
       };
     }
 
+    // An arrow along the ground from one box to another. It turns once when the boxes stand on different lanes,
+    // and stops before the place that the second box hides from the reader.
+    function link(from, to, options) {
+      const middle = (item, i) => (item.min[i] + item.max[i]) / 2;
+      const z = Math.min(from.min[2], to.min[2]);
+      const space = 0.12;
+      const other = i => 1 - i;
+      const point = (i, along, across) => (i === 0 ? [along, across, z] : [across, along, z]);
+      // Leaves or enters a box along axis i at the given lane; the near sides of a box hide the ground behind it.
+      const forward = i => to.min[i] >= from.max[i];
+      const leave = (i, lane) => (middle(to, i) > middle(from, i) ? from.max[i] + space : from.min[i] - (from.max[other(i)] - lane) - space);
+      const enter = (i, lane, down) => (down ? to.min[i] - (to.max[other(i)] - lane) - space : to.max[i] + space);
+
+      const lanes = [0, 1].filter(i => middle(from, other(i)) > to.min[other(i)] && middle(from, other(i)) < to.max[other(i)]);
+      if (lanes.length) {
+        const i = lanes[0];
+        const lane = middle(from, other(i));
+        return path([point(i, leave(i, lane), lane), point(i, enter(i, lane, forward(i)), lane)], options);
+      }
+      const laneY = middle(from, 1);
+      const laneX = middle(to, 0);
+      return path([[leave(0, laneY), laneY, z], [laneX, laneY, z], [laneX, enter(1, laneX, middle(to, 1) > laneY), z]], options);
+    }
+
     // Any flat picture standing at a point. width and height are in grid units; draw(x, y, width) gets units of the drawing.
     function sprite(at, { width, height, draw }) {
-      const half = width / 2 / 1.732; // the ground it covers, for the order of drawing
+      const half = width / 2 / (2 * SLOPE); // the ground it covers, for the order of drawing
       return {
         min: [at[0] - half, at[1] - half, at[2]],
         max: [at[0] + half, at[1] + half, at[2] + height],
@@ -221,6 +247,7 @@
       if (Array.isArray(to)) return to;
       const { min, max } = to;
       const inset = 0.05 * Math.min(max[0] - min[0], max[1] - min[1]);
+      if (isTop && to.label) return [max[0] - inset, min[1] + inset, max[2]]; // the corner at the right: the word on the top is upright and reaches the one behind
       return isTop ? [min[0] + inset, min[1] + inset, max[2]] : [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2];
     }
 
@@ -393,7 +420,7 @@
         <title id="${id}-title">${esc(title)}</title><desc id="${id}-desc">${esc(description)}</desc>${body}</svg>`;
     }
 
-    return { ...Course.solids({ baseline: TO_BASELINE, grid, onFace: zoom }), TO_BASELINE, narrow, measure, lineHeight, grid, onFace, least, wrap, box, path, sprite, sheep, callout, drawing };
+    return { ...Course.solids({ baseline: TO_BASELINE, grid, onFace: zoom }), TO_BASELINE, narrow, measure, lineHeight, grid, onFace, least, wrap, box, path, link, sprite, sheep, callout, drawing };
   }
 
   // ---------- The registry ----------

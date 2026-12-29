@@ -54,6 +54,7 @@ svg { display: block; }
 
 /* A phrase that moves to the next line as a whole when it can */
 .keep { display: inline-block; text-indent: 0; }
+.table code.keep { white-space: nowrap; }
 
 /* Vertical rhythm inside a card */
 .flow { display: grid; gap: var(--space-12); align-content: start; }
@@ -452,6 +453,72 @@ dialog::backdrop { background: var(--overlay); }
 .art text { fill: var(--text); font-family: var(--font-text); font-size: var(--art-text); font-weight: var(--weight-text); text-anchor: middle; }
 .art--narrow text { font-size: var(--art-text-narrow); }
 .art .art__text--list { text-anchor: start; }
+/* Scene «scheme»: flat blocks, frames and arrows; every word stands level */
+.scheme__face { fill: var(--art-paper); stroke: var(--art-ink); }
+.scheme__side { fill: var(--art-paper-shade); stroke: var(--art-ink); }
+.art .scheme__title, .art .scheme__line { fill: var(--art-ink); text-anchor: start; }
+.art .scheme__title, .art .scheme__name { font-weight: var(--weight-strong); }
+.scheme__sign { stroke: var(--art-ink); stroke-width: var(--art-stroke-path); }
+.scheme__sign--full { fill: var(--art-ink); }
+.scheme__cut { stroke: var(--art-paper); stroke-width: var(--art-stroke-path); }
+.scheme__block--dark .scheme__face { fill: var(--art-dark); }
+.scheme__block--dark .scheme__side { fill: var(--art-dark-shade); }
+.scheme__block--accent .scheme__face { fill: var(--art-accent); }
+.scheme__block--accent .scheme__side { fill: var(--art-accent-shade); }
+.art .scheme__block--dark text { fill: var(--art-paper); }
+.scheme__block--dark .scheme__sign { stroke: var(--art-paper); }
+.scheme__block--dark .scheme__sign--full { fill: var(--art-paper); }
+.scheme__block--dark .scheme__cut { stroke: var(--art-dark); }
+.scheme__block--ghost .scheme__face { fill: none; stroke: var(--control-line); stroke-dasharray: var(--art-dash-ghost); }
+.scheme__block--plain .scheme__face { fill: none; stroke: none; }
+.art :is(.scheme__block--ghost, .scheme__block--plain) text { fill: var(--text); }
+:is(.scheme__block--ghost, .scheme__block--plain) .scheme__sign { stroke: var(--text); }
+.scheme__zone rect { fill: var(--raised); stroke: var(--control-line); }
+.scheme__zone--accent rect { stroke: var(--accent-text); stroke-width: var(--art-stroke-path); }
+.scheme__zone--dashed rect { stroke-dasharray: var(--art-dash-path); }
+.art .scheme__name { fill: var(--muted); text-anchor: start; }
+.art .scheme__zone--accent .scheme__name { fill: var(--accent-text); }
+.scheme__link path { stroke: var(--text); stroke-width: var(--art-stroke-path); }
+.scheme__link--accent path { stroke: var(--accent-text); }
+.scheme__link--dashed path:first-child { stroke-dasharray: var(--art-dash-path); }
+.art .scheme__word {  }
+
+/* Scene «flow»: a scheme with frames, the buttons and what happens in this one */
+.frames { display: grid; gap: var(--space-12); width: 100%; }
+@media (min-width: 56.25em) and (min-height: 30em) { .frames .art { max-height: var(--frames-art); } }
+.frames__bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); }
+.frames__count { text-align: center; color: var(--muted); font-size: var(--size-sm); }
+.frames__words { display: grid; gap: var(--space-4); align-content: start; min-height: var(--frames-words); padding: var(--space-12) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
+
+/* Scene «sorter»: records go through conditions */
+.way__question { fill: var(--art-dark); stroke: var(--art-ink); }
+.art .way__ask, .art .way__name, .art .way__goal, .art .way__word, .art .way__digit { font-weight: var(--weight-strong); }
+.art .way__ask { fill: var(--art-paper); }
+.way__gate--accent .way__question { fill: var(--art-accent); }
+.art .way__gate--accent .way__ask { fill: var(--art-ink); }
+.way__gate--off .way__question { fill: none; stroke: var(--accent-text); stroke-dasharray: var(--art-dash-ghost); }
+.art .way__gate--off .way__ask { fill: var(--text); }
+.way__bar { stroke: var(--art-dark); stroke-width: var(--art-stroke-staff); }
+.way__bar--accent { stroke: var(--art-accent); }
+.way__bar--off { stroke: var(--accent-text); stroke-width: var(--art-stroke-path); stroke-dasharray: var(--art-dash-path); }
+.way__record, .way__end, .way__list { fill: var(--art-paper); stroke: var(--art-ink); }
+.art .way__name, .art .way__goal, .art .way__paper { fill: var(--art-ink); }
+.way__end--out { fill: none; stroke: var(--control-line); stroke-dasharray: var(--art-dash-ghost); }
+.art .way__goal--out { fill: var(--muted); }
+.way__line { stroke: var(--text); stroke-width: var(--art-stroke-path); }
+.way__line--out { stroke: var(--control-line); stroke-dasharray: var(--art-dash-path); }
+.way__answer rect { fill: var(--raised); stroke: var(--control-line); }
+.way__answer--stop rect { fill: var(--art-paper-shade); stroke: var(--art-ink); }
+.art .way__answer--stop .way__word { fill: var(--art-ink); }
+.art .way__note { fill: var(--muted); stroke: var(--card); stroke-width: var(--art-stroke-halo); paint-order: stroke; }
+.art .way__note--end { text-anchor: end; }
+.art .way__note--accent { fill: var(--accent-text); }
+.way__mark circle { fill: var(--ok); stroke: var(--card); }
+.way__mark--bad circle { fill: var(--bad); }
+.way__mark path { stroke: var(--art-ink); stroke-width: var(--art-stroke-path); }
+.way__number circle { fill: var(--art-dark); stroke: var(--art-ink); }
+.art .way__digit { fill: var(--art-paper); }
+
 .art__plate { fill: var(--raised); stroke: var(--control-line); }
 .art__plate--accent { stroke: var(--accent-text); }
 .art__leader { stroke: var(--control-line); }
@@ -626,9 +693,36 @@ dialog::backdrop { background: var(--overlay); }
 .talk__choice.is-wrong > ul { padding-right: var(--space-12); border-right: var(--border-strong) solid var(--bad); }
 .talk__choice .mark { justify-content: flex-end; padding: var(--space-8) 0 0; }
 .talk__reply, .talk__options { display: grid; gap: var(--space-8); }
-.talk__option { width: 100%; min-height: var(--control-lg); padding: var(--space-12) var(--space-16); border: 1px solid var(--control-line); border-radius: var(--radius-md); background: var(--bg); line-height: var(--leading-snug); text-align: left; cursor: pointer; transition: background-color var(--fast), border-color var(--fast); }
-.talk__option:hover { border-color: var(--text); background: var(--raised); }
+.talk__steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-8); }
+.talk__step { min-width: 0; overflow-wrap: anywhere; hyphens: auto; display: grid; justify-items: start; align-content: start; gap: var(--space-4); padding-top: var(--space-8); border-top: var(--border-strong) solid var(--line); color: var(--muted); font-size: var(--size-xs); line-height: var(--leading-snug); }
+.talk__step--done { border-color: var(--ok); }
+.talk__step--now { border-color: var(--accent-text); color: var(--text); font-weight: var(--weight-strong); }
+.talk__number { display: none; }
+.talk__old { border: 1px solid var(--line); border-radius: var(--radius-md); }
+.talk__old > summary { display: flex; align-items: center; gap: var(--space-8); min-height: var(--control); padding: 0 var(--space-12); color: var(--muted); font-size: var(--size-sm); cursor: pointer; list-style: none; }
+.talk__old > summary::-webkit-details-marker { display: none; }
+.talk__old[open] > summary .icon { transform: rotate(90deg); }
+.talk__old > .chat__list { padding: 0 var(--space-12) var(--space-12); }
+.talk__choice--last .chat__bubble { border-color: var(--ok); }
+.talk__sent { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); padding-top: var(--space-4); color: var(--ok); font-size: var(--size-xs); font-weight: var(--weight-strong); }
+.talk__reply--now { padding: var(--space-8); border: var(--border-strong) solid var(--accent-text); border-radius: var(--radius-md); background: var(--card); }
+.talk__ask { font-weight: var(--weight-strong); }
+.talk__option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); width: 100%; min-height: var(--control-lg); padding: var(--space-8) var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-md); background: var(--bg); line-height: var(--leading-snug); text-align: left; cursor: pointer; }
+.talk__option > .icon { color: var(--accent-text); }
+.talk__option:hover { border-color: var(--accent-text); background: var(--raised); }
 .task__parts:disabled .talk__option { cursor: default; }
+/* The conversation on the left, the next move on the right: it stays in sight while the conversation goes by. */
+@container (min-width: 35rem) {
+  .talk { grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); align-items: start; }
+  .talk > :not(.talk__reply) { grid-column: 1; }
+  .talk > .talk__steps, .talk > .task__shortcut, .talk > .talk__jump { grid-column: 1 / -1; }
+  .talk > .talk__reply { grid-column: 2; grid-row: 2 / span 3; }
+  .talk > .talk__reply--now { position: sticky; top: 0; }
+  .talk__option { font-size: var(--size-sm); }
+}
+@container (min-width: 50rem) {
+  .talk { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); }
+}
 
 /* Task «verdict»: one tab per solution, its lines are the evidence */
 .verdict, .verdict__panel { display: grid; gap: var(--space-12); }
@@ -864,23 +958,6 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   }
 }
 
-/* Scene «logway»: the picture of the way takes the room that the button and the words under it leave */
-.scene > .logway { display: grid; gap: var(--space-12); max-width: none; }
-.logway__picture { display: grid; justify-items: center; min-height: 0; }
-.logway__picture > .art--narrow { max-width: var(--scene-narrow-width); }
-.logway__controls { display: grid; justify-items: center; gap: var(--space-8); }
-.logway__status { min-height: calc(2em * var(--leading-snug)); font-size: var(--size-sm); line-height: var(--leading-snug); text-align: center; text-wrap: balance; } /* room for two lines, so nothing moves */
-.logway--narrow .logway__controls { width: 100%; max-width: var(--scene-narrow-width); margin-inline: auto; justify-items: stretch; }
-@media (max-width: 22.5em) {
-  .logway__controls .button { min-height: calc(var(--control-lg) + var(--space-4)); } /* two lines too */
-  .logway__status { min-height: calc(3em * var(--leading-snug)); }
-}
-/* In a low window the words stand beside the button, and the picture is larger. */
-@media (min-width: 56.25em) and (min-height: 30em) and (max-height: 47.499em) {
-  .logway__controls { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-16); }
-  .logway__status { display: grid; align-content: center; text-align: start; }
-}
-
 /* ---------- Chapter «tests» ---------- */
 
 /* Scene «tests-run»: what to run stands above, the results of the tests under it */
@@ -926,9 +1003,16 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .signs__case { min-height: var(--signs-min); }
 }
 
-/* Scene «tests-levels»: the frame of «access», but the words are always beside the picture where there is room */
-@container (min-width: 32rem) {
-  .access--beside .access__grid { grid-template: "switches switches" auto "picture outcome" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
+/* Scene «tests-levels»: the frame of «access», but the words stand beside the picture where there is room for both, and under it elsewhere */
+.access--beside .art { max-width: none; }
+@container (min-width: 32rem) and (max-width: 43.999rem) {
+  .access--beside .access__grid { grid-template: none; }
+  .access--beside :is(.access__switches, .access__outcome) { grid-area: auto; }
+  .access--beside .access__outcome { min-height: 0; padding: var(--space-12) 0 0; border-top: 1px solid var(--line); border-left: 0; }
+  .access--beside .access__words { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 44rem) {
+  .access--beside .access__grid { grid-template: "switches switches" auto "picture outcome" auto / minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-12) var(--space-24); align-items: center; }
   .access--beside .access__switches { grid-area: switches; grid-template-columns: repeat(3, auto); } /* as wide as its word */
   .access--beside .access__outcome { grid-area: outcome; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
   .access--beside .access__words { grid-template-columns: minmax(0, 1fr); }

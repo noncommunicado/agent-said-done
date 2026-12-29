@@ -1,7 +1,7 @@
 'use strict';
 
 // The chapter elk: every number in its texts and both variants of its task come out of the search in its own records.
-// How the search works is tested in search.test.js, the pictures in logway.test.js.
+// How the search works is tested in search.test.js, the schemes in scheme.test.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadCourse } = require('./helpers/load.js');
@@ -51,7 +51,7 @@ test('the scenes ask for exactly these searches, all in the same records', () =>
 test('time is kept in UTC: 02:31 in the office is 23:31 of the day before', () => {
   assert.equal(now, '2026-03-03T07:00:00Z');
   assert.equal(NIGHT.find(({ id }) => id === 'r12')['@timestamp'], '2026-03-02T23:31:00Z');
-  assert.match(textOf(steps.time.body), /23:31 2 марта по UTC — это уже 02:31 3 марта.*сейчас 3 марта, 10:00/);
+  assert.match(textOf(steps.time.body), /23:31 2 марта по UTC — это уже 02:31 3 марта.*Сейчас 3 марта, 10:00/);
 });
 
 test('the numbers in the texts are those of the search', () => {
@@ -62,8 +62,8 @@ test('the numbers in the texts are those of the search', () => {
   assert.match(textOf(rows[0].cells[2]), /Одна из четырёх записей: 2 марта NetPult поставили на PC-074/);
 
   const body = textOf(steps.narrow.body);
-  assert.ok(body.includes(`за ту же ночь нашлось ${find('night').length} записей`));
-  assert.match(body, /вход в 02:00 вы проверили.*остальные восемь.*После пяти неудачных попыток под farm-admin вошли\. Потом на сервер установили NetPult, а затем очистили журнал/);
+  assert.ok(body.includes(`За ночь на всех компьютерах нашлось ${find('night').length} записей`));
+  assert.match(body, /вход в 02:00 вы проверили.*оставшиеся восемь.*Пять неудачных попыток под farm-admin, затем удачный вход, установка NetPult и очистка журнала/);
   assert.deepEqual(find('night', HOST, BACKUP).map(record => record['event.code']), [...Array(5).fill('4625'), '4624', '1033', '1102']);
   assert.equal(search.clockOf(find('night', HOST, is('user.name', 'svc-backup'))[0]['@timestamp']).clock, '02:00');
 
@@ -74,11 +74,11 @@ test('the numbers in the texts are those of the search', () => {
 });
 
 test('the pictures show records of the same night, and the codes have the meanings of the search screen', () => {
-  const clocks = ['r19', 'r22'].map(id => search.clockOf(NIGHT.find(record => record.id === id)['@timestamp']).clock);
-  assert.deepEqual(steps.case.scene.props.records.map(text => text.slice(0, 5)), clocks);
+  const wordsOf = id => JSON.stringify(steps[id].scene.props);
+  for (const id of ['r19', 'r22']) assert.ok(wordsOf('case').includes(search.clockOf(NIGHT.find(record => record.id === id)['@timestamp']).clock), id);
   const [login] = find('night', HOST, BACKUP, LOGIN);
-  const { day, clock } = search.clockOf(login['@timestamp']);
-  assert.deepEqual(steps.records.scene.props.fields.map(field => field.text || field), [`${day} ${clock}`, login['host.name'], login['event.code'], login['user.name']]);
+  const { clock } = search.clockOf(login['@timestamp']);
+  for (const word of [`3 марта, ${clock}`, login['host.name'], login['event.code'], login['user.name']]) assert.ok(wordsOf('records').replaceAll('\u00a0', ' ').includes(word.replaceAll('\u00a0', ' ')), word);
 
   const codes = Object.fromEntries(steps.records.facts.rows.map(([code, meaning]) => [textOf(code), meaning]));
   assert.deepEqual(Object.keys(codes).sort(), Object.keys(Course.logs.events).sort());

@@ -79,13 +79,13 @@ test('no scene has more words than its width can hold', () => {
 
 test('a body shows three sides, a round one too, and the front keeps the size of the letters', () => {
   const [iso] = kits;
-  const SLOPE = 0.866;
+  const SLOPE = 0.966;
   for (const axis of ['x', 'y', 'z']) {
     const svg = drawn(iso, [iso.prism({ axis, radius: 0.2, face: pen => pen.text('Слово', 10, 10) })]);
     for (const side of ['top', 'left', 'right']) assert.match(svg, new RegExp(`iso__${side}`), `${axis}: ${side}`);
     const [a, b, c, d] = svg.match(/matrix\(([^)]*)\)/)[1].split(' ').map(Number);
-    assert.ok(Math.abs(a * d - b * c - 1) < 0.01, `${axis}: ${a * d - b * c}`);
-    assert.ok(Math.abs(Math.abs(a) / SLOPE - 1.0746) < 0.01);
+    assert.ok(Math.abs(a * d - b * c - (axis === 'z' ? 2 * 0.259 : 1)) < 0.02, `${axis}: ${a * d - b * c}`);
+    assert.ok(Math.abs(Math.abs(a) / SLOPE - 1 / Math.sqrt(SLOPE)) < 0.01);
   }
 });
 

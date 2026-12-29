@@ -109,7 +109,7 @@
   --drawer-width: 20rem;
   --dialog-width: 28rem;
   --scene-width: 52rem;
-  --task-width: 52rem; /* wider, an answer stands too far from its question */
+  --task-width: 60rem; /* wider, an answer stands too far from its question */
   --scene-narrow-width: 24rem;
   --empty-art-width: 8rem;
   --outcome-min: 11rem; /* what the switches of 10.5 give: room for the longest answer, so nothing moves */
@@ -120,6 +120,8 @@
   --scene-page-width: 34rem; /* a drawing on a page of text: its labels are as large as the text */
   --hint-art-width: 20rem;
   --chart-height: 6rem;
+  --frames-art: max(14rem, calc(100svh - 29rem)); /* the picture of a scene with frames: the buttons and the words under it stay in sight */
+  --frames-words: 7rem; /* room for the longest words of a frame, so the buttons do not move */
   --page-width: 70rem;
   --reading-width: 42rem;
 
@@ -132,6 +134,7 @@
   --art-stroke-strong: 1.5;
   --art-stroke-path: 2;
   --art-stroke-staff: 4;
+  --art-stroke-halo: 5; /* keeps a word readable over a line */
   --art-stroke-wire: 4; /* a cable and its dark edge */
   --art-stroke-wire-edge: 6;
   --art-dash-ghost: 5 4;

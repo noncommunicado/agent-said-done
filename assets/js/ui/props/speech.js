@@ -83,7 +83,8 @@
     const foot = [Math.abs(cx) < rx * 0.7 ? cx * 0.4 : cx - Math.sign(cx) * rx * 0.7, -high - 2];
     const chain = Math.max(2, Math.min(6, Math.round(Math.hypot(...foot) / 15)));
     const bubbles = pen => Array.from({ length: chain }, (_, i) => pen.oval('paper', foot[0] * (i + 0.35) / chain, -5 + (foot[1] + 5) * (i + 0.35) / chain, 3 + 3 * i / chain)).join('');
-    const tip = [at[0] + iso.grid(cx) / 1.732, at[1] - iso.grid(cx) / 1.732, at[2] - iso.grid(cy - ry)]; // the top of the cloud, for a caption
+    const [aside, back] = Course.solids.ground(iso.grid(cx), 0);
+    const tip = [at[0] + aside, at[1] + back, at[2] - iso.grid(cy - ry)]; // the top of the cloud, for a caption
     const picture = overlay(iso, at, [Math.min(0, cx - rx - CURL), cy - ry - CURL, Math.max(0, cx + rx + CURL), 0], (pen, x, y) => [
       bubbles(pen), pen.path('paper', outline),
       lines ? words(iso, pen, lines, cx, cy, inner[0]) : draw(penAt({ x: x + cx, y: y + cy, scale, baseline: iso.TO_BASELINE }), x + cx, y + cy, scale),

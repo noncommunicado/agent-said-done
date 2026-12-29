@@ -45,7 +45,7 @@
 
     // The middle of the tag of a sheep, for a caption.
     const tagOf = ([x, y], side) => {
-      const along = side * TAG.x / 120 * size / (2 * 0.866);
+      const along = side * TAG.x / 120 * size / (2 * Course.solids.SLOPE);
       return [x + along, y - along, -(TAG.y - 12) / 120 * size];
     };
 

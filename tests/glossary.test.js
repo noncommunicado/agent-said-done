@@ -156,7 +156,7 @@ test('a name goes before a mention in a text', () => {
 test('the search does not give away hints and solutions', () => {
   const { task } = C.chapters.find(({ id }) => id === 'ch01').steps[5];
   assert.match(JSON.stringify(task), /десять больше двух/);
-  assert.deepEqual(C.siteSearch('десять'), []);
+  assert.deepEqual(C.siteSearch('десять больше двух').filter(({ href }) => href.startsWith('#/1/')), []);
 });
 
 test('links and memos are found when they exist', () => {

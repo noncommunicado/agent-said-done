@@ -9,8 +9,18 @@
   const num = value => Math.round(value * 10) / 10;
 
   // x goes right and down, y goes left and down, z goes up. One unit is one step of the grid.
-  const SLOPE = 0.866;
-  const project = ([x, y, z]) => [(x - y) * SLOPE, (x + y) * 0.5 - z];
+  // The ground is seen from low above: its lines go down by 15 degrees, so words on the faces are easy to read.
+  const SLOPE = 0.966;
+  const DROP = 0.259;
+  let view = [SLOPE, DROP];
+  const project = ([x, y, z]) => [(x - y) * view[0], (x + y) * view[1] - z];
+  // Blocks with level labels need more ground between them on a phone: there the ground is seen from higher above.
+  const steep = (isSteep, run) => {
+    if (isSteep) view = [0.866, 0.5];
+    try { return run(); } finally { view = [SLOPE, DROP]; }
+  };
+  // The way back for a point of the ground: so far to the right and down on the paper from [0, 0, 0].
+  const ground = (right, down) => [down / (2 * DROP) + right / (2 * SLOPE), down / (2 * DROP) - right / (2 * SLOPE)];
   const line = points => `M${points.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}`;
   const corners = ({ min, max }) => [min[0], max[0]].flatMap(x => [min[1], max[1]].flatMap(y => [min[2], max[2]].map(z => [x, y, z])));
   const flatOf = item => (item.flat ? item.flat() : corners(item).map(project));
@@ -38,13 +48,19 @@
 
   // Points of the design are moved by (x, y) and scaled, lines keep their width. side: -1 turns the picture over.
   // Paths have only the absolute commands M, L, C, Q and Z.
-  function pen({ x = 0, y = 0, scale = 1, side = 1, baseline = '0.35em' } = {}) {
+  function pen({ x = 0, y = 0, scale = 1, side = 1, baseline = '0.35em', upright = null } = {}) {
     const ax = value => num(x + value * scale * side);
     const ay = value => num(y + value * scale);
     const moved = d => d.replace(/([MLCQZ])([^MLCQZ]*)/g, (_, command, rest) => {
       const values = (rest.match(/-?\d*\.?\d+/g) || []).map(Number);
       return command + values.map((value, i) => (i % 2 ? ay(value) : ax(value))).join(' ');
     });
+    // On a level face, for example on a desk, words would lie down with it. upright turns them back around their own middle.
+    const stand = (cx, cy) => {
+      if (!upright) return '';
+      const [a, b, c, d] = upright;
+      return ` transform="matrix(${[a, b, c, d].map(value => Math.round(value * 1e4) / 1e4).join(' ')} ${num(cx - a * cx - c * cy)} ${num(cy - b * cx - d * cy)})"`;
+    };
     const shape = (tag, name, attributes) => `<${tag} class="${name.split(' ').map(ink => `ink__${ink}`).join(' ')}" ${attributes}/>`;
     const own = {
       path: (name, d) => shape('path', name, `d="${moved(d)}"`),
@@ -63,11 +79,11 @@
         }L${bx + uy} ${by - ux}C${bx + uy + ux * k} ${by - ux + uy * k} ${bx - uy + ux * k} ${by + ux + uy * k} ${bx - uy} ${by + ux}Z`.replace(/-?\d+\.?\d*e-\d+/g, '0'));
       },
       text(words, tx, ty, { strong = false, anchor = 'middle', tone = 'ink' } = {}) {
-        return `<text class="ink__words ink__words--${tone}${strong ? ' ink__words--strong' : ''}${anchor === 'start' ? ' ink__words--start' : ''}" x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}">${esc(words)}</text>`;
+        return `<text class="ink__words ink__words--${tone}${strong ? ' ink__words--strong' : ''}${anchor === 'start' ? ' ink__words--start' : ''}" x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}"${stand(ax(tx), ay(ty))}>${esc(words)}</text>`;
       },
       // Several pieces on one thing, read together: [[words, x, y, strong], …].
-      words: (list, { tone = 'ink' } = {}) => `<text class="ink__words ink__words--${tone}">${list.filter(([words]) => words)
-        .map(([words, tx, ty, strong]) => `<tspan${strong ? ' class="ink__words--strong"' : ''} x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}">${esc(words)}</tspan>`).join('')}</text>`
+      words: (list, { tone = 'ink' } = {}) => (upright ? list.filter(([words]) => words).map(([words, tx, ty, strong]) => own.text(words, tx, ty, { strong, tone })).join('') : `<text class="ink__words ink__words--${tone}">${list.filter(([words]) => words)
+        .map(([words, tx, ty, strong]) => `<tspan${strong ? ' class="ink__words--strong"' : ''} x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}">${esc(words)}</tspan>`).join('')}</text>`)
     };
     return own;
   }
@@ -108,18 +124,19 @@
   // point: from the outline and the depth to the grid. sides: tone of a side by the direction it looks in, null: not seen.
   const AXES = {
     z: {
-      front: 'top', matrix: [SLOPE, 0.5, -SLOPE, 0.5],
+      front: 'top', matrix: [SLOPE, DROP, -SLOPE, DROP],
       point: (a, b, depth) => [a, b, depth], side: (na, nb) => (na + nb <= 0.001 ? null : na > nb ? 'right' : 'left')
     },
     y: {
-      front: 'left', matrix: [SLOPE, 0.5, 0, 1],
+      front: 'left', matrix: [SLOPE, DROP, 0, 1],
       point: (a, b, depth) => [a, depth, b], side: (na, nb) => (na + nb <= 0.001 ? null : na > nb ? 'right' : 'top')
     },
     x: {
-      front: 'right', matrix: [SLOPE, -0.5, 0, 1],
+      front: 'right', matrix: [SLOPE, -DROP, 0, 1],
       point: (a, b, depth) => [depth, a, b], side: (na, nb) => (na + nb <= 0.001 ? null : na > nb ? 'left' : 'top')
     }
   };
+  const inverse = ([a, b, c, d]) => [d, -b, -c, a].map(value => value / (a * d - b * c));
   const HATCH = 7; // units of the drawing between the lines
   const FRONT = [99, 99, 99]; // nearer to the reader than any thing of a picture
   const HARD = 0.6; // radians: a sharper turn is an edge and gets a line
@@ -175,7 +192,7 @@
         }
         if (face) {
           const start = { z: [a0, b0], y: [a0, b0 + height], x: [a0 + breadth, b0 + height] }[axis];
-          parts.push(onFace(matrix, to(point(...start, far)), face(pen({ baseline }), breadth * unit / zoom, height * unit / zoom)));
+          parts.push(onFace(matrix, to(point(...start, far)), face(pen({ baseline, upright: axis === 'z' ? inverse(matrix) : null }), breadth * unit / zoom, height * unit / zoom)));
         }
         return `<g class="iso iso--${tone}">${parts.join('')}</g>`;
       }
@@ -240,7 +257,7 @@
         const [dx, dy] = !before ? [0, 0] : row ? [before[0][1] + gap - left, (before[1][0] + before[1][1] - top - bottom) / 2 + drop]
           : [(before[0][0] + before[0][1] - left - right) / 2, before[1][1] + gap - top];
         before = [[left + dx, right + dx], [top + dy, bottom + dy]];
-        return moved(items, [dy + dx / SLOPE / 2, dy - dx / SLOPE / 2]);
+        return moved(items, ground(dx, dy));
       });
     }
 
@@ -248,7 +265,7 @@
     // (0, 0) is on the ground, y goes up with a minus. size: its height in steps of the grid, tall and wide: in units of the design.
     function figure(at, { size, tall, wide, side = 1, draw: picture }) {
       const width = size * wide / tall;
-      const half = width / 2 / 1.732; // the ground it covers, for the order of drawing
+      const half = width / 2 / (2 * SLOPE); // the ground it covers, for the order of drawing
       return {
         min: [at[0] - half, at[1] - half, at[2]],
         max: [at[0] + half, at[1] + half, at[2] + size],
@@ -290,7 +307,7 @@
 
     // A point of the ground by its place on the paper, in units of the drawing: to the right of [0, 0, 0] and down from it.
     // A narrow picture is laid out like this when words take its whole width. Works only while drawing() calls items().
-    const spot = (right, down, up = 0) => [grid(down + right / (2 * SLOPE)), grid(down - right / (2 * SLOPE)), grid(up)];
+    const spot = (right, down, up = 0) => [...ground(right, down).map(grid), grid(up)];
 
     // An arrow through the air: something falls, is thrown or carried from one place to another.
     // rise: how high the middle of the way is over the straight line, aside: how far to the right of it, in steps of the grid.
@@ -334,5 +351,5 @@
     return { prism, group, moved, pictures, figure, cable, hop, shadow, sheet, spot };
   };
 
-  Object.assign(Course.solids, { FRONT, project, line, corners, flatOf, inOrder, pen, ON_FACE });
+  Object.assign(Course.solids, { FRONT, SLOPE, DROP, steep, view: () => view, project, ground, line, corners, flatOf, inOrder, pen, ON_FACE });
 })(globalThis.Course = globalThis.Course || {});
