@@ -178,6 +178,14 @@ svg { display: block; }
 }
 .field::placeholder { color: var(--muted); opacity: 1; }
 textarea.field { resize: vertical; }
+select.field { /* its own arrow: Safari ignores the height of a list that looks like the system */
+  padding-right: var(--space-24);
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+  background-position: right var(--space-12) center, right var(--space-8) center;
+  background-size: var(--space-4) var(--space-4);
+  background-repeat: no-repeat;
+}
 
 .search { position: relative; }
 .search .icon { position: absolute; top: var(--space-12); left: var(--space-12); width: var(--space-16); height: var(--space-16); color: var(--muted); pointer-events: none; }
@@ -436,8 +444,8 @@ dialog::backdrop { background: var(--overlay); }
 @keyframes scene-in { from { opacity: 0; transform: translateY(calc(-1 * var(--space-8))); } } /* from above: from below it would stretch the scrolling box */
 
 /* Isometric drawings. Sizes of text are in units of the drawing. */
-.art { height: auto; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.art text { fill: var(--text); font-family: var(--font-text); font-size: var(--art-text); font-weight: var(--weight-text); text-anchor: middle; dominant-baseline: central; }
+.art { width: 100%; height: auto; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.art text { fill: var(--text); font-family: var(--font-text); font-size: var(--art-text); font-weight: var(--weight-text); text-anchor: middle; }
 .art--narrow text { font-size: var(--art-text-narrow); }
 .art .art__text--list { text-anchor: start; }
 .art__plate { fill: var(--raised); stroke: var(--control-line); }
@@ -530,7 +538,8 @@ dialog::backdrop { background: var(--overlay); }
 }
 
 @media (forced-colors: active) {
-  .check { appearance: auto; }
+  .check, select.field { appearance: auto; }
+  select.field { background-image: none; }
   .segment :checked + span { outline: 2px solid; }
 }
 
@@ -739,7 +748,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .catch__remove { grid-row: 1; grid-column: 2; justify-self: end; }
 .catch__choice { display: grid; gap: var(--space-4); min-width: 0; }
 .catch__choice:nth-of-type(n + 3) { grid-column: 1 / -1; } /* «проверить вручную» needs the whole width on a small phone */
-.catch__choice .field { padding-inline: var(--space-8); }
+.catch__choice .field { padding-left: var(--space-8); }
 .catch__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-16); }
 .catch .is-wrong { border-color: var(--bad); background-image: linear-gradient(var(--bad), var(--bad)); background-size: var(--border-strong) 100%; background-repeat: no-repeat; }
 .task__parts:disabled .catch .field { color: var(--text); opacity: 1; }
@@ -770,7 +779,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 /* Scene «access»: the tools of the agent under a picture, and what they give */
 .access { container-type: inline-size; }
 .access__grid { display: grid; gap: var(--space-12); }
-.access .art { width: 100%; max-width: var(--scene-narrow-width); margin-inline: auto; }
+.access .art { max-width: var(--scene-narrow-width); margin-inline: auto; }
 .access__switches { display: grid; gap: var(--space-8); min-width: 0; padding: 0; border: 0; }
 .access__switches > legend { padding: 0; margin-bottom: var(--space-4); }
 .access__list { display: grid; gap: var(--space-4); }
@@ -914,3 +923,8 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .finish__skill { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-12); line-height: var(--leading-snug); }
 .finish__skill > .icon { color: var(--ok); }
 .finish__links { display: grid; gap: var(--space-12); }
+
+/* An iPhone enlarges the whole page when the reader touches a field with smaller text, and the page slides aside */
+@media (pointer: coarse) {
+  :root .field { font-size: var(--size-md); }
+}

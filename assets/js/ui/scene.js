@@ -21,6 +21,9 @@
   const LEADER = 26; // the shortest distance between the picture and a row of plates
   const LINE = 1.3;
   const DOT = 13; // radius of a numbered point
+  // From the middle of a line of letters down to the line they stand on. dominant-baseline would do it in one word,
+  // but Safari does not pass it on to the lines of a text, and on an iPhone every label stood above its place.
+  const TO_BASELINE = '0.35em';
 
   const NO_BROWSER = { '--art-text': 18, '--art-text-narrow': 16 }; // only for tests in Node
   let brush = null;
@@ -104,7 +107,7 @@
     function lettering(lines, x, y, name) {
       const step = lineHeight();
       const top = y - (lines.length - 1) * step / 2;
-      return `<text class="${name}">${lines.map((item, i) => `<tspan x="${num(x)}" y="${num(top + i * step)}">${esc(item)}</tspan>`).join('')}</text>`;
+      return `<text class="${name}">${lines.map((item, i) => `<tspan x="${num(x)}" y="${num(top + i * step)}" dy="${TO_BASELINE}">${esc(item)}</tspan>`).join('')}</text>`;
     }
 
     function plateSvg({ lines, width, height }, x, y, name) {
@@ -401,7 +404,7 @@
         <title id="${id}-title">${esc(title)}</title><desc id="${id}-desc">${esc(description)}</desc>${body}</svg>`;
     }
 
-    return { measure, lineHeight, wrap, box, path, link, sprite, sheep, callout, drawing };
+    return { TO_BASELINE, measure, lineHeight, wrap, box, path, link, sprite, sheep, callout, drawing };
   }
 
   // ---------- The registry ----------

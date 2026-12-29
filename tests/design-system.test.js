@@ -89,3 +89,25 @@ test('scripts and the page have no inline colours or text sizes', () => {
     for (const value of inline) assert.doesNotMatch(value, /color|background|fill|stroke|font|\d(px|rem|em)/, name);
   }
 });
+
+// Chrome shows all of this well, so neither the audit nor the browser tests would notice.
+test('what Safari on an iPhone shows differently', () => {
+  for (const name of [...styles, ...scripts]) assert.doesNotMatch(read(name).replace(/\/\/.*$/gm, ''), /(?:dominant|alignment)-baseline/, name); // labels above their places
+  const components = read('assets/css/components.css');
+  assert.match(components, /\.art \{ width: 100%;/); // a sheep as wide as the card, over the text
+  assert.match(components, /select\.field\s*\{[^}]*appearance: none/); // lists 23 px high
+  assert.match(components, /@media \(pointer: coarse\)\s*\{\s*:root \.field \{ font-size: var\(--size-md\); \}/); // the page grows when a field is touched
+});
+
+test('every line of text in a drawing is moved from its middle down to its baseline', () => {
+  const { chapters, scene, iso } = require('./helpers/load.js').loadCourse();
+  let lines = 0;
+  for (const step of chapters.flatMap(({ steps }) => steps).filter(item => item.scene)) {
+    for (const narrow of [false, true]) {
+      const drawn = [...scene.draw(step.scene, narrow).matchAll(/<(?:tspan|text(?=[^>]* y=))[^>]*>/g)].map(([tag]) => tag);
+      for (const tag of drawn) assert.ok(tag.includes(` dy="${iso.TO_BASELINE}"`), `${step.id}: ${tag}`);
+      lines += drawn.length;
+    }
+  }
+  assert.ok(lines > 300, `${lines} lines`);
+});
