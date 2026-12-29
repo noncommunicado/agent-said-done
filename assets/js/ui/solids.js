@@ -203,7 +203,8 @@
       };
     }
 
-    // The same items in another place. Labels move with their things.
+    // The same items in another place. Labels move with their things. An item keeps its name, so a scene can find it there
+    // and lead an arrow from one picture to another: items.find(({ name }) => name === 'script').
     function moved(items, [dx, dy, dz = 0]) {
       const places = new Map();
       const shift = ([x, y, z]) => [x + dx, y + dy, z + dz];
@@ -211,6 +212,7 @@
       const move = item => {
         if (!places.has(item)) {
           places.set(item, {
+            name: item.name,
             min: shift(item.min), max: shift(item.max),
             flat: () => flatOf(item).map(([x, y]) => [x + fx, y + fy]),
             draw: (to, unit) => item.draw(point => to(shift(point)), unit)
@@ -286,12 +288,17 @@
     }
 
     // An arrow through the air: something falls, is thrown or carried from one place to another.
-    // rise: how high the middle of the way is over the straight line, in steps of the grid.
-    function hop(from, till, { rise = 0.6, accent = false, dashed = false } = {}) {
-      const top = from.map((value, i) => (value + till[i]) / 2 + (i === 2 ? 2 * rise : 0));
+    // rise: how high the middle of the way is over the straight line, aside: how far to the right of it, in steps of the grid.
+    // The middle itself is in the field `middle`, for a caption.
+    function hop(from, till, { rise = 0.6, aside = 0, accent = false, dashed = false } = {}) {
+      const bend = [aside, -aside, rise];
+      const top = from.map((value, i) => (value + till[i]) / 2 + 2 * bend[i]);
+      const middle = from.map((value, i) => (value + till[i]) / 2 + bend[i]);
       return {
-        min: from.map((value, i) => Math.min(value, till[i])),
-        max: from.map((value, i) => Math.max(value, till[i], i === 2 ? (from[2] + till[2]) / 2 + rise : value)),
+        middle,
+        min: from.map((value, i) => Math.min(value, till[i], middle[i])),
+        max: from.map((value, i) => Math.max(value, till[i], middle[i])),
+        flat: () => [from, middle, till].map(project),
         draw(to) {
           const [[ax, ay], [mx, my], [bx, by]] = [from, top, till].map(to);
           const angle = Math.atan2(by - my, bx - mx);

@@ -352,7 +352,7 @@ test('route, limits, entry, rooms and cards: a missing part is an error that nam
   assert.throws(draw('route', { sent: 'Запрос', accent: 'copy' }), /route: accent "copy" needs a file/);
   assert.throws(draw('route', { file: 'Лог' }), /route: accent "sent" needs the caption sent/);
 
-  const needs = { limits: { sign: ['Нельзя'], request: 'Просьба', ban: 'Стена' }, entry: { input: 'А', condition: 'Б', output: 'В' }, rooms: { samples: 'А', carry: 'Б', real: 'В' } };
+  const needs = { limits: { sign: ['Нельзя'], request: 'Просьба', ban: 'Стена' }, entry: { input: 'А', condition: 'Б', output: 'В' }, rooms: { write: 'А', carry: 'Б', run: 'В' } };
   for (const [type, props] of Object.entries(needs)) {
     assert.doesNotThrow(draw(type, props));
     for (const name of Object.keys(props)) assert.throws(draw(type, { ...props, [name]: undefined }), new RegExp(`${type}: no ${name}`));

@@ -249,15 +249,16 @@
   const hole = (pen, x, y, r) => pen.oval('side', x, y, r) + pen.oval('dark-shade', x, y, r * 0.74) + pen.oval('paper bare', x - r * 0.28, y, r * 0.14) + pen.oval('paper bare', x + r * 0.28, y, r * 0.14);
 
   // A plug in front of a socket. at: the middle of its pins' tips; its body goes away along x (axis 'x') or y (axis 'y').
-  props.plug = function plug(iso, [x, y, z], { axis = 'x', size = 0.42, accent = false } = {}) {
+  props.plug = function plug(iso, [x, y, z], { axis = 'x', size = 0.42, accent = false, inserted = false } = {}) {
+    const pins = inserted ? 0 : 0.2; // seen only while the plug is out
     const along = (from, length, side, wide, up, tall) => (axis === 'x' ? { at: [x + from, y + side, z + up], size: [length, wide, tall] } : { at: [x + side, y + from, z + up], size: [wide, length, tall] });
     return iso.group(
-      [-1, 1].map(side => iso.prism({ ...along(0, 0.22, side * size * 0.25 - 0.05, 0.1, -0.05, 0.1), axis, radius: 0.05, hatch: false })),
-      iso.prism({ ...along(0.2, size * 1.1, -size / 2, size, -size / 2, size), axis, radius: size * 0.3, tone: accent ? 'accent' : 'dark', hatch: false })
+      inserted ? null : [-1, 1].map(side => iso.prism({ ...along(0, 0.22, side * size * 0.25 - 0.05, 0.1, -0.05, 0.1), axis, radius: 0.05, hatch: false })),
+      iso.prism({ ...along(pins, size * 1.1, -size / 2, size, -size / 2, size), axis, radius: size * 0.3, tone: accent ? 'accent' : 'dark', hatch: false })
     );
   };
   // Where the cable leaves the plug.
-  props.plugEnd = ([x, y, z], { axis = 'x', size = 0.42 } = {}) => (axis === 'x' ? [x + 0.2 + size * 1.1, y, z] : [x, y + 0.2 + size * 1.1, z]);
+  props.plugEnd = ([x, y, z], { axis = 'x', size = 0.42, inserted = false } = {}) => (axis === 'x' ? [x + (inserted ? 0 : 0.2) + size * 1.1, y, z] : [x, y + (inserted ? 0 : 0.2) + size * 1.1, z]);
 
   // A box with equal sockets in a row on its front.
   props.hub = function hub(iso, [x, y, z], { axis = 'x', sockets = 3, length = 0.8 * sockets, deep = 0.6, height = 0.8, accent = false } = {}) {
