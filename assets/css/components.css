@@ -491,6 +491,9 @@ dialog::backdrop { background: var(--overlay); }
 .iso--none .iso__top, .iso--none .iso__left, .iso--none .iso__right { fill: none; stroke: none; } /* a dashed outline is drawn on the face */
 .iso .iso__gone { fill: none; stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
 .iso .iso__ground { fill: var(--art-floor); stroke: var(--line); }
+.iso .iso__ground.iso__bare { stroke: none; }
+.iso .iso__road { fill: var(--art-dark); }
+.iso .iso__mark { fill: var(--art-paper-side); stroke: none; } /* painted on the road */
 .iso__beam { fill: var(--art-accent); fill-opacity: var(--art-shadow-opacity); }
 
 /* Things: flat shapes of ui/props on the ground and on the faces of bodies. One ink, one light. */
@@ -833,6 +836,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .access { container-type: inline-size; }
 .access__grid { display: grid; gap: var(--space-12); }
 .access .art { max-width: var(--scene-narrow-width); margin-inline: auto; }
+@media (min-width: 56.25em) and (min-height: 30em) { .access .art { max-height: var(--outcome-art); } }
 .access__switches { display: grid; gap: var(--space-8); min-width: 0; padding: 0; border: 0; }
 .access__switches > legend { padding: 0; margin-bottom: var(--space-4); }
 .access__list { display: grid; gap: var(--space-4); }
@@ -842,11 +846,13 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .access__switches, .access__words { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .access__switches { font-size: var(--size-sm); }
   .access__outcome { min-height: var(--outcome-min); }
+  @media (min-width: 56.25em) and (min-height: 47.5em) { .access .art { max-height: var(--outcome-art-row); } }
 
   /* In a low window the words stand beside the picture, so the switches and what they change are in sight together.
      Below 30em the page has one column and scrolls: there the words stay right under the switches. */
   @media (min-height: 30em) and (max-height: 47.499em) {
     .access__grid { grid-template: "picture outcome" minmax(var(--outcome-beside-min), auto) "switches switches" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
+    .access .art { max-height: none; }
     .access__switches { grid-area: switches; }
     .access__outcome { grid-area: outcome; align-self: stretch; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
     .access__words { grid-template-columns: minmax(0, 1fr); }

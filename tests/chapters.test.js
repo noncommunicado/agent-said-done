@@ -271,7 +271,31 @@ test('ch10: the switches change what the agent sees and what leaves the computer
   assert.match(text([]), /Агент увидит только ваш запрос Агент сможет только ответить текстом/);
 });
 
+test('ch10: whatever is switched on, the picture keeps its size, and a page comes only from a tool that is plugged in', () => {
+  const { scene } = chapter('ch10').steps.find(({ id }) => id === 'try');
+  const ids = scene.props.tools.map(({ id }) => id);
+  const sizes = new Set();
+  for (let mask = 0; mask < 2 ** ids.length; mask += 1) {
+    const on = ids.filter((_, i) => mask & 2 ** i);
+    const html = Course.scene.draw(scene, true, { on });
+    sizes.add(html.match(/viewBox="([^"]*)"/)[1]);
+    for (const { id, name } of scene.props.tools) assert.ok(html.includes(`${name}: ${on.includes(id) ? '' : 'не '}подключено`), `${name}: ${on}`);
+    assert.equal(html.includes('iso__cable--accent'), on.includes('elk'), `real records: ${on}`);
+  }
+  assert.equal(sizes.size, 1, [...sizes].join(', '));
+});
+
+test('ch10: MCP is a protocol in the pictures, not a socket', () => {
+  for (const { id, scene } of chapter('ch10').steps.filter(step => step.scene)) assert.doesNotMatch(JSON.stringify(scene.props), /разъ[её]м|гнезд|гнёзд/i, id);
+});
+
 // ---------- Chapter 11 ----------
+
+test('journey: a wrong number of parts is an error that names the problem', () => {
+  const journey = parts => () => Course.scene.draw({ type: 'journey', props: { parts, answers: 'Ответы', script: 'Скрипт' } }, true);
+  assert.doesNotThrow(journey(['1', '2', '3', '4']));
+  assert.throws(journey(['1', '2', '3']), /journey: 3 parts, 4 are needed/);
+});
 
 test('ch11: the commands are those of the practice project, and the numbers in the answers are its numbers', () => {
   const read = name => fs.readFileSync(path.join(__dirname, '..', 'practice', name), 'utf8');

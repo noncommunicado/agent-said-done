@@ -23,7 +23,7 @@ test('every thing of the sheet is drawn on a wide and on a narrow stage', () => 
 });
 
 test('the sheet shows every thing', () => {
-  const helpers = ['signs', 'scribble', 'cardSize', 'frameSize', 'signSize', 'cabinetSize', 'photoSize', 'plugEnd', 'socket', 'trayFloor', 'deskTop', 'held', 'projectSize', 'spot', 'way', 'cloudHalf', 'boardSize', 'boardLeg'];
+  const helpers = ['signs', 'scribble', 'cardSize', 'frameSize', 'signSize', 'cabinetSize', 'photoSize', 'plugEnd', 'socket', 'trayFloor', 'deskTop', 'held', 'projectSize', 'spot', 'way', 'cloudHalf', 'boardSize', 'boardLeg', 'monitorSize', 'smallCabinetSize'];
   const text = Course.propSheet.map(([, items]) => String(items)).join('');
   for (const name of Object.keys(Course.props)) {
     if (!helpers.includes(name)) assert.match(text, new RegExp(`p\\.${name}\\(|p\\.${name},|row\\(`), name);
@@ -42,6 +42,8 @@ test('an unknown state is an error that names it', () => {
   assert.throws(() => cabinet(iso, at, { state: 'broken' }), /cabinet: no state "broken"/);
   assert.throws(() => cabinet(iso, at, { state: 'drawer', out: 4 }), /cabinet: drawer 4, 1 to 3 are possible/);
   assert.throws(() => door(iso, at, { state: 'ajar' }), /door: no state "ajar"/);
+  assert.throws(() => Course.props.toolBox(iso, at, { tool: 'saw' }), /toolBox: no tool "saw"/);
+  assert.throws(() => Course.props.arrived(iso, at, { kind: 'mail' }), /arrived: no kind "mail"/);
 });
 
 test('a record says the program, the version and the outcome, or one short text', () => {

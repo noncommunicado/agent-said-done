@@ -88,7 +88,16 @@
     ['Облачко с рисунком', (iso, p) => [p.robot(iso, [2.6, 1.6, 0]), p.cloud(iso, [2.6, 1.6, 2.3], { side: 'left', size: 2.4, draw: pen => p.signs.ok(pen, 0, 0, 14) })]],
     ['Неудачная правка и черновики', (iso, p) => [p.draft(iso, [1, 0.8, 0], { title: 'Правка', size: [2.2, 1.8], struck: true }), p.crumple(iso, [1, 3.2, 0]), p.crumple(iso, [1.8, 3.4, 0], { side: -1 })]],
     ['Доска со списком проверок', (iso, p) => p.board(iso, [1, 0.6, 0], { title: 'Проверки', rows: [{ text: 'Первая', done: true }, { text: 'Вторая' }], foot: { text: 'Принято', lost: true } })],
-    ['Вы отмечаете пункт, штамп ждёт', (iso, p) => [p.writer(iso, [2.4, 1, 0]), p.stamp(iso, [1.6, 2.8, 0])]]
+    ['Вы отмечаете пункт, штамп ждёт', (iso, p) => [p.writer(iso, [2.4, 1, 0]), p.stamp(iso, [1.6, 2.8, 0])]],
+    ['Сайт на мониторе', (iso, p) => p.monitor(iso, [1.6, 1, 0], { title: 'Сайт', width: 2 })],
+    ['Программа, в которой работает агент', (iso, p) => [p.program(iso, [0.4, 0.3, 0]), p.robot(iso, [1.7, 2, 0.2])]],
+    ['MCP-сервер: ящик с инструментами', (iso, p) => [p.toolBox(iso, [0.2, 2.2, 0], { tool: 'page' }), p.toolBox(iso, [2, 0.6, 0], { accent: true })]],
+    ['Дорога с остановками', (iso, p) => [p.road(iso, [[0, 0.6], [3.6, 0.6], [3.6, 4]]), p.stopNumber(iso, [0, 0.6], 1), p.stopNumber(iso, [3.6, 0.6], 2)]],
+    ['Робот с вашим пропуском', (iso, p) => p.passRobot(iso, MIDDLE)],
+    ['Роботу нельзя', (iso, p) => [p.wall(iso, [1.6, 0.6, 0], { length: 2.4, height: 2.4 }), p.noRobots(iso, [1.95, 1.05, 0.6], { size: 1.5 })]],
+    ['Проверено по списку', (iso, p) => p.checklist(iso, [2, 1.2, 0])],
+    ['Узкая картотека ELK: закрыта и открыта', (iso, p) => [p.smallCabinet(iso, [0.3, 2, 0]), p.smallCabinet(iso, [2, 0, 0], { open: true })]],
+    ['Что вернул инструмент: код, страница сайта, реальные записи', (iso, p) => ['code', 'site', 'real'].map((kind, i) => p.arrived(iso, [2, 2.8 - i * 1.2, 0], { kind }))]
   ];
 
   if (typeof document === 'undefined') return;
