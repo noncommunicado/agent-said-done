@@ -58,7 +58,7 @@
         pass ? '' : pen.rect('paper', -16, -57, 22, 13, 4) + pen.oval('dark', -10, -50.5, 2.4) + pen.path('line', 'M-4 -50.5L2 -50.5'),
         pass ? pen.path('line bold', 'M-14 -72L0 -52L15 -72') + badge(pen, 0, -54) : '',
         // The head: a case with a screen, ears and an aerial.
-        pen.path('line bold', 'M1 -118L1 -128'), pen.oval('shade', 1, -131, 5.5),
+        pen.rect('dark bare', -1, -130, 4, 14), pen.oval('shade', 1, -131, 5.5),
         pen.rect('dark', -42, -104, 10, 18, 4), pen.rect('dark', 34, -104, 10, 18, 4),
         pen.rect('paper', -36, -119, 74, 48, 15),
         pen.path('side bare', 'M37.500 -102L37.500 -86Q37.500 -71.5 23 -71.5L2 -71.5Q33 -75 37.500 -102Z'),
@@ -104,10 +104,10 @@
         pen.path('hatch', 'M3 -36.5L21 -54.5M10 -37L20.500 -47.5M-3 -37L21.500 -61.5'),
         pen.path('paper', 'M-8 -96L-8 -92Q0 -84 8 -92L8 -96Z'),
         pass ? pen.path('line bold', 'M-9 -92L0 -73L9 -92') + badge(pen, 0, -74) : '',
-        pen.path('paper', 'M-14 -118L14 -118L14 -106Q14 -91 0 -91Q-14 -91 -14 -106Z'),
+        pen.path('paper', 'M-14 -123L14 -123L14 -106Q14 -91 0 -91Q-14 -91 -14 -106Z'),
         pen.oval('ink bare', 0, -109, 1.9), pen.oval('ink bare', 9, -109, 1.9),
         pen.path('line', 'M1 -101Q5 -97 9 -101'),
-        pen.path(colleague ? 'shade' : 'dark', 'M-16 -104Q-21 -136 0 -137Q20 -137 16 -112Q12 -121 2 -120Q-8 -119 -11 -112Q-12 -106 -13 -104Z'),
+        pen.path(colleague ? 'shade' : 'dark', 'M-15 -103Q-21 -114 -17 -125Q-12 -138 3 -137Q19 -136 17 -119L14.5 -110Q14 -117 9 -120Q0 -113 -10 -113.5Q-11 -108 -12 -103Z'),
         holds ? HELD[holds](pen, near[1][0] + 2, near[1][1]) : '',
         arm(pen, [17, -84], near), pen.oval('paper', ...near[1], 5.2)
       ].join('')

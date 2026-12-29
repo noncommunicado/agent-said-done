@@ -251,7 +251,7 @@
   props.plug = function plug(iso, [x, y, z], { axis = 'x', size = 0.42, accent = false } = {}) {
     const along = (from, length, side, wide, up, tall) => (axis === 'x' ? { at: [x + from, y + side, z + up], size: [length, wide, tall] } : { at: [x + side, y + from, z + up], size: [wide, length, tall] });
     return iso.group(
-      [-1, 1].map(side => iso.prism({ ...along(0, 0.2, side * size * 0.25 - 0.04, 0.08, -0.04, 0.08), hatch: false })),
+      [-1, 1].map(side => iso.prism({ ...along(0, 0.22, side * size * 0.25 - 0.05, 0.1, -0.05, 0.1), axis, radius: 0.05, hatch: false })),
       iso.prism({ ...along(0.2, size * 1.1, -size / 2, size, -size / 2, size), axis, radius: size * 0.3, tone: accent ? 'accent' : 'dark', hatch: false })
     );
   };

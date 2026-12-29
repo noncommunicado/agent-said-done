@@ -39,6 +39,7 @@
   // ---------- A record of the log ----------
 
   const FAILED = 'сбой';
+  const SIDE = 8; // units on both sides of the words
 
   // A record says the program and its version, or one short text, for example the number of an event.
   function cardWords(iso, { name = 'NetPult', version = null, outcome = '', text = '' }) {
@@ -50,7 +51,7 @@
 
   // One size for all cards of a picture, in steps of the grid: { width, height, thick }.
   props.cardSize = (iso, cards) => ({
-    width: iso.onFace(Math.max(...cards.map(card => cardWords(iso, card).width)) + 2 * PAD),
+    width: iso.onFace(Math.max(...cards.map(card => cardWords(iso, card).width)) + 2 * SIDE),
     height: iso.onFace((cards.some(card => !card.text) ? 2 : 1) * rowOf(iso) + 1.4 * PAD),
     thick: iso.grid(4)
   });
@@ -64,6 +65,7 @@
     const words = cardWords(iso, record);
     const lost = state === 'lost';
     const tone = lost ? 'text' : 'ink';
+    const halo = state === 'struck';
     return iso.prism({
       at, size: stand(axis, width, height, lost ? 0 : thick), axis, radius: iso.grid(5), tone: lost ? 'none' : accent ? 'accent' : 'paper', front: 'top', hatch: false,
       face(pen, w, h) {
@@ -72,10 +74,10 @@
         const from = w / 2 - words.second / 2;
         return [
           pen.plate(lost ? 'lost' : 'none bare', 0, 0, w, h, 5),
-          state === 'struck' ? strike(pen, w, h) : '',
-          words.name ? pen.text(words.name, w / 2, second - row, { tone }) : '',
-          pen.text(words.number, from + words.strong / 2, second, { strong: true, tone }),
-          record.outcome === 'failed' ? pen.text(FAILED, from + words.second - iso.measure(FAILED) / 2, second, { tone }) : '',
+          halo ? strike(pen, w, h) : '',
+          words.name ? pen.text(words.name, w / 2, second - row, { tone, halo }) : '',
+          pen.text(words.number, from + words.strong / 2, second, { strong: true, tone, halo }),
+          record.outcome === 'failed' ? pen.text(FAILED, from + words.second - iso.measure(FAILED) / 2, second, { tone, halo }) : '',
           record.outcome === 'ok' ? signs.tick(pen, from + words.second - 6, second) : '',
           mark ? signs[mark](pen, w + 2, -3, 9) : ''
         ].join('');

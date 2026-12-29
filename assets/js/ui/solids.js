@@ -61,8 +61,8 @@
         return own.path(name, `M${ax1 - uy} ${ay1 + ux}C${ax1 - uy - ux * k} ${ay1 + ux - uy * k} ${ax1 + uy - ux * k} ${ay1 - ux - uy * k} ${ax1 + uy} ${ay1 - ux
         }L${bx + uy} ${by - ux}C${bx + uy + ux * k} ${by - ux + uy * k} ${bx - uy + ux * k} ${by + ux + uy * k} ${bx - uy} ${by + ux}Z`.replace(/-?\d+\.?\d*e-\d+/g, '0'));
       },
-      text(words, tx, ty, { strong = false, anchor = 'middle', tone = 'ink' } = {}) {
-        return `<text class="ink__words ink__words--${tone}${strong ? ' ink__words--strong' : ''}${anchor === 'start' ? ' ink__words--start' : ''}" x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}">${esc(words)}</text>`;
+      text(words, tx, ty, { strong = false, anchor = 'middle', tone = 'ink', halo = false } = {}) {
+        return `<text class="ink__words ink__words--${tone}${strong ? ' ink__words--strong' : ''}${halo ? ' ink__words--halo' : ''}${anchor === 'start' ? ' ink__words--start' : ''}" x="${ax(tx)}" y="${ay(ty)}" dy="${baseline}">${esc(words)}</text>`;
       }
     };
     return own;
