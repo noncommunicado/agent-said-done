@@ -35,11 +35,11 @@
   const PROGRAM_TEXT = ['python', 'diff'];
 
   // One line of code as HTML that wraps in good places: program text after a bracket or before a call,
-  // plain text around options (--input) and names of computers (PC-021), not inside them.
+  // plain text around options (--input) and names of computers (PC-021), not inside them and not before a comma.
   function lineHtml(text, lang) {
     const html = paint(text, lang);
     if (PROGRAM_TEXT.includes(lang)) return html.replaceAll('(', '(<wbr>').replaceAll(').', ')<wbr>.');
-    return lang === 'text' ? html.replace(/--[\w-]+(?:=\w+)?|\b[A-Z]{2,}-\d+/g, '<span class="keep">$&</span>') : html;
+    return lang === 'text' ? html.replace(/(?:--[\w-]+(?:=\w+)?|\b[A-Z]{2,}-\d+)[,.;:!?»)]*/g, '<span class="keep">$&</span>') : html;
   }
 
   // code: { title, lang: 'python' | 'json' | 'text' | 'diff', lines, highlight: [numbers from 1], explain, copy }

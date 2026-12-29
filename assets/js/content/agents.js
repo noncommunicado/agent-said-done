@@ -69,7 +69,7 @@
           place('В файле <code>.claude/settings.json</code>, строка <code>"blockReadsOutsideWorkingDirectories": true</code> в разделе <code>permissions</code>.', 'https://code.claude.com/docs/en/permissions#block-file-tool-reads-and-writes-outside-the-working-directories')),
         item('diff',
           place('Кнопка <strong>Changes</strong> (изменения) вверху сессии.', `${CLAUDE}desktop#review-changes-with-diff-view`),
-          place('<strong>Ctrl+Shift+P</strong>, <strong>Claude Code: Review Session Changes</strong>. Может показать не все файлы, поэтому сверьтесь с <code class="keep">git status -u</code>.', `${CLAUDE}vs-code-guide#review-a-sessions-changes`)),
+          place('<strong>Ctrl+Shift+P</strong>, <strong>Claude Code: Review Session Changes</strong>. Может показать не все файлы, поэтому сверьтесь с <span class="keep"><code>git status -u</code>.</span>', `${CLAUDE}vs-code-guide#review-a-sessions-changes`)),
         item('rules-file',
           place('Файл <code>CLAUDE.md</code> в папке проекта. Если его нет, агент читает <code>AGENTS.md</code>.', `${CLAUDE}memory#claude-md-files`),
           place('Файл <code>CLAUDE.md</code> в папке проекта. Его можно открыть рядом с кодом.', `${CLAUDE}memory#claude-md-files`)),
