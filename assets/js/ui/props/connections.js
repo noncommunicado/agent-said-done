@@ -46,14 +46,6 @@
     });
   };
 
-  // A switch on a small box.
-  props.toggle = function toggle(iso, at, { axis = 'x', on = false } = {}) {
-    return iso.prism({
-      at, size: axis === 'x' ? [0.25, 0.6, 0.95] : [0.6, 0.25, 0.95], axis, radius: 0.08, hatch: false,
-      face: (pen, w, h) => pen.rect('dark-shade', w / 2 - 7, h * 0.16, 14, h * 0.68, 7) + pen.oval(on ? 'accent' : 'side', w / 2, h * (on ? 0.32 : 0.68), 6)
-    });
-  };
-
   // ---------- The program an agent works in: a window with a talk, and a floor before it ----------
 
   props.program = function program(iso, [x, y, z], { size: [w, d, h] = [2.4, 3.4, 2.9] } = {}) {
