@@ -32,7 +32,7 @@ test('every view and state is drawn on a wide and on a narrow stage, with a name
       assert.doesNotMatch(html, /NaN|undefined|Infinity|null/, `${props.view}, narrow: ${narrow}`);
       assert.match(html, /<svg[^>]* role="img" aria-labelledby="[^"]+" aria-describedby="[^"]+"/);
       assert.equal(html.match(/<title[^>]*>([^<]*)/)[1], props.title);
-      assert.ok(description(html).startsWith(props.desc), description(html));
+      assert.ok(description(html).startsWith((narrow && props.descNarrow) || props.desc), description(html));
       assert.doesNotMatch(html, /<animate|<style|style=/);
     }
   }
@@ -84,6 +84,14 @@ test('a record shows its fields, and the code of the event is marked', () => {
   }
 });
 
+test('a phone is told about the things that are drawn there', () => {
+  assert.ok(description(draw(way, true)).startsWith(way.descNarrow));
+  const arrows = html => [...html.matchAll(/data-from="(\w+)" data-to="(\w+)"/g)].map(([, from, to]) => `${from} ${to}`);
+  assert.deepEqual(arrows(draw(way)), ['collector cabinet', 'second cabinet', 'cabinet screen']);
+  assert.deepEqual(arrows(draw(way, true)), ['collector cabinet', 'cabinet screen']);
+  for (const narrow of [false, true]) assert.deepEqual(arrows(draw(drawer, narrow)), ['cabinet record']);
+});
+
 test('nothing in the scene moves by itself', () => {
   const css = fs.readFileSync(path.join(root, 'assets/css/components.css'), 'utf8') + fs.readFileSync(path.join(root, 'assets/css/layout.css'), 'utf8');
   const rules = [...css.matchAll(/([^{}]*logway[^{}]*)\{([^}]*)\}/g)];
@@ -91,10 +99,10 @@ test('nothing in the scene moves by itself', () => {
   for (const [, selector, body] of rules) assert.doesNotMatch(body, /animation|transition/, selector);
 });
 
-test('the button in a browser: it keeps the focus, a double click is one click, and the state stays when the stage changes', t => {
+test('the button in a browser: it keeps the focus, a double click is one click, the arrows touch their things, and the state stays when the stage changes', t => {
   const run = spawnSync(process.execPath, [path.join(root, 'tools', 'layout_audit.mjs'), '--inject', fixture('logway-chapter.js'), '--inject', fixture('logway-behaviour.js'),
-    '--routes', '#/97/2', '--widths', '320,1280,1366x640', '--themes', 'dark'], { encoding: 'utf8' });
+    '--routes', '#/97/2,#/97/3', '--widths', '320,1280,1366x640', '--themes', 'dark'], { encoding: 'utf8' });
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stderr, /^0 violations, 12 views checked/); // the page, the erased journal and two checks at three widths
+  assert.match(run.stderr, /^0 violations, 24 views checked/); // two pages, the erased journal and five checks at three widths
 });

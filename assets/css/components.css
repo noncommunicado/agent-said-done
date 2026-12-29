@@ -849,6 +849,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .logway__picture { display: grid; justify-items: center; min-height: 0; }
 .logway__picture > .art--narrow { max-width: var(--scene-narrow-width); }
 .logway__controls { display: grid; justify-items: center; gap: var(--space-8); }
+.logway__arrow .iso__path:not(.iso__path--accent) path { stroke: var(--art-arrow); }
 .logway__status { min-height: calc(2em * var(--leading-snug)); font-size: var(--size-sm); line-height: var(--leading-snug); text-align: center; text-wrap: balance; } /* room for two lines, so nothing moves */
 .logway--narrow .logway__controls { width: 100%; max-width: var(--scene-narrow-width); margin-inline: auto; justify-items: stretch; }
 @media (max-width: 22.5em) {

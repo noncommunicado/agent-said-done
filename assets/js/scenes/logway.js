@@ -8,7 +8,8 @@
 //   captions: { gone, person }
 // }
 // «path»: the way of a copy, and a button that erases the journal. props: {
-//   view: 'path', title, desc, server, log, records, erased: 'Журнал очищен',
+//   view: 'path', title, desc, descNarrow, server, log, records, erased: 'Журнал очищен',
+//                                            descNarrow: the same for a phone, where one collector stands for all
 //   collector: 'Сборщик', store: 'Elasticsearch', screen: 'Kibana'   the names on the things
 //   button: ['Очистить журнал безопасности', 'Вернуть записи'], status: [before, after]
 // }
@@ -22,10 +23,26 @@
   const { esc } = Course.ui;
   const papers = texts => texts.map(text => ({ text }));
 
-  // An arrow through the air takes only the room of its line, not of the whole block between its ends.
-  function arc(iso, from, till, options) {
-    const middle = from.map((value, i) => (value + till[i]) / 2 + (i === 2 ? options.rise : 0));
-    return { ...iso.hop(from, till, options), flat: () => [from, middle, till].map(Course.solids.project) };
+  // An arrow from thing to thing. It takes only the room of its line, not of the whole block between its ends.
+  // from, to: names of the things it joins; tests check that both ends touch them.
+  const FRONT = 1000;
+  function arrow(iso, from, to, [start, end], { rise = 0, accent = false } = {}) {
+    const middle = start.map((value, i) => (value + end[i]) / 2 + (i === 2 ? rise : 0));
+    const line = iso.hop(start, end, { rise, accent });
+    return {
+      ...line,
+      min: [FRONT, FRONT, FRONT], // drawn after all things: its head is never behind one
+      max: [FRONT, FRONT, FRONT],
+      flat: () => [start, middle, end].map(Course.solids.project),
+      draw: (to_, unit) => `<g class="logway__arrow" data-from="${from}" data-to="${to}">${line.draw(to_, unit)}</g>`
+    };
+  }
+  const thing = (name, item) => ({ ...item, draw: (to, unit) => `<g data-thing="${name}">${item.draw(to, unit)}</g>` });
+
+  // The place of the server behind its journal, over the left end of it: the outlines of erased records do not cross it.
+  function behind(iso, journal, log, tower) {
+    const front = journal[0] - log.height - iso.grid(8);
+    return [front - tower[0], front - tower[0] - tower[1] - journal[0] + journal[1] + log.width - iso.grid(8), 0];
   }
 
   // ---------- «cleared» ----------
@@ -34,21 +51,22 @@
     const { props } = Course;
     const sheets = [...Array.from({ length: gone }, () => ({ gone: true })), ...papers(records)];
     return iso.drawing({
-      title, desc,
+      title, desc, art: narrow ? 420 : 0,
       items() {
-        const machine = { label: server, deep: narrow ? iso.grid(34) : 1.5 };
+        const u = iso.grid;
+        const machine = { label: server, deep: narrow ? u(34) : 1.5 };
         const [deep, width] = props.towerSize(iso, machine);
         const size = props.journalSize(iso, { sheets, title: log });
-        const place = [deep + iso.grid(12), 0, 0];
-        const person = [place[0] + size.deep + 1.6, -0.5, 0];
+        // The server stands where the outlines of erased records do not cross it: beside the journal, on a phone behind it.
+        const tower = narrow ? behind(iso, [0, 0, 0], size, [deep, width]) : [0.35, -width - 0.35, 0];
+        const person = [size.deep + 2.9, -width * 0.5 - 0.6, 0];
         return [
-          props.tower(iso, [0, (size.width - width) / 2, 0], machine), props.journal(iso, place, { sheets, title: log }),
+          props.tower(iso, tower, machine), props.journal(iso, [0, 0, 0], { sheets, title: log }),
           !narrow && [
-            props.person(iso, person, { pose: 'think', facing: 'left' }), props.notebook(iso, [person[0] + 1.1, person[1] - 0.9, 0], { axis: 'x', rows: question }),
+            props.person(iso, person, { pose: 'think', facing: 'left' }), props.notebook(iso, [person[0] + 1.1, person[1] - 1.5, 0], { axis: 'x', rows: question }),
             iso.callout({ to: [person[0], person[1], 0.2], text: captions.person, side: 'bottom' })
           ],
-          // to the upper outline, where nothing stands behind it
-          iso.callout({ to: [place[0] + iso.grid(4), iso.grid(24), size.height], text: captions.gone, side: 'top', accent: true })
+          iso.callout({ to: [u(4), narrow ? u(20) : size.width * 0.75, size.height], text: captions.gone, side: 'top', accent: true })
         ];
       }
     });
@@ -56,69 +74,77 @@
 
   // ---------- «path» ----------
 
-  // Where things stand. Both return the places of all things and the ends of the arrows; no laptop: there is no room for it.
+  // Where things stand, and the two ends of every arrow.
   // On a wide stage the cabinet is at the back, the machines are to the left of it, the screen is to the right.
-  function wideWay(iso, { tower, log, store, tray, screen }) {
+  function wideWay(iso, { tower, log, store, tray, far, screen }) {
     const front = store.size[0] + store.reach + 0.08;
-    const box = [store.size[0] + 1.6, store.breadth + 0.55, 0];
-    const journal = [box[0] - log.deep - 0.35, box[1] + tray[1] * 0.84, 0];
-    const far = [box[0] + tray[0] + 1.35, box[1], 0];
-    const monitor = [front + 1.2, -0.75, 0];
-    const lane = store.breadth * 0.7;
-    const edge = x => [x, store.breadth - 0.1, store.top + 0.1];
+    const box = [store.size[0] + 1.5, store.breadth + 1.3, 0];
+    const journal = [box[0] - log.deep - 0.4, box[1] + tray[1] * 0.84, 0];
+    const second = [box[0] + tray[0] + 2, box[1] - 0.1, 0];
+    const monitor = [front + 2, 0.45, 0];
+    const side = (x, up) => [x, store.breadth + 0.06, store.low + (store.top - store.low) * up]; // of the drawer
+    const corner = ([x, y], [deep, , high]) => [x + deep, y - 0.04, high * 0.9]; // the right corner of a tray
     return {
-      journal, box, far, monitor,
-      server: [journal[0] - tower[0] - 0.15, journal[1], 0],
-      laptop: [far[0], far[1] + tray[1] + 0.35, 0],
-      into: [edge(store.size[0] + store.reach * 0.6), edge(front - 0.55)],
-      toScreen: iso.path([[front + 0.15, lane, 0], [monitor[0] + 0.35, lane, 0], [monitor[0] + 0.35, monitor[1] + screen[1] * 0.75, 0]])
+      journal, box, second, monitor,
+      server: behind(iso, journal, log, tower),
+      laptop: [second[0] - 0.1, second[1] + far[1] + 0.3, 0],
+      copies: [corner(box, tray), side(store.size[0] + store.reach * 0.62, 0.3)],
+      others: [corner(second, far), side(front - 0.25, 0.1)],
+      found: [[front + 0.04, store.breadth * 0.8, store.low + 0.05], [monitor[0] + 0.5, monitor[1] + screen[1] / 2 + 0.58, 0.04]]
     };
   }
 
-  // On a phone they stand one under another: the server, the cabinet, the screen.
-  function narrowWay(iso, { tower, log, store, tray, screen }) {
+  // On a phone the way goes down: the machines, the collector, the cabinet, the screen.
+  function narrowWay(iso, { tower, log, store, tray, screen, laptop }) {
     const u = iso.grid;
     const front = store.size[0] + store.reach + 0.08;
     // Up in the picture is less x and less y together. place(aside, up): aside = x - y, up = -(x + y).
     const place = (aside, up) => [(aside - up) / 2, (-up - aside) / 2, 0];
-    // The journal has the left edge of the cabinet and stands behind it so far that nothing of it is hidden.
-    const journal = place(log.width - store.breadth, log.width - store.breadth + 2 * (store.height + log.deep) + u(6));
-    const box = place(front - tray[0], 2 * store.height + u(20));
-    const monitor = [store.size[0] + u(70), store.breadth + u(10), 0];
-    const middle = monitor[1] + screen[1] / 2;
+    const GAP = u(14); // between the journal and the cabinet
+    // The journal has the left edge of the cabinet and stands behind it so far that there is a gap between them.
+    const journal = place(log.width - store.breadth, log.width - store.breadth + 2 * (store.height + log.deep + GAP));
+    // The collector stands to the right of the cabinet, over the records.
+    const box = place(store.size[0] + u(4) + tray[1], u(150) + tray[0] + tray[1]);
+    const server = place(log.width - store.breadth + tower[1] + u(30), u(290) + tower[0] + tower[1]);
+    const monitor = [front + u(60), u(56), 0];
     return {
-      journal, box, monitor,
-      server: [journal[0] - tower[0] - u(6), journal[1], 0],
-      into: [[front - u(9), u(5), store.top + u(8)]],
-      toScreen: iso.path([[front + u(14), store.breadth * 0.62, 0], [front + u(14), middle, 0], [monitor[0] + screen[0] + u(8), middle, 0]])
+      journal, box, monitor, server,
+      laptop: place(-store.breadth + laptop + u(8), u(512) + laptop),
+      copies: [[box[0] + tray[0], box[1] + u(12), u(3)], [front - u(17), u(16), store.top]],
+      found: [[front, store.breadth - u(22), store.low + u(2)], [monitor[0] + u(18), monitor[1] + screen[1] + u(7), screen[2] * 0.62]]
     };
   }
 
-  function way({ title, desc, server, log, records, erased, collector, store: name, screen: screenName, status }, { iso, narrow, state }) {
+  function way({ title, desc, descNarrow = desc, server, log, records, erased, collector, store: name, screen: screenName, status }, { iso, narrow, state }) {
     const { props } = Course;
     const isErased = Boolean(state.erased);
     const left = [...records.map(text => ({ text, gone: isErased })), ...(isErased ? papers([erased]) : [])];
     const all = papers([...records, erased]);
     return iso.drawing({
-      title, desc: `${desc}. ${status[Number(isErased)]}`, art: narrow ? 640 : 470,
+      title, desc: `${narrow ? descNarrow : desc}. ${status[Number(isErased)]}`, art: narrow ? 660 : 470,
       items() {
-        const deep = narrow ? iso.grid(32) : 1.2;
+        const u = iso.grid;
         const spine = narrow ? log.slice(0, 1) : log; // the button under the picture says the whole name
-        const box = { label: collector, deep };
-        const cabinet = { records: isErased ? all : papers(records), room: all.length, drawers: 2, deep: narrow ? iso.grid(24) : 1.1, title: name, accent: isErased };
-        const machine = { label: server, deep };
-        const screen = narrow ? { width: iso.grid(100), height: iso.grid(82), title: screenName } : { width: 3.2, height: 2.2, title: screenName };
+        const box = { label: collector, deep: narrow ? u(26) : 1.2 };
+        const second = { copies: 2 }; // the same tray for the laptop: the word is on the first one
+        const cabinet = { records: isErased ? all : papers(records), room: all.length, drawers: 2, deep: narrow ? u(24) : 0.9, title: name, accent: isErased };
+        const machine = { label: server, deep: narrow ? u(32) : 0.9 };
+        const screen = narrow ? { width: u(98), height: u(80), title: screenName } : { width: Math.max(3.4, u(118)), height: Math.max(2.3, u(84)), title: screenName };
+        const laptop = narrow ? u(62) : Math.max(2.1, u(66));
         const size = props.journalSize(iso, { sheets: all, title: spine });
-        const tray = props.collectorSize(iso, box);
-        const at = (narrow ? narrowWay : wideWay)(iso, { tower: props.towerSize(iso, machine), log: size, store: props.archiveSize(iso, { ...cabinet, records: all }), tray, screen: props.monitorSize(iso, screen) });
-        // From the front of the tray on a phone, from the copies in it on a wide stage: the arrow does not cross the words.
-        const outOf = ([x, y], share = 0.6) => (narrow ? [x + tray[0] + iso.grid(3), y + iso.grid(4), 0] : [x + tray[0] * 0.55, y + tray[1] * share, tray[2] + 0.4]);
+        const at = (narrow ? narrowWay : wideWay)(iso, {
+          tower: props.towerSize(iso, machine), log: size, store: props.archiveSize(iso, { ...cabinet, records: all }),
+          tray: props.collectorSize(iso, box), far: props.collectorSize(iso, second), screen: props.monitorSize(iso, screen), laptop
+        });
         return [
-          props.archive(iso, [0, 0, 0], cabinet),
+          thing('cabinet', props.archive(iso, [0, 0, 0], cabinet)),
           props.tower(iso, at.server, machine), props.journal(iso, at.journal, { sheets: left, title: spine, width: size.width, room: all.length }),
-          props.collector(iso, at.box, box), arc(iso, outOf(at.box), at.into[0], { accent: !isErased, rise: narrow ? iso.grid(40) : 0.8 }),
-          at.laptop && [props.laptop(iso, at.laptop, { screen: 'logs', width: 1.7 }), props.collector(iso, at.far, { ...box, copies: 2 }), arc(iso, outOf(at.far, 0.2), at.into[1], { rise: 0.8 })],
-          props.monitor(iso, at.monitor, screen), at.toScreen
+          thing('collector', props.collector(iso, at.box, box)), props.laptop(iso, at.laptop, { screen: 'logs', width: laptop }),
+          at.second && thing('second', props.collector(iso, at.second, second)),
+          thing('screen', props.monitor(iso, at.monitor, screen)),
+          arrow(iso, 'collector', 'cabinet', at.copies, { accent: !isErased, rise: narrow ? 0 : 0.25 }),
+          at.others && arrow(iso, 'second', 'cabinet', at.others, { rise: 0.25 }),
+          arrow(iso, 'cabinet', 'screen', at.found, { rise: narrow ? u(4) : -Math.max(0.55, u(26)) })
         ];
       }
     });
@@ -153,17 +179,19 @@
         const u = iso.grid;
         const options = { title: store, drawers, state: 'drawer', out, contents: narrow ? [] : others.map(text => ({ text })), deep: narrow ? u(30) : 1.4 };
         const { size, step } = props.cabinetSize(iso, options);
-        const cabinet = props.cabinet(iso, [0, 0, 0], options);
+        const cabinet = thing('cabinet', props.cabinet(iso, [0, 0, 0], options));
         const front = cabinet.max[0] - 0.2; // without its shadow
         const [thick, width, height] = props.recordSize(iso, { rows: fields });
-        const place = narrow ? [front + u(116), size[1] - width + u(44), 0] : [front - 0.6, -width - 0.9, 0];
+        const place = narrow ? [front + u(130), size[1] - width + u(48), 0] : [front - 0.6, -width - 0.9, 0];
         const row = height / fields.length;
         const at = fields.findIndex(({ accent }) => accent);
         const low = size[2] - iso.onFace(iso.lineHeight() + 6) - out * step;
         return [
-          cabinet, props.record(iso, place, { rows: fields }),
+          cabinet, thing('record', props.record(iso, place, { rows: fields })),
           // taken out of the drawer
-          !narrow && arc(iso, [front - 0.7, 0.2, low + step + 0.1], [place[0], place[1] + width + 0.12, height * 0.55], { rise: 0.6 }),
+          arrow(iso, 'cabinet', 'record', narrow
+            ? [[front - u(12), u(8), low + step * 0.62], [place[0], place[1] + u(34), height]]
+            : [[size[0] + (front - size[0]) * 0.42, 0.2, low + step * 0.65], [place[0] + thick, place[1] + width + 0.12, height * 0.5]], { rise: narrow ? u(14) : 0.6 }),
           iso.callout({ to: [front, size[1] * (narrow ? 0.94 : 0.75), low + step * 0.2], text: captions.index, side: 'bottom' }),
           !narrow && iso.callout({ to: [place[0] + thick, place[1] + width * 0.4, height], text: captions.record, side: 'top' }),
           iso.callout({ to: [place[0] + thick, place[1] + u(4), height - (at + 0.5) * row], text: captions.code, side: 'bottom', accent: true })

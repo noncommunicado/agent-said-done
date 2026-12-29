@@ -19,7 +19,32 @@
   // A click of a mouse: detail says which one of a pair it is.
   const click = detail => button().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: 100, clientY: 100 }));
 
+  // Both ends of every arrow are at the things it joins, and the head is not hidden.
+  const NEAR = 9; // units of the drawing
+  function arrowsTouch() {
+    const svg = find('.scene .art');
+    const point = (x, y) => Object.assign(svg.createSVGPoint(), { x, y });
+    const touches = (name, { x, y }) => [...svg.querySelectorAll(`[data-thing="${name}"] .iso path`)].some(shape => [0, NEAR / 2, NEAR].some(radius =>
+      Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some(turn => shape.isPointInFill(point(x + radius * Math.cos(turn), y + radius * Math.sin(turn))))));
+    const arrows = [...svg.querySelectorAll('.logway__arrow')];
+    ok(arrows.length, 'arrows');
+    for (const el of arrows) {
+      const { from, to } = el.dataset;
+      const [line] = el.querySelectorAll('path');
+      const length = line.getTotalLength();
+      ok(length > 30, `the arrow from ${from} is long enough to be seen, got ${length.toFixed()}`);
+      ok(touches(from, line.getPointAtLength(0)), `the arrow begins at ${from}`);
+      ok(touches(to, line.getPointAtLength(length)), `the arrow from ${from} ends at ${to}`);
+      ok(!el.nextElementSibling?.matches('g:not(.logway__arrow):has(.iso)'), 'nothing is drawn over the arrow');
+    }
+  }
+
   Course.auditStates ||= [];
+  Course.auditStates.push(
+    { route: '#/97/2', name: 'check: arrows', run: arrowsTouch },
+    { route: '#/97/2', name: 'check: arrows, journal erased', run() { button().click(); arrowsTouch(); } },
+    { route: '#/97/3', name: 'check: arrows', run: arrowsTouch }
+  );
   Course.auditStates.push(
     {
       route: '#/97/2',

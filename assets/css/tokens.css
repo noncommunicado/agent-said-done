@@ -33,6 +33,7 @@
   --art-hatch: #7d786d;
   --art-floor: #1e2126;
   --art-line: #6d717a;
+  --art-arrow: #a8a59d; /* an arrow that carries the meaning: 4.5:1 on the card, 3:1 on a shadow */
   --art-dark: #565a64;
   --art-dark-side: #41444d;
   --art-dark-shade: #33363d;
@@ -166,6 +167,7 @@
   --art-hatch: #a39c8d;
   --art-floor: #eee9de;
   --art-line: #85817a;
+  --art-arrow: #5c5952;
   --art-dark: #595b62;
   --art-dark-side: #45474e;
   --art-dark-shade: #36383e;

@@ -24,7 +24,7 @@ test('every thing of the sheet is drawn on a wide and on a narrow stage', () => 
 
 test('the sheet shows every thing', () => {
   const helpers = ['signs', 'scribble', 'cardSize', 'frameSize', 'signSize', 'cabinetSize', 'photoSize', 'plugEnd', 'socket', 'trayFloor', 'deskTop',
-    'towerSize', 'monitorSize', 'journalSize', 'collectorSize', 'archiveSize', 'recordSize'];
+    'towerSize', 'monitorSize', 'journalSize', 'collectorSize', 'archiveSize', 'recordSize', 'putter'];
   const text = Course.propSheet.map(([, items]) => String(items)).join('');
   for (const name of Object.keys(Course.props)) {
     if (!helpers.includes(name)) assert.match(text, new RegExp(`p\\.${name}\\(|p\\.${name},|row\\(`), name);
@@ -76,5 +76,26 @@ test('a body shows three sides, a round one too, and the front keeps the size of
     const [a, b, c, d] = svg.match(/matrix\(([^)]*)\)/)[1].split(' ').map(Number);
     assert.ok(Math.abs(a * d - b * c - 1) < 0.01, `${axis}: ${a * d - b * c}`);
     assert.ok(Math.abs(Math.abs(a) / SLOPE - 1.0746) < 0.01);
+  }
+});
+
+test('the words of a sheet are whole above the sheet in front of it', () => {
+  const sheets = ['Неудачный вход', 'Вход'].map(text => ({ text }));
+  for (const [i, iso] of kits.entries()) {
+    const size = [18, 16][i]; // of the letters
+    const low = html => { // from the upper edge of a sheet to the lower ends of its letters
+      const [, y] = html.match(/<text[^>]* y="([\d.]+)"/);
+      return Number(y) + (0.35 + 0.22) * size;
+    };
+    const unit = iso.onFace(1);
+    const edge = iso.grid(3); // the thickness of the sheet in front, its upper side is seen too
+    const { rise } = Course.props.journalSize(iso, { sheets });
+    const { deep } = Course.props.journalSize(iso, { sheets });
+    const step = deep - Course.props.journalSize(iso, { sheets, room: 1 }).deep;
+    const { pace } = Course.props.archiveSize(iso, { records: sheets });
+    const lowest = low(drawn(iso, () => [Course.props.journal(iso, [0, 0, 0], { sheets })]));
+    for (const [name, room] of [['journal', rise + step], ['archive', pace]]) {
+      assert.ok(lowest <= (room - edge) / unit + 0.6, `${name}: letters down to ${lowest.toFixed(1)}, ${((room - edge) / unit).toFixed(1)} are free`);
+    }
   }
 });

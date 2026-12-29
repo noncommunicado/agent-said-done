@@ -6,7 +6,8 @@
   Course.props = Course.props || {};
   const { props } = Course;
 
-  const putter = ([x, y, z], axis) => (from, thick, side, wide, up, tall) => (axis === 'x' ? { at: [x + from, y + side, z + up], size: [thick, wide, tall] } : { at: [x + side, y + from, z + up], size: [wide, thick, tall] });
+  // A piece of a thing: how far from its back, how thick, how far from its side, how wide, how far from the floor, how high.
+  props.putter = ([x, y, z], axis) => (from, thick, side, wide, up, tall) => (axis === 'x' ? { at: [x + from, y + side, z + up], size: [thick, wide, tall] } : { at: [x + side, y + from, z + up], size: [wide, thick, tall] });
 
   // ---------- A server of the company: one tower case ----------
 
@@ -19,7 +20,7 @@
   };
   props.tower = function tower(iso, at, { axis = 'x', label = 'Сервер', deep = 1.5 } = {}) {
     const size = props.towerSize(iso, { axis, label, deep });
-    const put = putter(at, axis);
+    const put = props.putter(at, axis);
     const width = axis === 'x' ? size[1] : size[0];
     const height = size[2];
     const FOOT = 0.1;
@@ -53,7 +54,7 @@
     const top = head + 6;
     const under = top + line + 6;
     const hasRows = h - under > 44; // a small screen shows the columns only
-    const base = hasRows ? under + (h - under) * 0.52 : h - 7;
+    const base = Math.max(under, hasRows ? under + (h - under) * 0.52 : h - 7);
     const bars = [0.35, 0.2, 0.6, 1, 0.45, 0.7, 0.25];
     const bar = (w - 20) / bars.length;
     const rows = hasRows ? Math.floor((h - base - 5) / 8) : 0;
@@ -74,7 +75,7 @@
 
   props.monitorSize = (iso, { axis = 'x', width = 2.6, height = 1.75 } = {}) => (axis === 'x' ? [0.7, width, height + 0.45] : [width, 0.7, height + 0.45]);
   props.monitor = function monitor(iso, at, { axis = 'x', width = 2.6, height = 1.75, title = '' } = {}) {
-    const put = putter(at, axis);
+    const put = props.putter(at, axis);
     const RISE = 0.45; // from the ground to the screen
     return iso.group(
       iso.shadow([at[0] + 0.05, at[1] + 0.05, at[2]], axis === 'x' ? [0.8, width] : [width + 0.1, 0.8]),

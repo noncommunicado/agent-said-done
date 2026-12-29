@@ -6,12 +6,10 @@
 
   Course.props = Course.props || {};
   const { props } = Course;
-  const { scribble } = props;
+  const { putter, scribble } = props;
 
   const rowOf = iso => iso.lineHeight() * 0.92;
   const widest = (iso, texts, options) => Math.max(0, ...texts.map(text => iso.measure(text, options)));
-  // A piece of a thing: how far from its back, how thick, how far from its side, how wide, how far from the floor, how high.
-  const putter = ([x, y, z], axis) => (from, thick, side, wide, up, tall) => (axis === 'x' ? { at: [x + from, y + side, z + up], size: [thick, wide, tall] } : { at: [x + side, y + from, z + up], size: [wide, thick, tall] });
 
   // A sheet with one line of words at its upper edge, so that it can be read while other sheets stand in front of it.
   // gone: it was erased, only the outline of the part that the next sheet leaves free is there; free: the height of this part.
@@ -21,7 +19,7 @@
       ...place, axis, radius: iso.grid(4), tone: gone ? 'none' : accent ? 'accent' : 'paper', front: gone ? '' : 'top', hatch: false,
       face: (pen, w, h) => (gone
         ? pen.path('lost', `M0 ${free}L0 5Q0 0 5 0L${w - 5} 0Q${w} 0 ${w} 5L${w} ${free}`)
-        : (text ? pen.text(text, w / 2, 3 + row / 2) : '') + scribble(pen, 8, row + 9, w - 16, Math.floor((h - row - 10) / 7)))
+        : (text ? pen.text(text, w / 2, 1.5 + row / 2) : '') + scribble(pen, 8, row + 9, w - 16, Math.floor((h - row - 10) / 7)))
     });
   }
 
@@ -31,7 +29,7 @@
   // title: lines on the back of the journal, the dark board in front; [] for a board without words.
   // room: how many sheets it has a place for; width: at least this wide. Give both, and it stays the same when its sheets change.
   // The sheets stand like steps: the words of every one can be read. props.journalSize gives { width, deep, height, size }.
-  const STEP = 11; // units between the sheets
+  const STEP = 9; // units between the sheets
   props.journalSize = function journalSize(iso, { axis = 'x', sheets, title = [], width = 0, room = sheets.length }) {
     const row = rowOf(iso);
     const rise = iso.onFace(row + 5) - iso.grid(STEP); // with the step this is one line of words
@@ -84,17 +82,18 @@
   // props.cabinet shows up to three records. This is the same cabinet for any number of them: they stand closer to each other,
   // and their words are at the upper edge, like in the journal. One drawer is out, its front is as wide as the records.
   // records: { text, accent } from the oldest at the back; room: how many of them the drawer has a place for.
-  // out: which drawer, from 1; drawers: how many there are. accent: the drawer is what the step is about.
-  // props.archiveSize gives { size, breadth, reach (of the drawer), top (of the drawer) }.
+  // out: which drawer, from 1; drawers: how many there are. accent: the front of the drawer is orange, it is what the step is about.
+  // props.archiveSize gives { size, breadth, reach, low and top (of the drawer) }.
   props.archiveSize = function archiveSize(iso, { axis = 'x', records, room = records.length, drawers = 3, out = 1, deep = 1.2, title = 'ELK' }) {
     const breadth = Math.max(1.5, iso.onFace(widest(iso, records.map(({ text }) => text)) + 20), iso.onFace(iso.measure(title, { strong: true }) + 38));
     const step = Math.max(0.6, iso.grid(31));
     // The records of the upper drawer rise over it, so the name of the cabinet stands higher.
     const head = iso.onFace(iso.lineHeight() + 6) + (out === 1 ? iso.grid(18) : 0);
     const height = head + drawers * step + 0.08;
-    const pace = iso.onFace(rowOf(iso) + 2.5);
+    const pace = iso.onFace(rowOf(iso) + 5);
     const top = height - head - out * step + 0.62 * step;
-    return { breadth, step, head, height, pace, top, reach: room * pace + iso.grid(10), size: axis === 'x' ? [deep, breadth, height] : [breadth, deep, height] };
+    const low = height - head - out * step + 0.03;
+    return { breadth, step, head, height, pace, low, top, reach: room * pace + iso.grid(10), size: axis === 'x' ? [deep, breadth, height] : [breadth, deep, height] };
   };
   props.archive = function archive(iso, at, { axis = 'x', records, room = records.length, drawers = 3, out = 1, deep = 1.2, title = 'ELK', real = true, accent = false } = {}) {
     const { breadth, step, head, height, pace, top, reach, size } = props.archiveSize(iso, { axis, records, room, drawers, out, deep, title });
@@ -102,7 +101,7 @@
     const FRONT = 0.08;
     const tone = accent ? 'accent' : 'paper';
     const front = (i, from) => iso.prism({
-      ...put(from, FRONT, iso.grid(2), breadth - iso.grid(4), height - head - (i + 1) * step + 0.03, step - 0.06), axis, radius: 0.05, tone: from > deep ? tone : 'paper', front: from > deep && accent ? '' : 'left', hatch: false,
+      ...put(from, FRONT, iso.grid(2), breadth - iso.grid(4), height - head - (i + 1) * step + 0.03, step - 0.06), axis, radius: 0.05, tone: from > deep ? tone : 'paper', front: from > deep && accent ? 'top' : 'left', hatch: false,
       face: (pen, w, h) => pen.rect('paper', w / 2 - 14, h * 0.2, 28, 8, 1) + pen.limb('dark', [w / 2 - 12, h - 8], [w / 2 + 12, h - 8], 2.4)
     });
     const lock = real ? 11 : 0;
@@ -118,7 +117,7 @@
         // The dark place behind the drawer that is out.
         ? iso.prism({ ...put(deep, 0, iso.grid(2), breadth - iso.grid(4), height - head - out * step + 0.03, step - 0.06), axis, tone: 'dark', hatch: false })
         : front(i, deep))),
-      iso.prism({ ...put(deep, reach, iso.grid(4), breadth - iso.grid(8), height - head - out * step + 0.06, 0.62 * step - 0.06), tone, axis: 'z' }),
+      iso.prism({ ...put(deep, reach, iso.grid(4), breadth - iso.grid(8), height - head - out * step + 0.06, 0.62 * step - 0.06) }),
       records.map((item, i) => sheet(iso, put(deep + iso.grid(5) + i * pace, iso.grid(3), iso.grid(5), breadth - iso.grid(10), top, tall), axis, item)),
       front(out - 1, deep + reach)
     );
