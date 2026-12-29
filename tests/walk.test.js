@@ -83,8 +83,8 @@ test('a careful reader: every chapter, the results, a saved file and two tabs', 
 
 test('a careless reader who follows the feedback without thinking gets no credit in any variant', async t => {
   const done = await withChrome(async open => {
-    const page = await open('#/', { scripts });
     for (const { id, steps } of chapters) {
+      const page = await open('#/', { scripts }); // Chrome ignores more than 200 changes of the address in a row in one tab
       const { variants } = steps.find(step => step.task).task;
       for (const variant of variants.keys()) {
         for (const manner of ['nothing', 'everything', 'first', 'last']) {
