@@ -120,7 +120,7 @@ a.tree__item:hover { background: var(--card); }
 .home__data { gap: var(--space-12); }
 .home__progress { display: grid; gap: var(--space-8); }
 
-.map { display: grid; grid-auto-rows: 1fr; margin: var(--space-4) calc(-1 * var(--space-12)) calc(-1 * var(--space-12)); }
+.map { display: grid; margin: var(--space-4) calc(-1 * var(--space-12)) calc(-1 * var(--space-12)); }
 .map__row { display: grid; border-top: 1px solid var(--line); }
 .map__row:first-child { border-top: 0; }
 .map__item {
@@ -211,7 +211,7 @@ a.map__item:hover { background: var(--raised); }
   .map__item { grid-template-columns: auto minmax(0, 1fr) auto; }
   .map__item .badge { grid-row: auto; }
   .map__status { grid-column: auto; }
-  .map { margin-bottom: calc(-1 * var(--space-16)); }
+  .map { grid-auto-rows: 1fr; margin-bottom: calc(-1 * var(--space-16)); } /* on a phone one long title would make every row tall */
   .page, :is(.home, .prepare, .finish) > .card { padding: var(--space-24); } /* on a phone they keep the padding of any card */
 }
 
@@ -303,6 +303,7 @@ a.map__item:hover { background: var(--raised); }
   code, .code, .title, .brand { hyphens: manual; } /* a hyphen inside a command would look like a part of it */
   .pill { flex: 0 1 auto; border-radius: var(--radius-md); }
   .keep { display: inline; }
+  .finder__switches .keep, .finder__query .keep .keep { display: inline-block; }
   .brand .icon, .lesson__move .icon { display: none; }
   .header__tools { gap: 0; }
 

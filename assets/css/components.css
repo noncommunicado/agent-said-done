@@ -1009,6 +1009,8 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 
 .finder { display: grid; gap: var(--space-12); }
 .panel > .finder { padding: var(--space-12); }
+.panel--search:not(.panel--asked) > .panel__head { padding-inline: var(--space-12); }
+.finder--check .segments { grid-auto-columns: minmax(min-content, 1fr); }
 .finder__controls, .finder__screen { display: grid; gap: var(--space-12); align-content: start; min-width: 0; }
 .finder__set { display: grid; gap: var(--space-4); min-width: 0; padding: 0; border: 0; }
 .finder__set > legend { padding: 0; margin-bottom: var(--space-4); }
@@ -1021,6 +1023,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .finder__line > .icon { align-self: start; width: var(--space-16); height: calc(1em * var(--leading-snug)); color: var(--muted); } /* beside the first line */
 .finder__line code { line-height: inherit; }
 .finder__accent { color: var(--accent-text); }
+.finder__query [data-live] { display: block; } /* in the middle of the line, also where there is room for a longer query */
 .finder__head { display: grid; gap: var(--space-4); }
 .finder__scope { font-weight: var(--weight-strong); }
 .finder__status { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-12); font-variant-numeric: tabular-nums; }
@@ -1083,6 +1086,8 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .finder__asked .mark { padding: var(--space-8) var(--space-12); }
 .finder--task .finder__hits :is(li, .finder__names) { padding-inline: var(--space-8); }
 .finder .is-wrong { background-image: linear-gradient(var(--bad), var(--bad)); background-size: var(--border-strong) 100%; background-repeat: no-repeat; }
+.finder__asked.is-wrong { background-image: none; } /* the line of the search has a background of its own */
+.finder__asked.is-wrong .finder__line { border-color: var(--bad); border-left-width: var(--border-strong); }
 
 @media (forced-colors: active) {
   .finder__bar { background: CanvasText; }

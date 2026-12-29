@@ -110,3 +110,25 @@ test('the task cannot be guessed: of 11 808 searches 15 and 12 are right, all in
     assert.deepEqual(right.filter(({ conditions }) => conditions.length === 2), [rightAnswer(part)].map(({ period, conditions }) => ({ period, conditions: conditions.map(({ field, value }) => ({ field, value, not: false })) })));
   }
 });
+
+test('the words around the task say what its records say', () => {
+  for (const { goal, right, periods } of [FIRST, SECOND]) {
+    const [host, code] = right.conditions.map(({ value }) => value);
+    const { from, to } = periods.find(({ id }) => id === right.period);
+    const [start, end] = [from, to].map(time => search.clockOf(time, 0));
+    const what = { 4624: 'Успешные', 4625: 'Неудачные' }[code];
+    assert.equal(textOf(goal), `${what} входы на сервер ${host}. Время: ${textOf(start.date)}, с ${start.clock} до ${end.clock} по UTC.`);
+    const [office, until] = [from, to].map(time => search.clockOf(time));
+    const reason = textOf(right.reasons.period);
+    assert.ok(reason.startsWith(`${start.clock} по UTC`) && reason.endsWith(`${textOf(office.date)}, ${office.clock}–${until.clock}.`), reason);
+  }
+  assert.deepEqual(steps.records.facts.rows.map(([code, text]) => [textOf(code), text]), [['4624', 'успешный вход'], ['4625', 'неудачный вход'], ['1033', 'установщик Windows закончил установку'], ['1102', 'журнал безопасности очищен']]);
+});
+
+test('the glossary gives the codes and the hours as the chapter does', () => {
+  const of = id => Course.glossary.find(term => term.id === id);
+  assert.match(textOf(of('event-code').example), /4624 — успешный вход, 4625 — неудачный\./);
+  assert.match(textOf(of('kql').example), /event\.code: "4625" находит неудачные входы/);
+  const [utc, office] = [0, undefined].map(shift => search.clockOf(Date.parse('2026-03-02T23:31:00Z'), shift).clock);
+  assert.ok(textOf(of('utc').example).includes(utc) && textOf(of('utc').example).includes(office), of('utc').example);
+});

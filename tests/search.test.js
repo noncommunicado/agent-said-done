@@ -262,7 +262,7 @@ test('nothing found, and two values for one field', () => {
 test('too few records: no number and no name', () => {
   const given = answer('office', ...FIRST.right.conditions, eq('user.name', 'admin'));
   assert.deepEqual(check(FIRST, given).wrong.map(({ id }) => id), ['missed']);
-  assert.equal(whyOf(FIRST, given), 'Лишних записей нет, но нашлись не все нужные. Одно из условий отсекает и их.');
+  assert.equal(whyOf(FIRST, given), 'Лишних записей нет, но нашлись не все нужные. Одно из условий отсекает часть нужных.');
 });
 
 test('the summary has no numbers', () => {
