@@ -2,7 +2,7 @@
 //
 // «offer»: nothing is connected yet, a colleague holds out the plug of ELK. props: {
 //   strip    caption of the strip
-//   offered  caption of what the colleague offers
+//   offered  what the colleague offers, in words
 //   things:  { site, code, logs }   words on the things
 // }
 //
@@ -57,6 +57,7 @@
         const lying = (i, till) => [props.plug(iso, plugAt(i)), wire(iso, props.plugEnd(plugAt(i)), till)];
         const colleague = narrow ? [2.7, 0.1, 0] : [3.6, 1.3, 0];
         const hand = [colleague[0] - 1.05, colleague[1] + 0.55, 1.75];
+        const hanging = iso.cable([props.plugEnd(hand), [elkAt[0] + 0.3, side, 1.3]], { sag: 0.7 });
         const strips = props.hub(iso, [0, 0, 0], { ...hub, accent: true });
         return [
           ground(iso, [[-1.3, colleague[1] - 0.6], [colleague[0] + 0.7, hub.length + 0.3]], [[siteAt[0] - 0.3, elkAt[1] - 0.3], [elkAt[0] + cabinet.size[0] + 0.3, left + 0.3]]),
@@ -64,8 +65,9 @@
           props.monitor(iso, siteAt, { title: words.site }), lying(0, [siteAt[0], siteAt[1] + monitor[1] / 2, 0.1]),
           !narrow && [props.folder(iso, codeAt, { label: words.code, width: folder, height: folder * 0.72 }), lying(1, [codeAt[0], codeAt[1] + folder / 2, 0.1])],
           props.cabinet(iso, elkAt, { title: words.logs, drawers }),
-          props.person(iso, colleague, { colleague: true, pose: 'show', facing: 'left' }),
-          wire(iso, props.plugEnd(hand), narrow ? [elkAt[0], elkAt[1] + 1, 0.1] : [elkAt[0] + 0.1, side, 0.1]), props.plug(iso, hand),
+          // The wire of ELK hangs behind the colleague and touches no other wire.
+          narrow ? wire(iso, props.plugEnd(hand), [elkAt[0], elkAt[1] + 1, 0.1]) : { ...hanging, max: [hanging.max[0], colleague[1] - 0.5, hanging.max[2]] },
+          props.person(iso, colleague, { colleague: true, pose: 'show', facing: 'left' }), props.plug(iso, hand),
           iso.callout({ to: strips, text: strip, side: 'top', accent: true }),
           iso.callout(narrow ? { to: [elkAt[0] + cabinet.size[0], elkAt[1] + 0.8, 0.4], text: offered, side: 'bottom' } : { to: [colleague[0], colleague[1], 2.95], text: offered, side: 'top' })
         ];

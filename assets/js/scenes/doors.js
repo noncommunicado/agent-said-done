@@ -15,7 +15,7 @@
       desc: `Двери «${rooms[0]}» и «${rooms[1]}» открыты, дверь «${rooms[2]}» заперта. Робот стоит перед ними с вашим пропуском на шее`,
       art: narrow ? 330 : 430,
       items() {
-        const width = Math.max(narrow ? 1.3 : 1.5, ...rooms.map(text => iso.onFace(iso.measure(text, { strong: true }) + 6) - 0.28));
+        const width = Math.max(narrow ? 1.3 : 1.5, ...rooms.map(text => iso.onFace(iso.measure(text, { strong: true }) + (narrow ? 20 : 22)) - 0.28));
         const wall = narrow ? 0.65 : 1; // between the doors
         const over = Math.max(0.36, iso.onFace(iso.lineHeight() + 6));
         const high = DOOR + over + 0.25;
@@ -37,13 +37,13 @@
           iso.sheet(floor.map(point => [...point, 0]), 'iso__ground'),
           block(0, wall - 0.14, 0, high),
           froms.map((y, i) => [block(y + width + 0.14, wall - 0.28 + (i === 2 ? more : 0), 0, high), block(y - 0.14, width + 0.28, DOOR + over, 0.25)]),
-          props.stack(iso, [narrow ? -1.1 : -1.35, froms[0] - (narrow ? 0.85 : 0.75), 0], { size: [1, 1.2], height: 0.6, real: true }),
+          props.stack(iso, [narrow ? -1.1 : -1.35, froms[0] - (narrow ? 0.85 : 0.75), 0], { size: [1, 1.2], height: 0.6 }),
           props.desk(iso, [-1.45, froms[1] - 0.7, 0], { size: [1, 1.5], height: 0.8 }), props.laptop(iso, [-1.35, froms[1] - 0.45, 0.8], { width: 1.05 }),
           doors, robot,
           props.person(iso, you, { pose: 'show', pass: false }),
           iso.callout({ to: [spot[0], spot[1], 0.12], text: pass, side: 'bottom', accent: true }),
-          iso.callout({ to: [0.1, froms[1] + width + wall / 2, high], text: open, side: 'top' }),
-          iso.callout({ to: [0.1, froms[2] + width / 2, high], text: closed, side: 'top' })
+          iso.callout({ to: [0.45, froms[0] - 0.03, DOOR - 0.35], text: open, side: 'top' }),
+          iso.callout({ to: [0.13, froms[2] + 0.04, DOOR - 0.35], text: closed, side: 'top' })
         ];
       }
     });

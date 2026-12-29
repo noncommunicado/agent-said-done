@@ -1,7 +1,7 @@
 // The robot at a bench with its tools: what each of them has shown to it.
 // props: {
 //   tools: [{ text, thing, result, accent, off }]   two or three. thing: lens, pencil, start; result: a caption;
-//                                                   off: the tool was not used
+//                                                   off: the tool was not used; missing: a word on the sheet that is not there
 // }
 (function (Course) {
   'use strict';
@@ -38,6 +38,7 @@
           const at = [(i + 0.5) * place - part / 2, edge, top];
           return thing === 'start' ? startKey(iso, at, part) : paperWith(iso, at, part, thing);
         }),
+        tools.map(({ missing }, i) => missing && noSheet(iso, [(i + 0.5) * place, 0.1, top], missing, part)),
         tools.map(({ result, accent = false }, i) => result && iso.callout({ to: [(i + 0.5) * place, deep, top - board], text: result, accent, side: 'bottom' }))
       ];
     }
@@ -55,6 +56,16 @@
       Course.props.page(iso, [x, y, z], { size: [side, side], lines: 9 }),
       iso.figure([x + side * 0.55, y + side * 0.6, z + 0.06], { tall: 48, wide: 48, size: side, draw: pen => Course.props.held[thing](pen, thing === 'lens' ? 2 : 0, -22) })
     );
+  }
+
+  // The outline of a sheet that would have come out: it stands behind the key. x is its middle.
+  function noSheet(iso, [x, y, z], word, side) {
+    const wide = Math.max(iso.onFace(iso.measure(word, { strong: true }) + 16), side * 1.1);
+    const tall = side * 1.35;
+    return iso.prism({
+      at: [x - wide / 2, y, z], size: [wide, 0, tall], axis: 'y', tone: 'none', hatch: false,
+      face: (pen, w, h) => pen.rect('lost', 1, 1, w - 2, h - 2, 4) + pen.plate('none bare', 1, iso.lineHeight() * 0.3, w - 2, iso.lineHeight()) + pen.text(word, w / 2, iso.lineHeight() * 0.8, { strong: true, tone: 'text' })
+    });
   }
 
   // A big round key that nobody has pressed.

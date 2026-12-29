@@ -151,7 +151,7 @@
             tools: [
               { text: 'Чтение', thing: 'lens', result: 'Увидел скрипт' },
               { text: 'Правка', thing: 'pencil', result: 'Увидел замену' },
-              { text: 'Запуск', thing: 'start', result: 'Отчёта не видел', off: true, accent: true }
+              { text: 'Запуск', thing: 'start', result: 'Отчёта не видел', missing: 'Отчёт', off: true, accent: true }
             ]
           }
         }
