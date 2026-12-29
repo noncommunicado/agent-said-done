@@ -250,8 +250,19 @@ a.map__item:hover { background: var(--raised); }
   .lesson__stage > .task > .task__scroll { margin: calc(-1 * var(--space-4)); padding: var(--space-4); overflow-y: auto; } /* room for the focus ring */
   .task__shortcut, .talk__jump { display: none; } /* the main button is always in sight here, and a conversation opens at its last answer */
   .lesson__stage .verdict__tabs { top: calc(-1 * var(--space-4)); } /* here the list scrolls, not the page; the tabs cover its padding too */
-  @container (min-width: 38rem) {
-    .lesson__stage .finder--task > * { position: sticky; top: 0; align-self: start; background: var(--card); } /* the shorter side stays in sight while the longer one goes by */
+  .lesson__stage .panel--asked > .panel__head { top: calc(-1 * var(--space-4)); }
+  .edges:has(.panel--asked)[data-below] { mask-image: linear-gradient(to top, transparent, black var(--space-24)); }
+  @container (min-width: 36rem) {
+    /* The shorter side stays in sight under the head while the longer one goes by */
+    .lesson__stage .finder--task > * { position: sticky; top: calc(var(--control-lg) + var(--space-12)); align-self: start; background: var(--bg); }
+  }
+  /* The reason stands under the wrong record: here it is only read aloud, and the message takes one line */
+  .result__named--beside { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .result:has(> .result__named--beside) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-12); padding-block: var(--space-8); }
+  @media (max-height: 47.499em) {
+    /* No room for the largest list: the panel keeps its top in place instead of its height */
+    .lesson__scroll > .scene:has(.finder--rows, .finder--check) { place-items: start center; }
+    .lesson__stage .finder .finder__sizer--wide { display: none; }
   }
   .lesson__stage > .task > .task__foot { padding-top: var(--space-12); border-top: 1px solid var(--line); }
   .lesson__rail { grid-area: rail; align-self: center; }
@@ -305,12 +316,12 @@ a.map__item:hover { background: var(--raised); }
   .lesson__head, .split, .task__head { flex-wrap: wrap; gap: 0 var(--space-16); }
 
   .segments, .verdict__tabs { grid-auto-flow: row; }
-  .verdict__tabs { position: static; }
+  .verdict__tabs, .panel--asked > .panel__head { position: static; }
   .actions--grid, .facts__row, .record, .sorting .record, .catch__row, .command, .drawer__nav .nav, .table td:not(:first-child) { grid-template-columns: minmax(0, 1fr); }
   .facts__row { gap: var(--space-4); }
   .catch__remove { grid-column: auto; }
   .catch__row { padding: var(--space-8); }
-  .catch__choice .field, .finder .field { padding-inline: var(--space-4); font-size: var(--size-xs); } /* a list cannot break its longest words */
+  .catch__choice .field, .panel--asked .field { padding-inline: var(--space-4); font-size: var(--size-xs); } /* a list cannot break its longest words */
   .search .icon { display: none; }
   .search .field { padding-left: var(--space-12); font-size: var(--size-xs); }
 }

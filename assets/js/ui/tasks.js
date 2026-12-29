@@ -22,6 +22,8 @@
   //                           after an error it is the main button. The fields hold a button with data-restart that does it
   //   isSecret                optional: true when the solution is never offered; review is shown only after a right answer
   //   label(part, id, answer) optional: the text of a wrong item for the result; by default the text of the item
+  //   beside(id)              optional: true when the item itself shows why it is wrong. Where the task scrolls inside the window
+  //                           the result does not repeat the reason for the eye, and the item is brought into sight
   //   bind(el, part, change)  optional: adds behaviour. It is called after every draw with a new element, so listeners go
   //                           on `el` or inside it, never outside. change(answer) saves an answer and draws the part again;
   //                           the focus returns to the control with the same data-key, id or name.
@@ -203,9 +205,9 @@
     // One wrong item with its reason. The others are only counted.
     function namedHtml({ part: index, id, why }, closed) {
       const part = parts()[index];
-      const { label } = kinds.get(part.kind);
+      const { label, beside } = kinds.get(part.kind);
       const text = label ? label(part, id, answerTo(part, index, entry.lastAnswer)) : part.items.find(item => item.id === id).text;
-      return `<div class="result__named"><p>${closed ? 'Что не сошлось:' : 'Начните с этого:'}</p><div><strong>${text}</strong></div><p>${why}</p></div>`;
+      return `<div class="result__named${!closed && beside?.(id) ? ' result__named--beside' : ''}"><p>${closed ? 'Что не сошлось:' : 'Начните с этого:'}</p><div><strong>${text}</strong></div><p>${why}</p></div>`;
     }
 
     // The controls get a new element every time, so listeners of the previous ones go away with them.
@@ -303,6 +305,12 @@
       target.focus();
     }
 
+    // The wrong item that explains itself, where only the box of the task scrolls. A page would leave the message.
+    function showNamed() {
+      if (!el.querySelector('.result__named--beside') || getComputedStyle(el.querySelector('.task__scroll')).overflowY !== 'auto') return;
+      find('parts').querySelector('.is-wrong').scrollIntoView({ block: 'nearest' });
+    }
+
     function submit() {
       if (isClosed()) return; // Enter in a field
       const answers = readAll();
@@ -317,6 +325,7 @@
       save(state, ok);
       draw();
       moveTo(find('focus-here'));
+      showNamed();
       if (ok) onSolved();
     }
 

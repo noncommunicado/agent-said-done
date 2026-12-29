@@ -7,32 +7,42 @@
 
   const DOT = '<span class="hit__dot" aria-hidden="true">·</span>';
 
-  // The code with its meaning, as in a record: «4624, успешный вход»
-  function valueText(field, value) {
+  // The code with its meaning, as in a record: «4624, успешный вход». isShort: for a list to choose from
+  function valueText(field, value, isShort = false) {
     const event = field === 'event.code' && Course.logs.events[value];
-    return event ? `${value}, ${event.text}` : value;
+    return event ? `${value}, ${(isShort && event.short) || event.text}` : value;
   }
 
   const periodWords = period => (typeof period === 'string' ? Course.logs.periods[period] : period);
   const periodName = (period, now) => periodWords(period).text || rangeText(range(period, now));
 
-  // Who or what the record is about: an account or a program with its version.
+  // Who or what the record is about: an account or a program with its version. Returns [name of the field, value].
   function subject(record) {
-    return record['user.name'] || [record['package.name'], record['package.version']].filter(Boolean).join('\u00a0');
+    if (record['user.name']) return ['user.name', record['user.name']];
+    return ['package.name', [record['package.name'], record['package.version']].filter(Boolean).join('\u00a0')];
   }
 
-  // One record: two lines in a narrow place, one line with columns in a wide one. withDay: the date stands before the time.
+  // Two groups of two values: two lines in a narrow place, one line with columns in a wide one.
+  const linesHtml = ([time, host, event, who]) => [[time, host], [event, who]]
+    .map(([one, other]) => `<span class="hit__line"><span>${one}</span> ${DOT} <span>${other}</span></span>`).join(' ');
+
+  // One record. The names of the fields are read aloud; the eye finds them over the list. withDay: the date stands before the time.
   function hitHtml(record, { withDay = false } = {}) {
     const { day, clock } = clockOf(record['@timestamp']);
-    return `<span class="hit__line"><span>${withDay ? `${day} ` : ''}${clock}</span> ${DOT} <span>${esc(record['host.name'])}</span></span>
-      <span class="hit__line"><span>${esc(valueText('event.code', record['event.code']))}</span> ${DOT} <span>${esc(subject(record))}</span></span>`;
+    const named = (field, value) => `<span class="sr-only">${field}: </span>${esc(value)}`;
+    return linesHtml([
+      named('@timestamp', `${withDay ? `${day} ` : ''}${clock}`), named('host.name', record['host.name']),
+      named('event.code', valueText('event.code', record['event.code'])), named(...subject(record))
+    ]);
   }
 
-  // named: the id of the record to point at, mark: what stands under it
-  function hitsHtml(records, { withDay = false, named = null, mark = '' } = {}) {
+  const NAMES = `<p class="hit finder__names" aria-hidden="true">${linesHtml(['@timestamp', 'host.name', 'event.code', 'user.name / package.name'])}</p>`;
+
+  // named: the id of the record to point at, why: the reason that stands under it, HTML
+  function hitsHtml(records, { withDay = false, named = null, why = '' } = {}) {
     if (!records.length) return '<p class="finder__nothing muted">Ничего не найдено</p>';
-    return `<ol class="finder__hits">${records.map(record => `<li class="hit${record.id === named ? ' is-wrong' : ''}" data-item data-hit="${esc(record.id)}">
-      ${hitHtml(record, { withDay })}${record.id === named ? mark : ''}</li>`).join('')}</ol>`;
+    return `<div class="finder__hits"><div class="finder__table">${NAMES}<ol>${records.map(record => `<li class="hit${record.id === named ? ' is-wrong' : ''}" data-item data-hit="${esc(record.id)}">
+      ${hitHtml(record, { withDay })}${record.id === named ? `<p class="mark">${icon('cross')}<span>${why}</span></p>` : ''}</li>`).join('')}</ol></div></div>`;
   }
 
   // accent: the condition the step is about, one of the list; accentValue: only its value matters.
@@ -55,5 +65,11 @@
 
   const countText = (count, total = null) => `Найдено:\u00a0${count}${total === null ? '' : ` из\u00a0${total}`}`;
 
-  Course.finder = { valueText, periodWords, periodName, hitHtml, hitsHtml, queryHtml, lineHtml, countText };
+  // New words for a line that is read aloud. The same words are not put again, or they would be read twice.
+  function say(el, html) {
+    const { content } = Object.assign(document.createElement('template'), { innerHTML: html });
+    if (el.textContent !== content.textContent) el.replaceChildren(content);
+  }
+
+  Course.finder = { valueText, periodWords, periodName, hitHtml, hitsHtml, queryHtml, lineHtml, countText, say };
 })(globalThis.Course = globalThis.Course || {});

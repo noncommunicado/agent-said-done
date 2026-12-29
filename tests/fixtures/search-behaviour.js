@@ -18,6 +18,7 @@
     async run() {
       await go('#/');
       await go(`#/98/${step}`);
+      await Promise.all(document.getAnimations().map(({ finished }) => finished)); // the scene comes in from above
       await run();
     }
   });
@@ -31,6 +32,21 @@
   }
   const add = (index, field, value, not = '') => { press('add'); choose(`field-${index}`, field); choose(`not-${index}`, not); choose(`value-${index}`, value); };
   const hits = (box = '[data-list]') => all(`${box} [data-hit]`).map(({ dataset }) => dataset.hit);
+  const inWindow = () => matchMedia('(min-width: 56.25em) and (min-height: 30em)').matches; // the task and the scene scroll inside themselves
+  // What an element is called: its own label, or the words of the <label> or the <legend> around it.
+  const nameOf = el => {
+    const label = el.closest('label');
+    const words = el.getAttribute('aria-label') || (label ? [...label.childNodes].filter(node => !node.contains(el)).map(node => node.textContent).join(' ') : el.textContent);
+    return words.replace(/[\s\u00a0]+/g, ' ').trim();
+  };
+  // How often the browser would read a line aloud: every change of a region with role="status".
+  function listen(selector) {
+    const el = find(selector);
+    equal([el?.getAttribute('role'), el?.getAttribute('aria-live')], ['status', null], `the role of ${selector}`);
+    const seen = [];
+    new MutationObserver(() => seen.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
+    return { el, async read() { await frames(); return [document.contains(el), seen.splice(0).length]; } };
+  }
   const heightOf = selector => Math.round(find(selector).getBoundingClientRect().height);
   const isWide = () => matchMedia('(min-width: 56.25em)').matches;
 
@@ -54,13 +70,23 @@
 
   check(2, 'conditions are switched in any order, and the last one has the accent', async () => {
     const height = heightOf('.panel');
-    const accent = () => find('[data-kql] [data-live] .finder__accent')?.textContent || '';
+    const { top } = find('.panel').getBoundingClientRect();
+    const accent = () => find('[data-live] .finder__accent')?.textContent || '';
     for (const [id, count, last] of [['login', 3, 'event.code: "4624"'], ['host', 2, 'host.name: "SRV-02"'], ['backup', 1, 'not user.name: "svc-backup"'], ['backup', 2, 'host.name: "SRV-02"'], ['login', 9, 'host.name: "SRV-02"'], ['host', 11, '']]) {
       find(`[name="finder-switch"][value="${id}"]`).click();
       await frames();
-      equal([text('[data-status]'), hits('[data-rows] [data-live]').length, accent()], [`Найдено: ${count} из 11`, count, last], id);
-      if (isWide()) equal(heightOf('.panel'), height, 'the height');
+      equal([text('[data-status]'), hits('[data-live]').length, accent()], [`Найдено: ${count} из 11`, count, last], id);
+      equal(find('.panel').getBoundingClientRect().top, top, 'the panel stays in its place');
+      if (isWide() && window.innerHeight >= 760) equal(heightOf('.panel'), height, 'the height');
     }
+  });
+
+  check(2, 'the server without the backups: all eight records are in sight', async () => {
+    if (!inWindow()) return;
+    for (const id of ['host', 'backup']) find(`[name="finder-switch"][value="${id}"]`).click();
+    await frames();
+    const box = find('.lesson__scroll');
+    equal([hits('[data-live]').length, box.scrollTop, box.hasAttribute('data-below')], [8, 0, false], 'nothing is left below');
   });
 
   check(3, 'the known record stays in the query when the query changes', () => {
@@ -70,10 +96,56 @@
     equal(look(), ['Найдено: 0', 'package.name: "netpult" and host.name: "PC-074"', []], 'the query of the agent');
     find('[name="finder-query"][value="fixed"]').click();
     equal([...look(), text('[data-key="known"]')], ['Найдено: 1', 'package.name: "NetPult" and host.name: "PC-074"', ['r07'], 'Искать на всех компьютерах'], 'the repaired one');
-    equal(find('[data-words] .callout') !== null, true, 'the reply to the agent');
+    equal(find('[data-words] [data-reply]') !== null, true, 'the reply to the agent');
     press('known');
     equal([...look(), text('[data-key="known"]')], ['Найдено: 4', 'package.name: "NetPult"', ['r05', 'r06', 'r07', 'r18'], 'Проверить на PC-074'], 'all computers');
-    equal([find('[data-words]') === status, status.getAttribute('role'), document.querySelectorAll('[data-words] .callout').length], [true, 'status', 0], 'the words are in the same place');
+    equal([find('[data-words]') === status, status.getAttribute('role'), document.querySelectorAll('[data-words] [data-reply]').length], [true, 'status', 0], 'the words are in the same place');
+  });
+
+  // ---------- Read aloud ----------
+
+  check(1, 'the number and the period are read once after every choice', async () => {
+    const status = listen('[data-status]');
+    find('[name="finder-period"][value="night"]').click();
+    equal([await status.read(), text('[data-status]')], [[true, 1], 'Найдено: 9 3 марта, 02:00–04:00'], 'the night');
+    equal(all('[name="finder-period"]').map(nameOf), ['15 минут', 'Ночь, 02:00\u2060–\u206004:00', '24 часа', '7 дней'], 'the names of the periods');
+    equal([find('fieldset legend').textContent, find('.finder__bars').closest('[aria-hidden="true"]') !== null], ['Период', true], 'the group, and the bars are silent');
+  });
+
+  check(2, 'the number is read once after every switch, the same number is not', async () => {
+    const status = listen('[data-status]');
+    const flip = id => find(`[name="finder-switch"][value="${id}"]`).click();
+    flip('backup');
+    equal([await status.read(), text('[data-status]')], [[true, 1], 'Найдено: 9 из 11'], 'without the backups');
+    flip('login');
+    equal(await status.read(), [true, 1], 'one record');
+    flip('host');
+    equal([await status.read(), text('[data-status]')], [[true, 0], 'Найдено: 1 из 11'], 'still one record');
+    equal([find('fieldset legend').textContent, ...all('[name="finder-switch"]').map(nameOf)], ['Условия', 'Только сервер SRV-02', 'Без svc-backup', 'Только успешные входы'], 'the names of the switches');
+  });
+
+  check(3, 'the number and the words are read once, and only when they change', async () => {
+    const [count, words] = [listen('[data-count]'), listen('[data-words]')];
+    press('known');
+    equal([await count.read(), await words.read()], [[true, 0], [true, 1]], 'still nothing, but other words');
+    find('[name="finder-query"][value="fixed"]').click();
+    equal([await count.read(), await words.read()], [[true, 1], [true, 1]], 'the record is found');
+    equal(find('fieldset legend').textContent, 'Запрос', 'the group');
+  });
+
+  check(5, 'every control of the task has a name, and the number is read aloud', async () => {
+    const status = listen('.finder__status');
+    add(0, 'host.name', 'SRV-05');
+    add(1, 'event.code', '4625');
+    await status.read();
+    equal(all('.task select').map(nameOf), ['Период', ...Array(2).fill(['Поле', 'Равно или не равно', 'Значение']).flat()], 'the lists');
+    equal(all('[data-remove]').map(nameOf), ['Убрать условие 1', 'Убрать условие 2'], 'the buttons');
+    equal(all('[data-condition] > [role="group"]').map(nameOf), ['Условие 1', 'Условие 2'], 'the groups');
+    equal(all('ol > :not(li), li[role]').length, 0, 'a list holds only items');
+    choose('period', 'office');
+    equal([await status.read(), text('.finder__status')], [[true, 1], 'Найдено: 4'], 'the number');
+    choose('value-1', '4625');
+    equal(await status.read(), [true, 0], 'the same number');
   });
 
   // ---------- The task ----------
@@ -86,7 +158,7 @@
     press('add');
     equal([document.activeElement.dataset.key, find('[data-key="value-0"]').disabled, text('[data-status]')], ['field-0', true, 'Найдено: 10'], 'an empty condition changes nothing');
     choose('field-0', 'event.code');
-    equal(all('[data-key="value-0"] option').map(option => option.textContent), ['выберите значение', '4624, успешный вход', '4625, неудачный вход', '1033, установка закончилась', '1102, журнал очищен'], 'the values of the field');
+    equal(all('[data-key="value-0"] option').map(option => option.textContent), ['выберите значение', '4624, успешный вход', '4625, неудачный вход', '1033, установка', '1102, журнал очищен'], 'the values of the field');
     choose('value-0', '4625');
     choose('not-0', 'not');
     equal([text('[data-kql]'), hits(), find('[data-status]') === status], ['not event.code: "4625"', ['a04', 'a11', 'a13'], true], '«not equal»');
@@ -126,19 +198,35 @@
     choose('period', 'office');
     add(0, 'event.code', '4625');
     send();
-    equal([text('.result__named strong'), all('.is-wrong').map(({ dataset }) => dataset.hit), document.querySelectorAll('.mark').length], ['05.03 01:15 · SRV-06 4625, неудачный вход · admin', ['a07'], 1], 'the record');
-    equal(saved().attempts, 1, 'attempts');
+    equal([text('.result__named strong').replace(/[@\w.]+: /g, ''), all('.is-wrong').map(({ dataset }) => dataset.hit), document.querySelectorAll('.mark').length], ['05.03 01:15 · SRV-06 4625, неудачный вход · admin', ['a07'], 1], 'the record');
+    equal([saved().attempts, text('.is-wrong .mark')], [1, 'Эта запись с SRV-06. В задании названа другая машина.'], 'attempts, and the reason stands under the record');
+    equal(find('.result__named').getBoundingClientRect().width > 1, !inWindow(), 'the message repeats the reason only where the page scrolls');
     add(1, 'host.name', 'SRV-05');
     equal([hits(), document.querySelectorAll('.is-wrong, .mark').length], [['a05', 'a06', 'a08', 'a10'], 0], 'no mark on the changed list');
     send();
     equal([document.querySelectorAll('.result--ok').length, saved().done, document.querySelectorAll('.review__item').length], [1, true, 4], 'the credit');
   });
 
+  for (const [name, period, fields, record] of [['the first record', '24h', [['host.name', 'SRV-05']], 'a01'], ['a record further down', 'office', [['user.name', 'svc-backup', 'not']], 'a07']]) {
+    check(5, `after an error the reason and the number are in sight: ${name}`, async () => {
+      if (!inWindow()) return;
+      choose('period', period);
+      fields.forEach(([field, value, not], index) => add(index, field, value, not));
+      send();
+      await frames();
+      const { top, bottom } = find('.task__scroll').getBoundingClientRect();
+      const fade = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5;
+      const seen = el => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= top - 1 && r.bottom <= bottom - fade + 1; };
+      equal([find('.is-wrong').dataset.hit, seen(find('.is-wrong .mark')), seen(find('.finder__count')), seen(find('[data-key="period"]'))], [record, true, true, true], 'the reason, the number and the period');
+      equal(document.activeElement.matches('.result'), true, 'the message has the focus');
+    });
+  }
+
   check(5, 'nothing found: the query is marked', () => {
     add(0, 'host.name', 'SRV-05');
     add(1, 'host.name', 'SRV-06');
     send();
-    equal([text('.result__named > p:last-child'), document.querySelectorAll('.finder__asked.is-wrong .mark').length], ['Одно поле не может быть равно двум значениям сразу.', 1], 'the reason');
+    equal([text('.result__named > p:last-child'), find('.result__named').getBoundingClientRect().width > 1, document.querySelectorAll('.finder__asked.is-wrong .mark').length], ['Одно поле не может быть равно двум значениям сразу.', true, 1], 'the reason');
     press('remove-1');
     equal(document.querySelectorAll('.is-wrong').length, 0, 'the mark goes away');
   });
@@ -171,6 +259,9 @@
     await frames();
     const { top, bottom } = box.getBoundingClientRect();
     const inSight = el => { const r = el.getBoundingClientRect(); return r.bottom > top && r.top < bottom; };
-    equal([inSight(find('[data-key="period"]')), inSight(all('[data-hit]').at(-1))], [true, true], 'the period and the last record');
+    equal([inSight(find('[data-key="period"]')), inSight(find('.finder__count')), inSight(all('[data-hit]').at(-1))], [true, true, true], 'the period, the number and the last record');
+    box.scrollTop = 60;
+    await frames();
+    equal([box.matches('[data-above][data-below]'), getComputedStyle(box).maskImage.startsWith('linear-gradient(to top')], [true, true], 'the head is not washed out in the middle of the scroll');
   });
 })(globalThis.Course);

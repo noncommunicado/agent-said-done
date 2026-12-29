@@ -14,7 +14,7 @@
 
   const { esc, icon } = Course.ui;
   const { run, matches, kql, idOf, clockOf } = Course.search;
-  const { valueText, periodName, hitHtml, hitsHtml, queryHtml, lineHtml, countText } = Course.finder;
+  const { valueText, periodName, hitHtml, hitsHtml, queryHtml, lineHtml, countText, say } = Course.finder;
   const { START_HERE, reviewRow } = Course.tasks;
 
   const MAX = 3;
@@ -74,16 +74,16 @@
   const option = (value, text, isChosen) => `<option value="${esc(value)}"${isChosen ? ' selected' : ''}>${esc(text)}</option>`;
 
   function valueOptions({ values }, { field, value }) {
-    return option('', 'выберите значение', value === '') + (values[field] || []).map(item => option(item, valueText(field, item), item === value)).join('');
+    return option('', 'выберите значение', value === '') + (values[field] || []).map(item => option(item, valueText(field, item, true), item === value)).join('');
   }
 
   function conditionRow(part, condition, index) {
     const list = (key, label, options, isOff = false) => `<select class="field finder__${key}" data-field="${key}" data-key="${key}-${index}" aria-label="${label}"${isOff ? ' disabled' : ''}>${options}</select>`;
-    return `<li class="finder__condition" role="group" aria-label="Условие ${index + 1}" data-condition>
+    return `<li data-condition><div class="finder__condition" role="group" aria-label="Условие ${index + 1}">
       ${list('field', 'Поле', option('', 'выберите поле', condition.field === '') + Object.keys(part.values).map(field => option(field, field, field === condition.field)).join(''))}
       ${list('not', 'Равно или не равно', option('', 'равно', !condition.not) + option('not', 'не равно', condition.not))}
       ${list('value', 'Значение', valueOptions(part, condition), condition.field === '')}
-      <button class="button button--icon finder__remove" type="button" data-once data-remove="${index}" data-key="remove-${index}" aria-label="Убрать условие ${index + 1}">${icon('close')}</button></li>`;
+      <button class="button button--icon finder__remove" type="button" data-once data-remove="${index}" data-key="remove-${index}" aria-label="Убрать условие ${index + 1}">${icon('close')}</button></div></li>`;
   }
 
   function conditionsHtml(part, conditions) {
@@ -96,7 +96,13 @@
     return `<div class="finder__asked${isNamed ? ' is-wrong' : ''}" data-item>${lineHtml(queryHtml(conditions.filter(isFilled)))}${isNamed ? START_HERE : ''}</div>`;
   }
 
-  const listOf = (part, answer, named = null) => hitsHtml(find(part, answer), { withDay: true, named: named?.replace(/^record-/, ''), mark: START_HERE });
+  const isRecord = id => id.startsWith('record-');
+
+  // The reason stands under the record itself.
+  function listOf(part, answer, named = null) {
+    const { why } = (named && check(part, answer).wrong.find(({ id }) => id === named)) || {};
+    return hitsHtml(find(part, answer), { withDay: true, named: named?.replace(/^record-/, ''), why });
+  }
 
   function read(el) {
     return {
@@ -124,7 +130,7 @@
       }
       const answer = read(el);
       el.querySelector('[data-line]').innerHTML = lineOf(answer);
-      el.querySelector('[data-status]').textContent = countText(find(part, answer).length);
+      say(el.querySelector('[data-status]'), countText(find(part, answer).length));
       el.querySelector('[data-list]').innerHTML = listOf(part, answer);
     });
 
@@ -167,19 +173,17 @@
     fields(part, answer, { named }) {
       const { goal, periods, now } = part;
       const found = find(part, answer);
-      return `<div class="finder finder--task">
+      const period = `<label class="finder__period"><span class="tag">Период</span>
+        <select class="field" data-key="period">${periods.map(item => option(idOf(item), periodName(item, now), idOf(item) === answer.period)).join('')}</select></label>`;
+      const status = `<p class="finder__status" role="status"><strong class="finder__count" data-status>${countText(found.length)}</strong></p>`;
+      return Course.ui.panel({ title: words().screen, aside: period + status, look: 'panel--search panel--asked' }, `<div class="finder finder--task">
         <div class="finder__controls">
           <div class="finder__goal"><p class="tag">Что нужно найти</p><p>${goal}</p></div>
-          <label class="finder__set"><span class="tag">Период</span>
-            <select class="field" data-key="period">${periods.map(period => option(idOf(period), periodName(period, now), idOf(period) === answer.period)).join('')}</select></label>
-          <div class="finder__set"><p class="tag">Условия</p>
-            <ol class="finder__conditions" aria-label="Условия" data-conditions>${conditionsHtml(part, answer.conditions)}</ol>
-            <button class="button" type="button" data-key="add"${answer.conditions.length < MAX ? '' : ' disabled'}>Добавить условие</button></div>
+          <ol class="finder__conditions" aria-label="Условия" data-conditions>${conditionsHtml(part, answer.conditions)}</ol>
+          <button class="button finder__add" type="button" data-key="add"${answer.conditions.length < MAX ? '' : ' disabled'}>Добавить условие</button>
         </div>
-        <div class="finder__screen">${Course.ui.panel({
-          title: words().screen, aside: `<p class="finder__status" role="status"><strong class="finder__count" data-status>${countText(found.length)}</strong></p>`
-        }, `<div data-line>${lineOf(answer, named)}</div><div data-list>${listOf(part, answer, named)}</div>`)}</div>
-      </div>`;
+        <div class="finder__screen"><div data-line>${lineOf(answer, named)}</div><div data-list>${listOf(part, answer, named)}</div></div>
+      </div>`);
     },
     read,
     pending(part, { conditions }) {
@@ -187,8 +191,9 @@
       const index = conditions.findIndex(condition => !isFilled(condition));
       return index < 0 ? '' : `Условие\u00a0${index + 1}: выберите ${conditions[index].field ? 'значение' : 'поле'}`;
     },
-    summary: ({ wrong: [first] }) => (first ? words().summary[first.id.startsWith('record-') ? 'extra' : first.id] : ''),
+    summary: ({ wrong: [first] }) => (first ? words().summary[isRecord(first.id) ? 'extra' : first.id] : ''),
     review,
+    beside: isRecord,
     label(part, id, answer) {
       const record = part.records.find(item => `record-${item.id}` === id);
       return record ? `<span class="hit">${hitHtml(record, { withDay: true })}</span>` : `<code>${esc(kql(answer.conditions))}</code>`;

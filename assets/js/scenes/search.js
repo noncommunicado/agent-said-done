@@ -15,7 +15,7 @@
 
   const { esc, icon } = Course.ui;
   const { run, range, idOf, bars, busiest, clockOf, isOneDay, rangeText } = Course.search;
-  const { periodWords, periodName, hitHtml, hitsHtml, queryHtml, lineHtml, countText } = Course.finder;
+  const { periodWords, periodName, hitHtml, hitsHtml, queryHtml, lineHtml, countText, say } = Course.finder;
 
   const NAME = 'finder'; // of the radio buttons and marks; there is one scene on a page
 
@@ -31,7 +31,7 @@
   const segments = (kind, legend, look, options, chosen) => `<fieldset class="finder__set">${legend}<div class="segments${look}">${
     options.map(([id, text]) => `<label class="segment"><input class="sr-only" type="radio" name="${NAME}-${kind}" value="${esc(id)}"${id === chosen ? ' checked' : ''}><span>${esc(text)}</span></label>`).join('')}</div></fieldset>`;
 
-  const statusHtml = content => `<p class="finder__status" role="status" data-status>${content}</p>`;
+  const statusHtml = (content, name = 'status') => `<p class="finder__status" role="status" data-${name}>${content}</p>`;
   const countHtml = (count, total) => `<strong class="finder__count">${countText(count, total)}</strong>`;
 
   // ---------- «chart» ----------
@@ -67,7 +67,7 @@
       const list = bars(found, span);
       const ends = found.length > 1 ? [['Первая', found[0]], ['Последняя', found.at(-1)]] : [['Запись', found[0]]];
       return `${barsHtml(list, span)}<p class="finder__peak">${peakText(list, span)}</p>
-        <dl class="finder__ends">${ends.map(([name, record]) => `<div class="finder__end"><dt class="tag">${name}</dt><dd class="hit">${hitHtml(record, { withDay: !isOneDay(span) })}</dd></div>`).join('')}</dl>`;
+        <dl class="facts finder__ends">${ends.map(([name, record]) => `<div class="facts__row"><dt>${name}</dt><dd class="hit">${hitHtml(record, { withDay: !isOneDay(span) })}</dd></div>`).join('')}</dl>`;
     },
     controls: ({ periods, now }, state) => segments('period', '<legend class="tag">Период</legend>', ' finder__segments',
       periods.map(period => [idOf(period), periodWords(period).short || periodName(period, now)]), state.period),
@@ -87,16 +87,12 @@
     status: (props, { on }) => countHtml(rows.find(props, on).length, rows.find(props, []).length),
     // The condition that came last is the one to look at.
     query: (props, on) => queryHtml(rows.conditions(props, on), { accent: props.switches.find(({ id }) => id === on.at(-1)) }),
-    list: (props, on) => hitsHtml(rows.find(props, on), { withDay: !isOneDay(range(props.period, props.now)) }),
-    controls: ({ switches }, { on }) => `<fieldset class="finder__set finder__switches"><legend class="tag">Условия</legend>${
+    found: (props, on) => `${lineHtml(rows.query(props, on))}${hitsHtml(rows.find(props, on), { withDay: !isOneDay(range(props.period, props.now)) })}`,
+    aside: (props, state) => statusHtml(rows.status(props, state)), // in the head: the list has more room
+    controls: ({ switches }, { on }) => `<fieldset class="finder__set finder__switches"><legend class="sr-only">Условия</legend>${
       switches.map(({ id, text }) => `<label class="choice choice__label"><input class="check" type="checkbox" name="${NAME}-switch" value="${esc(id)}"${on.includes(id) ? ' checked' : ''}><span>${keepNames(esc(text))}</span></label>`).join('')}</fieldset>`,
-    screen: (props, state) => `${lineHtml(roomy(rows.query(props, state.on), [rows.query(props, props.switches.map(({ id }) => id))]))}
-      ${statusHtml(rows.status(props, state))}
-      <div data-rows>${roomy(rows.list(props, state.on), [rows.list(props, [])], ' finder__sizer--wide')}</div>`,
-    update(el, props, { on }) {
-      el.querySelector('[data-kql] [data-live]').innerHTML = rows.query(props, on);
-      el.querySelector('[data-rows] [data-live]').innerHTML = rows.list(props, on);
-    }
+    screen: (props, state) => roomy(rows.found(props, state.on), [rows.found(props, [])], ' finder__sizer--wide'),
+    update(el, props, { on }) { el.querySelector('[data-live]').innerHTML = rows.found(props, on); }
   };
 
   // ---------- «check» ----------
@@ -117,10 +113,9 @@
       return found.length ? hitsHtml(found, { withDay: true }) : ''; // the words under it say that there is nothing
     },
     words(props, state) {
-      const text = `<span>${props.says[state.query][Number(state.isKnown)]}</span>`;
-      if (!state.isKnown) return `<p class="finder__says">${text}</p>`;
-      const isFound = check.find(props, state).length > 0;
-      return `<p class="finder__says finder__says--${isFound ? 'ok' : 'bad'}">${icon(isFound ? 'check' : 'cross')}${text}</p>${isFound && props.reply ? `<p class="callout">${props.reply}</p>` : ''}`;
+      const look = !state.isKnown ? 'note' : check.find(props, state).length ? 'ok' : 'bad';
+      return `<div class="result result--${look}"><p class="finder__says">${icon({ note: 'info', ok: 'check', bad: 'cross' }[look])}<span>${props.says[state.query][Number(state.isKnown)]}</span></p>${
+        look === 'ok' && props.reply ? `<p data-reply>${props.reply}</p>` : ''}</div>`;
     },
     controls: (props, state) => segments('query', '<legend class="sr-only">Запрос</legend>', '', props.queries.map(({ id, text }) => [id, text]), state.query),
     button: ({ known }, { isKnown }) => esc(isKnown ? known.back : known.text),
@@ -128,16 +123,16 @@
       const states = check.states(props);
       return `${lineHtml(roomy(check.query(props, state), states.map(item => check.query(props, item))))}
         <div class="finder__tried"><button class="button finder__known" type="button" data-key="known">${check.button(props, state)}</button>
-          <p class="finder__status" data-count>${check.count(props, state)}</p></div>
-        <div class="finder__room"><div class="finder__outcome"><div data-list>${check.list(props, state)}</div><div class="finder__words" role="status" data-words>${check.words(props, state)}</div></div>
-          ${states.map(item => `<div class="finder__outcome finder__sizer finder__sizer--wide" aria-hidden="true"><div>${check.list(props, item)}</div><div class="finder__words">${check.words(props, item)}</div></div>`).join('')}</div>`;
+          ${statusHtml(check.count(props, state), 'count')}</div>
+        <div class="finder__room"><div class="finder__outcome"><div data-list>${check.list(props, state)}</div><div role="status" data-words>${check.words(props, state)}</div></div>
+          ${states.map(item => `<div class="finder__outcome finder__sizer finder__sizer--wide" aria-hidden="true"><div>${check.list(props, item)}</div><div>${check.words(props, item)}</div></div>`).join('')}</div>`;
     },
     update(el, props, state) {
       el.querySelector('[data-kql] [data-live]').innerHTML = check.query(props, state);
       el.querySelector('[data-key="known"]').innerHTML = check.button(props, state);
-      el.querySelector('[data-count]').innerHTML = check.count(props, state);
+      say(el.querySelector('[data-count]'), check.count(props, state));
       el.querySelector('[data-list]').innerHTML = check.list(props, state);
-      el.querySelector('[data-words]').innerHTML = check.words(props, state);
+      say(el.querySelector('[data-words]'), check.words(props, state));
     }
   };
 
@@ -151,7 +146,7 @@
     view.begin(props, state);
     // Kibana shows the period at the top; here it is a line in the head, unless it can be chosen.
     const note = props.periods ? '' : periodName(props.period, props.now);
-    return Course.ui.panel({ title: props.title, note, pill: props.badge }, `<div class="finder finder--${props.show}">
+    return Course.ui.panel({ title: props.title, note, pill: props.badge, aside: view.aside ? view.aside(props, state) : '', look: 'panel--search' }, `<div class="finder finder--${props.show}">
       <div class="finder__controls">${view.controls(props, state)}</div>
       <div class="finder__screen">${view.screen(props, state)}</div></div>`);
   }
@@ -161,7 +156,7 @@
     const view = VIEWS[props.show];
     const update = () => {
       const status = el.querySelector('[data-status]');
-      if (status) status.innerHTML = view.status(props, state);
+      if (status) say(status, view.status(props, state));
       view.update(el, props, state);
     };
     el.addEventListener('change', ({ target: { name, value, checked } }) => {

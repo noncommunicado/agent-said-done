@@ -5,14 +5,14 @@
 
   const { SCENES, PARTS } = Course.searchData;
   const id = 'demo-search';
-  const number = 98;
   const title = 'Образец: поиск в логах';
-  Course.outline.push({ id, number, title, question: 'Как выглядит поиск?' });
+  // Not a chapter of the course: a number far from the others, the same however many there are.
+  Course.outline.push({ id, number: 98, title, question: 'Как выглядит поиск?' });
 
   const step = (name, tag, heading, body, props) => ({ id: name, tag, title: heading, body, scene: { type: 'search', props } });
 
   Course.addChapter({
-    id, number, title, minutes: 15,
+    id, title, minutes: 15,
     steps: [
       step('time', 'Время', 'Сначала выберите период', '<p>Kibana ищет только за выбранный период. Обычно при открытии это последние 15 минут: ночных записей вы не увидите.</p><p>Время в ELK хранится по UTC, а Kibana обычно показывает его по часам вашего компьютера. В офисе на три часа больше: 23:31 2 марта по UTC — это уже 02:31 3 марта.</p><p>Сейчас 3 марта, 10:00. Меняйте период на экране.</p>', SCENES.time),
       step('narrow', 'Сужение', 'Добавляйте условия по одному', '<p>Поищем на всех компьютерах: за ту же ночь нашлось 11 записей. Оставьте сервер <span class="keep">SRV-02.</span> Потом исключите учётную запись <span class="keep">svc-backup</span>: её вход в 02:00 вы проверили, это обычное резервное копирование.</p>', SCENES.narrow),

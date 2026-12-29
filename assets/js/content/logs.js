@@ -6,11 +6,11 @@
   Course.logs = {
     utcOffset: 3, // the office is three hours ahead of UTC
 
-    // text: beside the code in a record and in a list; fact: a sentence about a record that should not be there
+    // text: beside the code in a record and in a list; short: in the list instead, where a phone has no room; fact: a sentence about a record that should not be there
     events: {
       4624: { text: 'успешный вход', fact: 'Код 4624 — это успешный вход.' },
       4625: { text: 'неудачный вход', fact: 'Код 4625 — это неудачный вход.' },
-      1033: { text: 'установка закончилась', fact: 'Код 1033: установщик закончил установку.' },
+      1033: { text: 'установка закончилась', short: 'установка', fact: 'Код 1033: установщик закончил установку.' },
       1102: { text: 'журнал очищен', fact: 'Код 1102: журнал безопасности очищен.' }
     },
 

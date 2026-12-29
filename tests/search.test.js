@@ -132,14 +132,14 @@ test('bars: eight equal parts, as in the method', () => {
 const textOf = html => html.replace(/<[^>]*>/g, ' ').replace(/&quot;/g, '"').replace(/[\s\u00a0]+/g, ' ').trim();
 const draw = (props, state = {}) => Course.scene.draw({ type: 'search', props }, false, state);
 const status = html => textOf(html.match(/data-status>(.*?)<\/p>/s)[1]);
-const live = html => textOf(html.match(/data-live>(.*?)<\/div>/s)[1]);
+const query = html => textOf(html.match(/data-kql>(.*?)<\/code>|data-kql>(.*?)<\/div>/s).slice(1).find(Boolean));
 
 test('scene «chart»: every period has its number, an empty one says so, and KQL is not shown', () => {
   for (const [period, words] of Object.entries({ '15m': 'Найдено: 0 3 марта, 09:45–10:00', night: 'Найдено: 9 3 марта, 02:00–04:00', '24h': 'Найдено: 11 2 марта, 10:00 – 3 марта, 10:00', '7d': 'Найдено: 12 24 февраля, 10:00 – 3 марта, 10:00' })) {
     const html = draw(SCENES.time, { period });
     assert.equal(status(html), words);
     assert.equal((html.match(/ data-off/g) || []).length, 3, 'one view is visible');
-    assert.doesNotMatch(html, /host\.name/);
+    assert.doesNotMatch(html, /data-kql/);
   }
   const text = textOf(draw(SCENES.time));
   for (const words of ['Сервер: SRV-02', 'Ничего не найдено за последние 15 минут', 'Больше всего записей с 02:30 до 02:45', 'Больше всего записей: 3 марта, 01:00–04:00']) assert.ok(text.includes(words), words);
@@ -151,22 +151,34 @@ test('scene «rows»: all eight sets of conditions, in any order of switching', 
     for (const on of [set.split(' ').filter(Boolean), set.split(' ').filter(Boolean).reverse()]) {
       const html = draw(SCENES.narrow, { on });
       assert.equal(status(html), `Найдено: ${count} из 11`);
-      assert.equal(live(html), search.kql(SCENES.narrow.switches.filter(({ id }) => on.includes(id))) || 'Условий нет');
+      assert.equal(query(html), search.kql(SCENES.narrow.switches.filter(({ id }) => on.includes(id))) || 'Условий нет');
       assert.equal((html.match(/finder__accent">/g) || []).length >= Number(on.length > 0), true);
     }
   }
 });
 
 test('scene «check»: four states, and the reply only after the query has found the known record', () => {
-  for (const [query, isKnown, count, words, mark] of [['agent', false, 0, 'Пока неизвестно', ''], ['agent', true, 0, 'Ошибка в запросе', 'bad'], ['fixed', false, 4, 'Теперь проверьте', ''], ['fixed', true, 1, 'ещё не доказывает', 'ok']]) {
+  for (const [query, isKnown, count, words, mark] of [['agent', false, 0, 'Пока неизвестно', 'note'], ['agent', true, 0, 'Ошибка в запросе', 'bad'], ['fixed', false, 4, 'Теперь проверьте', 'note'], ['fixed', true, 1, 'ещё не доказывает', 'ok']]) {
     const html = draw(SCENES.empty, { query, isKnown });
-    const said = html.match(/data-words>(.*?)<\/div>/s)[1];
+    const said = html.match(/data-words>(.*?)<\/div><\/div>/s)[1];
     assert.equal(textOf(html.match(/data-count>(.*?)<\/p>/s)[1]), `Найдено: ${count}`);
     assert.ok(textOf(said).includes(words), words);
     assert.equal(said.includes('Агенту напишите'), mark === 'ok');
-    assert.equal(said.match(/finder__says--(\w+)/)?.[1] || '', mark);
+    assert.equal(said.match(/result--(\w+)/)[1], mark);
     assert.ok(html.includes(`data-key="known">${isKnown ? 'Искать на всех компьютерах' : 'Проверить на PC-074'}<`));
   }
+});
+
+test('the text of the scene «check» does not repeat the number that stands beside it', () => {
+  for (const words of Object.values(SCENES.empty.says).flat()) assert.doesNotMatch(words, /Найдено: *\d/);
+});
+
+test('a record names its fields for a screen reader, the user or the program', () => {
+  const { hitHtml, hitsHtml } = Course.finder;
+  const [login, installed] = ['r17', 'r18'].map(id => textOf(hitHtml(NIGHT.find(record => record.id === id), { withDay: true })));
+  assert.equal(login, '@timestamp: 03.03 02:41 · host.name: SRV-02 event.code: 4624, успешный вход · user.name: farm-admin');
+  assert.equal(installed, '@timestamp: 03.03 02:52 · host.name: SRV-02 event.code: 1033, установка закончилась · package.name: NetPult 5.1');
+  assert.match(hitsHtml(NIGHT), /<p class="hit finder__names" aria-hidden="true">.*@timestamp.*host\.name.*event\.code.*user\.name \/ package\.name/s);
 });
 
 test('a scene with a mistake in its props says what is wrong', () => {
@@ -297,8 +309,8 @@ test('the scene and the task work in a browser', t => {
     '--routes', '#/98/1,#/98/2,#/98/3,#/98/5', '--widths', '320,1366x640', '--themes', 'dark'], { encoding: 'utf8' });
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  // 4 pages; 4 periods, all conditions, 4 states of the check, 2 variants with 10 states each; 11 checks; at two widths
-  assert.match(run.stderr, /^0 violations, 88 views checked/);
+  // 4 pages; 4 periods, all conditions, 4 states of the check, 2 variants with 11 states each; 18 checks; at two widths
+  assert.match(run.stderr, /^0 violations, 106 views checked/);
 });
 
 test('a careless reader gets no credit, and a double click does one thing', async t => {
@@ -325,13 +337,13 @@ test('a careless reader gets no credit, and a double click does one thing', asyn
     assert.equal(await page.evaluate('document.querySelector("[data-pending]").textContent'), '');
 
     // Half of the right answer is still there after the page is loaded again, and the rest earns the credit.
-    const draft = await page.evaluate('walk.begin(98)');
+    const draft = await page.evaluate('walk.begin("demo-search")');
     await page.reload();
-    assert.equal(await page.evaluate('walk.draft(98)'), draft);
+    assert.equal(await page.evaluate('walk.draft("demo-search")'), draft);
 
     for (const variant of [0, 1]) {
       for (const manner of ['nothing', 'everything', 'first', 'last']) {
-        const result = await page.evaluate(`walk.careless(98, ${variant}, '${manner}')`);
+        const result = await page.evaluate(`walk.careless('demo-search', ${variant}, '${manner}')`);
         const where = `variant ${variant + 1}, ${manner}: ${JSON.stringify(result)}`;
         assert.equal(result.done, false, where);
         if (manner === 'nothing') assert.deepEqual([result.attempts, result.asksForMore], [0, true], where);

@@ -111,6 +111,9 @@
       },
       // More looks of this kind: three conditions with a long list, a condition that is only begun, too few records
       more: {
+        'long values'(el, part) {
+          ANSWERS.search.put(el, part, { period: Course.search.idOf(part.periods[2]), conditions: [{ field: 'event.code', value: '1033' }, { field: 'package.name', value: 'NetPult', not: true }] });
+        },
         'three conditions'(el, part) {
           const conditions = Object.entries(part.values).slice(1).map(([field, values]) => ({ field, value: values.at(-1), not: true }));
           ANSWERS.search.put(el, part, { period: Course.search.idOf(part.periods.at(-1)), conditions });
