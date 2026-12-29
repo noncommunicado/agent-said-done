@@ -442,7 +442,7 @@ dialog::backdrop { background: var(--overlay); }
 .scene { width: 100%; min-width: 0; max-width: var(--scene-width); }
 .scene > * { width: 100%; }
 .scene > .art--narrow { max-width: var(--scene-narrow-width); margin-inline: auto; }
-.scene > :not(.art) { max-width: var(--reading-width); margin-inline: auto; }
+.scene > :not(.art) { max-width: var(--scene-width); margin-inline: auto; }
 .scene__failed { text-align: center; }
 .scene--enter { animation: scene-in var(--slow) ease-out; }
 @keyframes scene-in { from { opacity: 0; transform: translateY(calc(-1 * var(--space-8))); } } /* from above: from below it would stretch the scrolling box */

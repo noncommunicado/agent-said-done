@@ -202,12 +202,27 @@
   }
 }
 
+/* The words of a step need a wide column: they are read, the picture is looked at. */
 @media (min-width: 80em) {
-  :root { --side-width: 24rem; }
+  :root { --side-width: 27rem; }
 }
 
 @media (min-width: 90em) {
-  :root { --side-width: 25rem; }
+  :root { --side-width: 30rem; }
+}
+
+/* A large screen stands farther from the eyes. Everything is measured in rem, so the whole page grows together.
+   Percent keeps the size of text the reader has set in the browser. */
+@media (min-width: 100em) and (min-height: 50em) {
+  :root { --side-width: 32rem; font-size: 112.5%; }
+}
+
+@media (min-width: 118em) and (min-height: 55em) {
+  :root { font-size: 125%; }
+}
+
+@media (min-width: 150em) and (min-height: 70em) {
+  :root { --side-width: 34rem; font-size: 150%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

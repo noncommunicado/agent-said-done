@@ -1108,7 +1108,14 @@ async function openTab(browser, options) {
     await visit(options.url + route);
     await evaluate(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}`);
     await evaluate(`(${settle})()`);
-    const size = await evaluate('parseFloat(getComputedStyle(document.documentElement).fontSize)');
+    // The size set in the browser. The page itself is larger on a large screen (tokens.css), so its own size says nothing.
+    const size = await evaluate(`(() => {
+      const probe = Object.assign(document.createElement('i'), { style: 'position: fixed; font-size: medium' });
+      document.body.append(probe);
+      const { fontSize } = getComputedStyle(probe);
+      probe.remove();
+      return parseFloat(fontSize);
+    })()`);
     if (options.isCourse && size !== TEXT * options.text / 100) throw new Error(`the text is ${size} px, --text ${options.text} did not work`);
     const injected = await evaluate('window.auditInjected');
     if (injected < options.inject.length && (options.isCourse || options.mustInject)) {
