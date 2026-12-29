@@ -121,6 +121,7 @@ test('the words around the task say what its records say', () => {
     const [office, until] = [from, to].map(time => search.clockOf(time));
     const reason = textOf(right.reasons.period);
     assert.ok(reason.startsWith(`${start.clock} по UTC`) && reason.endsWith(`${textOf(office.date)}, ${office.clock}–${until.clock}.`), reason);
+    assert.ok(reason.includes(`плюс три часа — ${office.clock === '00:00' ? 'полночь' : `${office.clock} следующего дня`}.`), reason);
   }
   assert.deepEqual(steps.records.facts.rows.map(([code, text]) => [textOf(code), text]), [['4624', 'успешный вход'], ['4625', 'неудачный вход'], ['1033', 'установщик Windows закончил установку'], ['1102', 'журнал безопасности очищен']]);
 });
