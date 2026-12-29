@@ -64,6 +64,17 @@ test('hard cases are found and normal layouts stay silent', t => {
   assert.equal(run.status, 1);
 });
 
+test('the sheet of things has no violations, with a wide font too', t => {
+  for (const [route, width] of [['#wide', '1280'], ['#narrow', '320,375']]) {
+    for (const font of [[], ['--font', 'Verdana']]) {
+      const run = audit(['--url', fixture('props.html'), '--routes', route, '--widths', width, ...font]);
+      if (withoutChrome(t, run)) return;
+      if (font.length && run.status === 3 && /font/i.test(run.stderr)) continue; // no such font on this machine
+      assert.equal(run.status, 0, run.stdout + run.stderr);
+    }
+  }
+});
+
 test('a page without violations gives 0, a wrong address and a wrong state do not', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'layout-audit-test-'));
   try {

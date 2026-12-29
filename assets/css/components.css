@@ -479,6 +479,50 @@ dialog::backdrop { background: var(--overlay); }
 .iso.iso__path--accent path { stroke: var(--accent-text); }
 .iso .iso__dashed { stroke-dasharray: var(--art-dash-path); }
 
+/* Bodies with round corners: a side without a line, its outline alone, a soft shadow, a wire */
+.iso .iso__bare { stroke: none; }
+.iso .iso__edge { fill: none; }
+.iso__shadow { fill: var(--art-hatch); fill-opacity: var(--art-shadow-opacity); }
+.iso .iso__cable-edge { stroke-width: var(--art-stroke-wire-edge); }
+.iso .iso__cable-core { stroke: var(--art-dark); stroke-width: var(--art-stroke-wire); }
+.iso__cable--accent .iso__cable-core { stroke: var(--art-accent); }
+.iso__cable--paper .iso__cable-core { stroke: var(--art-paper-shade); }
+.iso .iso__rib { fill: none; stroke: var(--art-dark-shade); }
+.iso--none .iso__top, .iso--none .iso__left, .iso--none .iso__right { fill: none; stroke: none; } /* a dashed outline is drawn on the face */
+.iso .iso__gone { fill: none; stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
+.iso .iso__ground { fill: var(--art-floor); stroke: var(--line); }
+.iso__beam { fill: var(--art-accent); fill-opacity: var(--art-shadow-opacity); }
+
+/* Things: flat shapes of ui/props on the ground and on the faces of bodies. One ink, one light. */
+.ink path, .ink ellipse, .ink rect { stroke: var(--art-ink); }
+.ink__paper { fill: var(--art-paper); }
+.ink__side { fill: var(--art-paper-side); }
+.ink__shade { fill: var(--art-paper-shade); }
+.ink__dark { fill: var(--art-dark); }
+.ink__dark-side { fill: var(--art-dark-side); }
+.ink__dark-shade, .ink__screen { fill: var(--art-dark-shade); }
+.ink__accent { fill: var(--art-accent); }
+.ink__accent-side { fill: var(--art-accent-side); }
+.ink__ink { fill: var(--art-ink); }
+.ink__ok { fill: var(--ok); }
+.ink__bad { fill: var(--bad); }
+.ink .ink__glass { fill: var(--art-hatch); fill-opacity: var(--art-shadow-opacity); }
+.ink .ink__line, .ink .ink__none { fill: none; }
+.ink .ink__light { fill: none; stroke: var(--art-paper); stroke-width: var(--art-stroke-strong); }
+.ink .ink__light-accent { fill: none; stroke: var(--art-accent); stroke-width: var(--art-stroke-strong); }
+.ink .ink__hatch, .ink .ink__mortar { fill: none; stroke: var(--art-hatch); }
+.ink .ink__sign { fill: none; stroke: var(--bg); stroke-width: var(--art-stroke-path); } /* the tick or the cross on --ok and --bad */
+.ink .ink__strike { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-staff); }
+.ink .ink__lost { fill: none; stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
+.ink .ink__bold { stroke-width: var(--art-stroke-path); }
+.ink .ink__bare { stroke: none; }
+.ink .ink__shadow { fill: var(--art-hatch); fill-opacity: var(--art-shadow-opacity); stroke: none; }
+.art .ink__words { fill: var(--art-ink); }
+.art .ink__words--strong { font-weight: var(--weight-strong); }
+.art .ink__words--start { text-anchor: start; }
+.art .ink__words--paper { fill: var(--art-paper); }
+.art .ink__words--text { fill: var(--text); }
+
 /* The sheep */
 .sheep path, .sheep ellipse, .sheep rect { stroke: var(--art-ink); stroke-width: var(--art-stroke-strong); }
 .sheep .sheep__shadow { fill: var(--art-hatch); fill-opacity: var(--art-shadow-opacity); stroke: none; }
@@ -798,6 +842,24 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
     .access__outcome { grid-area: outcome; align-self: stretch; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
     .access__words { grid-template-columns: minmax(0, 1fr); }
   }
+}
+
+/* Scene «logway»: the picture of the way takes the room that the button and the words under it leave */
+.scene > .logway { display: grid; gap: var(--space-12); max-width: none; }
+.logway__picture { display: grid; justify-items: center; min-height: 0; }
+.logway__picture > .art--narrow { max-width: var(--scene-narrow-width); }
+.logway__controls { display: grid; justify-items: center; gap: var(--space-8); }
+.logway__arrow .iso__path:not(.iso__path--accent) path { stroke: var(--art-arrow); }
+.logway__status { min-height: calc(2em * var(--leading-snug)); font-size: var(--size-sm); line-height: var(--leading-snug); text-align: center; text-wrap: balance; } /* room for two lines, so nothing moves */
+.logway--narrow .logway__controls { width: 100%; max-width: var(--scene-narrow-width); margin-inline: auto; justify-items: stretch; }
+@media (max-width: 22.5em) {
+  .logway__controls .button { min-height: calc(var(--control-lg) + var(--space-4)); } /* two lines too */
+  .logway__status { min-height: calc(3em * var(--leading-snug)); }
+}
+/* In a low window the words stand beside the button, and the picture is larger. */
+@media (min-width: 56.25em) and (min-height: 30em) and (max-height: 47.499em) {
+  .logway__controls { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-16); }
+  .logway__status { display: grid; align-content: center; text-align: start; }
 }
 
 /* A command with its copy button; both words of the button share a place, so its width stays the same */
