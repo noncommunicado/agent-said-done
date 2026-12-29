@@ -78,5 +78,7 @@
     else Course.shell.sync();
   });
 
+  const isFirstVisit = Course.tour.isFirstVisit(store.get()); // an open step already counts as progress
   navigate();
+  if (isFirstVisit && ['home', 'step'].includes(ctx.route.view)) Course.tour.open(store);
 })(globalThis.Course = globalThis.Course || {});

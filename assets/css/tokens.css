@@ -108,6 +108,12 @@
   --popover-width: 20rem;
   --drawer-width: 20rem;
   --dialog-width: 28rem;
+  --tour-width: 34rem;
+  --tour-map: 28rem;
+  --tour-picture: 13.5rem; /* the tallest picture and the longest words, so the buttons do not move from card to card */
+  --tour-words: 12rem;
+  --tour-words-narrow: 15rem;
+  --tour-sample: 6rem;
   --scene-width: 52rem;
   --art-share: 100%; /* how much of the height of the stage a picture takes */
   --task-width: 60rem; /* wider, an answer stands too far from its question */

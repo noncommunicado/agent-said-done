@@ -12,7 +12,7 @@
 
   // name: unique for the page, because the switch may stand in several places at once.
   function switchHtml(name) {
-    return `<div class="segments agent-switch" role="radiogroup" aria-label="Ваш агент">${IDS.map(id => `<label class="segment">
+    return `<div class="segments agent-switch" role="radiogroup" aria-label="Для какого агента показывать подсказки">${IDS.map(id => `<label class="segment">
       <input class="sr-only" type="radio" name="${name}" value="${id}" data-agent-option${id === current ? ' checked' : ''}><span>${esc(Course.agents[id].name)}</span></label>`).join('')}</div>`;
   }
 
@@ -27,16 +27,27 @@
   const pageLink = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
   // `facts` of a step: where the thing is in the desktop app and in VS Code.
+  // The switch stands right above the words that it changes. The rows are made when the card is drawn, so it shows the current choice.
   function facts(topic) {
+    for (const id of IDS) itemOf(Course.agents[id], topic); // a wrong topic is an error at once, not when the card is drawn
     return {
-      title: 'Где это',
-      rows: [
-        ['Агент', both(agent => `<strong>${esc(agent.name)}</strong>. Сменить можно в шапке или в меню.`)],
-        ...Object.entries(PLACES).map(([place, label]) => [label, both(agent => itemOf(agent, topic).where[place])]),
-        ['Проверено', both(agent => `${agent.checkedOn}, ${pageLink(itemOf(agent, topic).url, 'документация')}`)]
-      ]
+      title: 'Где это в вашем агенте',
+      get rows() {
+        return [
+          ['Показать для', switchHtml('agent-facts')],
+          ...Object.entries(PLACES).map(([place, label]) => [label, both(agent => itemOf(agent, topic).where[place])]),
+          ['Проверено', both(agent => `${agent.checkedOn}, ${pageLink(itemOf(agent, topic).url, 'документация')}`)]
+        ];
+      }
     };
   }
+
+  // One hint, without the switch: for the guide to the site.
+  const sample = topic => both(agent => itemOf(agent, topic).where.app);
+
+  // The same choice for the whole site, with words that say what it is for.
+  const pickHtml = (name, note = '') => `<div class="agent-pick" title="Кнопки и настройки в шагах будут показаны для выбранного агента">
+    <p class="agent-pick__label">Подсказки для</p>${switchHtml(name)}${note ? `<p class="agent-pick__note">${note}</p>` : ''}</div>`;
 
   // Shows the chosen agent everywhere. Called by the shell after every change of the state.
   function show(id, root) {
@@ -52,5 +63,5 @@
         <p>${both(agent => itemOf(agent, topic).where[place])}</p></div>`).join('')}</li>`).join('')}</ul>
     <p class="panel__foot muted">${both(agent => `${esc(agent.app)}. Названия проверены ${agent.checkedOn}. В новой версии они могут измениться.`)}</p>`));
 
-  Course.agentSwitch = { html: switchHtml, facts, show };
+  Course.agentSwitch = { html: switchHtml, pickHtml, sample, facts, show };
 })(globalThis.Course = globalThis.Course || {});

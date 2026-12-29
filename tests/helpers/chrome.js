@@ -45,6 +45,7 @@ function limit(promise, what, ms = TIMEOUT) {
 //   print({ paper, margin })    the PDF; the margin is in inches, without it Chrome takes its own
 // font: texts and code are shown in it, null when Chrome does not know it. scripts: code that runs after every loading of the page,
 // before: code that runs before its scripts. size: [width, height] of the window; touch: a phone with a touch screen.
+// firstVisit: leave the guide to the site open; otherwise it is closed like a reader does it.
 async function withChrome(work) {
   const file = findChrome();
   if (!file) return null;
@@ -86,7 +87,7 @@ async function withChrome(work) {
     }), method);
 
     await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
-    return await work(async (route, { theme = 'dark', font = '', scripts = [], before = '', size = null, touch = false } = {}) => {
+    return await work(async (route, { theme = 'dark', font = '', scripts = [], before = '', size = null, touch = false, firstVisit = false } = {}) => {
       const { targetId } = await send('Target.createTarget', { url: before || size ? 'about:blank' : site + route });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
       if (before || size) {
@@ -108,6 +109,7 @@ async function withChrome(work) {
           if (Date.now() > end) throw new Error(`${route} did not open`);
           await new Promise(resolve => { setTimeout(resolve, 20); });
         }
+        if (!firstVisit) await evaluate("document.querySelector('.tour')?.close()");
         for (const script of scripts) await evaluate(`${script}\n;0`);
       }
       if (SLOWDOWN > 1) await send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN }, sessionId);

@@ -64,6 +64,7 @@
       || (isObject(last) && typeof last.chapter === 'string' && isCount(last.step));
     if (!lastIsValid) return null;
     if (!isCount(state.began)) delete state.began;
+    if (state.tour !== true) delete state.tour;
     delete state.notes;
     const notes = cleanNotes(data.notes);
     if (notes) state.notes = notes;
@@ -191,7 +192,7 @@
         return { ok: true, error: null };
       },
       reset() {
-        begin(defaults());
+        begin({ ...defaults(), ...(state.tour ? { tour: true } : {}) }); // the reader knows the site already
         if (persistent) return;
         // Removing also works when the storage is full, so old progress does not return.
         try {

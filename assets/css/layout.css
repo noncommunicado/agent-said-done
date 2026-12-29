@@ -49,7 +49,7 @@ body { min-width: 320px; } /* not in rem: with large text a phone would slide si
 .brand__check { stroke: var(--on-accent); stroke-width: var(--icon-stroke-bold); }
 .header__nav { display: none; }
 .header__tools { display: flex; align-items: center; gap: var(--space-4); margin-left: auto; }
-.header__tools .search, .header__tools .agent-switch { display: none; }
+.header__tools .search, .header__tools .agent-pick { display: none; }
 
 .notice { padding: var(--space-8) var(--space-16); border-bottom: 1px solid var(--line); background: var(--raised); font-size: var(--size-sm); line-height: var(--leading-snug); }
 .notice:empty { padding: 0; border: 0; }
@@ -109,7 +109,7 @@ a.tree__item:hover { background: var(--card); }
 .drawer__body { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
 .drawer__body > * { flex: none; }
 .drawer .search { margin: var(--space-12) var(--space-16) 0; }
-.drawer__agent { display: grid; gap: var(--space-8); padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); }
+.drawer__agent { padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); }
 .drawer__agent .agent-switch { grid-auto-columns: minmax(0, 1fr); }
 .drawer__nav { padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); }
 .drawer__nav .nav { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
@@ -205,12 +205,14 @@ a.map__item:hover { background: var(--raised); }
 }
 
 @media (min-width: 56.25em) {
-  .header__tools .agent-switch { display: grid; }
-  .drawer__agent { display: none; }
-
   .home { grid-template-columns: min(var(--side-width), 40%) minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .home__map { grid-column: 2; grid-row: 1 / span 2; }
   .home__data { align-self: start; }
+}
+
+/* The switch of the agent needs its words beside it; without the room for them it stands in the menu and in the hints. */
+@media (min-width: 80em) {
+  .header__tools .agent-pick { display: grid; }
 }
 
 /* A window that is low for its text shows a step in one column, as on a phone. */

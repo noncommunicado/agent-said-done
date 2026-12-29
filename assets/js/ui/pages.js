@@ -40,6 +40,7 @@
         ${action
           ? `<a class="button button--primary button--large" href="${action.href}"><span>${esc(action.label)}${action.title ? ` <span class="keep">${esc(action.title)}</span>` : ''}</span></a>`
           : '<p class="callout">Следующие главы готовятся.</p>'}
+        <p><button class="link" type="button" data-open-tour>Как пользоваться сайтом</button></p>
         <div class="home__progress">
           <p class="split"><span>${sum.done} из ${sum.total} глав</span><span>${sum.percent} %</span></p>
           ${progressBar(sum)}

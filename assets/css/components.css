@@ -308,6 +308,47 @@ code { font-family: var(--font-code); line-height: 1; overflow-wrap: anywhere; }
 @media (min-width: 45em) { .dialog { padding: var(--space-24); } }
 dialog::backdrop { background: var(--overlay); }
 
+/* A button that looks like a link, and one without a frame */
+.link { min-height: var(--control); padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.button--quiet { border-color: transparent; color: var(--muted); }
+kbd { padding: 0 var(--space-4); border: 1px solid var(--control-line); border-radius: var(--radius-sm); font-family: var(--font-code); font-size: var(--size-xs); }
+
+/* The guide to the site */
+.tour { width: min(var(--tour-width), calc(100vw - var(--space-32))); }
+.tour > .dialog__body { grid-template-rows: auto minmax(var(--tour-words-narrow), auto) auto; }
+@media (min-width: 45em) { .tour > .dialog__body { grid-template-rows: auto minmax(var(--tour-words), auto) auto; } }
+.tour__picture { display: grid; align-items: center; min-height: var(--tour-picture); }
+.tour__map { display: block; width: 100%; max-width: var(--tour-map); margin-inline: auto; }
+.tour__words { display: grid; gap: var(--space-8); align-content: start; }
+.tour__words h2 { outline: none; }
+.tour__list { display: grid; gap: var(--space-4); padding-left: var(--space-24); list-style: decimal; }
+.tour__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.tour__box { fill: var(--raised); stroke: var(--line); }
+.tour__box--page { fill: var(--bg); }
+.tour__box--on { fill: var(--card); stroke: var(--accent-text); stroke-width: var(--art-stroke-path); }
+.tour__box--paper { fill: var(--art-paper); stroke: var(--control-line); }
+.tour__box--accent { fill: var(--accent); stroke: none; }
+.tour__line { fill: none; stroke: var(--control-line); stroke-width: var(--art-stroke-staff); stroke-linecap: round; stroke-linejoin: round; }
+path.tour__line:not([class*="--"]) { stroke-width: var(--art-stroke-path); }
+.tour__line--strong { stroke: var(--text); }
+.tour__line--accent { stroke: var(--accent); }
+.tour__sign { fill: none; stroke: var(--muted); stroke-width: var(--icon-stroke-bold); stroke-linecap: round; stroke-linejoin: round; }
+.tour__sign--done { stroke: var(--ok); }
+.tour__sign--started { color: var(--accent-text); stroke: var(--accent-text); }
+.tour__step { fill: var(--raised); stroke: var(--control-line); }
+.tour__step--now { fill: var(--accent); stroke: none; }
+.tour__check { fill: none; stroke: var(--control-line); }
+.tour__check--on { fill: var(--accent); stroke: none; }
+.tour__dot { fill: var(--accent-text); }
+.tour__number { fill: var(--bg); font-size: var(--size-md); font-weight: var(--weight-strong); text-anchor: middle; }
+.tour__agent { display: grid; gap: var(--space-12); }
+.tour__agent .agent-switch { grid-auto-columns: minmax(0, 1fr); }
+.tour__sample { display: grid; gap: var(--space-4); padding: var(--space-12) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); min-height: var(--tour-sample); align-content: start; }
+.tour__kit { display: grid; gap: var(--space-8); }
+.tour__kit > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: var(--space-12); }
+.tour__kit dt { font-weight: var(--weight-strong); }
+.tour__kit dd { color: var(--muted); }
+
 /* Navigation between sections */
 .nav { display: flex; gap: var(--space-4); }
 .nav__link {
@@ -677,6 +718,12 @@ dialog::backdrop { background: var(--overlay); }
 [data-agent="codex"] [data-for-agent="claude"], [data-agent="claude"] [data-for-agent="codex"] { display: none; }
 .agent-switch { grid-auto-columns: auto; }
 .agent-switch .segment span:last-child { padding-inline: var(--space-12); white-space: nowrap; }
+.facts .agent-switch .segment span:last-child { padding-inline: var(--space-8); }
+@media (min-width: 56.25em) { .facts .agent-switch .segment span:last-child { min-height: var(--space-32); } }
+.agent-pick { display: grid; gap: var(--space-8); }
+.agent-pick__label { color: var(--muted); font-size: var(--size-sm); white-space: nowrap; }
+.agent-pick__note { color: var(--muted); font-size: var(--size-sm); line-height: var(--leading-snug); }
+.header .agent-pick { grid-auto-flow: column; align-items: center; margin-right: var(--space-8); }
 
 /* Scene «where»: the same five things in the chosen agent */
 .where__row { font-size: var(--size-sm); line-height: var(--leading-snug); }

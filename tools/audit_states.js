@@ -327,6 +327,17 @@
     });
   }
 
+  // The guide to the site, every card
+  Course.tour.cards.forEach((card, index) => Course.auditStates.push({
+    route: '#/',
+    name: `guide ${index + 1}`,
+    run() {
+      need('[data-open-tour]').click();
+      for (let i = 0; i < index; i += 1) need('.tour .button--primary').click();
+      if (need('.tour h2').textContent !== card.title) throw new Error('another card is open');
+    }
+  }));
+
   // The home page with the way to the results
   Course.auditStates.push({
     route: '#/',

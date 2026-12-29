@@ -1135,7 +1135,7 @@ async function openTab(browser, options) {
     await visit('about:blank'); // otherwise a new #address would not reload the page
     errors = [];
     if (script) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
-    const state = JSON.stringify({ version: 1, chapters: {}, ...options.state, theme });
+    const state = JSON.stringify({ version: 1, tour: true, chapters: {}, ...options.state, theme }); // tour: the guide to the site stays closed
     ({ identifier: script } = await send('Page.addScriptToEvaluateOnNewDocument', {
       source: `if (location.protocol !== 'about:') { localStorage.clear(); localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(state)}); (${injectBeforeStart})(${JSON.stringify(options.inject)}); }`
     }));

@@ -279,7 +279,7 @@
         <a class="brand" href="#/">${icon('logo')}<span>Агент сказал «Готово»</span></a>
         <nav class="header__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
         <div class="header__tools">
-          ${Course.agentSwitch.html('agent-header')}
+          ${Course.agentSwitch.pickHtml('agent-header')}
           ${searchHtml('header', 'Поиск: клавиша /')}
           <button class="button button--icon" type="button" data-theme-toggle></button>
           <button class="button button--icon header__menu" type="button" data-menu aria-haspopup="dialog" aria-label="Открыть содержание">${icon('menu')}</button>
@@ -297,7 +297,7 @@
         </div>
         <div class="drawer__body" data-drawer-body>
           ${searchHtml('drawer', 'Поиск')}
-          <div class="drawer__agent"><p class="tag">Ваш агент</p>${Course.agentSwitch.html('agent-drawer')}</div>
+          <div class="drawer__agent">${Course.agentSwitch.pickHtml('agent-drawer', 'В шагах вы увидите кнопки и настройки этого агента.')}</div>
           <nav class="drawer__nav" aria-label="Разделы"><ul class="nav" data-nav></ul></nav>
           <div class="tree" data-tree></div>
         </div>
@@ -325,6 +325,9 @@
       showCurrent(find('[data-drawer-body]'));
     });
     showEdges(find('[data-drawer-body]'));
+    root.addEventListener('click', event => {
+      if (event.target.closest('[data-open-tour]')) Course.tour.open(ctx.store, root);
+    });
     els.drawer.addEventListener('click', event => {
       if (event.target === els.drawer || event.target.closest('a, [data-close]')) els.drawer.close();
     });
@@ -402,6 +405,6 @@
     return { stage: slot('stage'), step: slot('step'), side: slot('side'), next: el.querySelector('[data-next]') };
   }
 
-  Course.ui = { esc, quote, icon, badge, paragraphs, linkTerms, keepFocus, showEdges, progressBar, recordHtml, panel, confirm };
+  Course.ui = { esc, quote, icon, drawings: ICONS, badge, paragraphs, linkTerms, keepFocus, showEdges, progressBar, recordHtml, panel, confirm };
   Course.shell = { mount, sync, lesson, rows, courseSummary, primaryAction, neighbours };
 })(globalThis.Course = globalThis.Course || {});
