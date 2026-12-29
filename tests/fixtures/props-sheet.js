@@ -75,7 +75,8 @@
 
     ['Сайт на мониторе', (iso, p) => p.monitor(iso, [1.6, 1, 0], { title: 'Сайт', width: 2 })],
     ['Программа, в которой работает агент', (iso, p) => [p.program(iso, [0.4, 0.3, 0]), p.robot(iso, [1.7, 2, 0.2])]],
-    ['MCP-сервер: маленькая программа с инструментом', (iso, p) => [p.toolBox(iso, [0.6, 1.4, 0]), p.toolBox(iso, [2.4, 1.4, 0], { accent: true })]],
+    ['MCP-сервер: ящик с инструментами', (iso, p) => [p.toolBox(iso, [0.2, 2.2, 0], { tool: 'page' }), p.toolBox(iso, [2, 0.6, 0], { accent: true })]],
+    ['Дорога с остановками', (iso, p) => [p.road(iso, [[0, 0.6], [3.6, 0.6], [3.6, 4]]), p.stopNumber(iso, [0, 0.6], 1), p.stopNumber(iso, [3.6, 0.6], 2)]],
     ['Робот с вашим пропуском', (iso, p) => p.passRobot(iso, MIDDLE)],
     ['Роботу нельзя', (iso, p) => [p.wall(iso, [1.6, 0.6, 0], { length: 2.4, height: 2.4 }), p.noRobots(iso, [1.95, 1.05, 0.6], { size: 1.5 })]],
     ['Проверено по списку', (iso, p) => p.checklist(iso, [2, 1.2, 0])],

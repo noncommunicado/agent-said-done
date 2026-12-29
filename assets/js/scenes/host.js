@@ -14,12 +14,12 @@
         const cabinet = narrow ? props.smallCabinetSize(iso) : props.cabinetSize(iso).size;
         const monitor = props.monitorSize(iso, { title: siteName });
         const size = narrow ? [1.9, 2.9, 2.6] : [2.6, 4, 3];
-        const box = narrow ? [0.95, 0.95, 0.65] : [1.2, 1.2, 0.8];
+        const box = narrow ? [1.6, 0.95, 0.5] : [1.8, 1.05, 0.55];
         const far = size[0] + (narrow ? 1.7 : 2); // of the servers
         // The lines leave the program side by side and run apart, so that nothing at their ends hides anything.
         const lines = [
-          { from: size[1] * 0.25, till: narrow ? 2.1 : 0.7, thing: cabinet, away: [far + box[0] + 0.45, narrow ? 1 : -0.4] },
-          { from: size[1] * 0.76, till: narrow ? 5.9 : 4.4, thing: monitor, away: [far + box[0] + (narrow ? 0.8 : 1.1), narrow ? 5.2 : 4.4] }
+          { from: size[1] * 0.25, till: narrow ? 2.1 : 0.7, thing: cabinet, tool: 'lens', away: [far + box[0] + 0.45, narrow ? 1 : -0.4] },
+          { from: size[1] * 0.76, till: narrow ? 6.5 : 4.4, thing: monitor, tool: 'page', away: [far + box[0] + (narrow ? 0.9 : 1.1), narrow ? 6 : 4.4] }
         ].map(line => ({ ...line, at: [line.away[0], line.away[1] - line.thing[1] / 2, 0], box: [far, line.till - box[1] / 2, 0] }));
         const clients = lines.map(({ from }) => iso.prism({ at: [size[0], from - 0.35, 0.1], size: [0.45, 0.7, 0.6], axis: 'x', radius: 0.12, hatch: false }));
         const [elk, web] = lines;
@@ -30,7 +30,7 @@
           props.robot(iso, [size[0] * 0.55, size[1] / 2, 0.2]),
           clients,
           lines.map(line => [
-            props.toolBox(iso, line.box, { size: box, accent: true }),
+            props.toolBox(iso, line.box, { size: box, tool: line.tool, accent: true }),
             iso.cable([[size[0] + 0.45, line.from, 0.4], [size[0] + 0.9, line.from + (line.till - line.from) * 0.2, 0.08], [far - 0.4, line.till, 0.08], [far, line.till, 0.3]]),
             iso.cable([[far + box[0], line.till, 0.3], [line.at[0], line.away[1] + (narrow ? 0.4 : 0.3), 0.15]])
           ]),

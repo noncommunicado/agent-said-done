@@ -63,15 +63,30 @@
     ];
   };
 
-  // ---------- A small program that gives tools: a box with a lens on it ----------
+  // ---------- A small program that gives tools: an open tool box with a handle ----------
 
-  props.toolBox = function toolBox(iso, at, { size: [w, d, h] = [1.1, 1.1, 0.7], accent = false } = {}) {
+  // Tools as flat pictures around the point where the hand holds them, upright.
+  const TOOLS = {
+    lens: pen => pen.limb('dark', [0, 4], [0, -26], 4) + pen.oval('paper', 0, -44, 19) + pen.oval('glass', 0, -44, 13.5) + pen.path('light', 'M-8 -47Q-6 -54 1 -55'),
+    page: pen => pen.path('paper', 'M-17 6L-17 -56L9 -56L18 -47L18 6Z') + pen.path('side', 'M9 -56L9 -47L18 -47Z') + pen.path('line', 'M-10 -44L4 -44M-10 -35L11 -35M-10 -26L8 -26'),
+    wrench: pen => pen.path('side', 'M-4.500 6L-4.500 -30Q-13 -34 -13 -43Q-13 -50 -7 -54L-7 -43L0 -39L7 -43L7 -54Q13 -50 13 -43Q13 -34 4.500 -30L4.500 6Z')
+  };
+
+  // tool: lens or page, what sticks out beside the wrench. size: [along x, along y, height of the sides].
+  props.toolBox = function toolBox(iso, [x, y, z], { size: [w, d, h] = [1.8, 1.05, 0.55], tool = 'lens', accent = false } = {}) {
+    if (!TOOLS[tool] || tool === 'wrench') throw new Error(`toolBox: no tool "${tool}"`);
+    const tone = accent ? 'accent' : 'paper';
+    const T = 0.1;
+    const top = h + 0.62; // of the handle
+    const rod = iso.least(0.13, 5);
+    const middle = y + d / 2;
+    const end = from => iso.prism({ at: [from, middle - d * 0.2, z + h * 0.5], size: [T, d * 0.4, top - h * 0.5 + 0.06], axis: 'x', radius: [0, 0, 0.12, 0.12], tone, hatch: false });
+    const stand = (name, from, side, size) => iso.figure([x + from, side, z + 0.12], { size, tall: 74, wide: 40, draw: TOOLS[name] });
     return iso.group(
-      iso.shadow([at[0] + 0.05, at[1] + 0.05, at[2]], [w + 0.15, d]),
-      iso.prism({
-        at, size: [w, d, h], radius: 0.12, tone: accent ? 'accent' : 'paper', hatch: false,
-        face: (pen, a, b) => pen.limb('dark', [a * 0.58, b * 0.58], [a * 0.84, b * 0.84], a * 0.07) + pen.oval('paper', a * 0.42, b * 0.42, a * 0.3) + pen.oval('glass', a * 0.42, b * 0.42, a * 0.21)
-      })
+      props.tray(iso, [x, y, z], { size: [w, d, h], tone }),
+      stand('wrench', w * 0.68, y + d * 0.2, 1.55), stand(tool, w * 0.36, y + d * 0.24, 1.65),
+      end(x + T), end(x + w - 2 * T),
+      iso.prism({ at: [x + T, middle - rod / 2, z + top - rod], size: [w - 2 * T, rod, rod], axis: 'x', radius: rod / 2, tone: 'dark', hatch: false })
     );
   };
 
@@ -109,6 +124,40 @@
           }).join('')
         ].join('');
       }
+    });
+  };
+
+  // ---------- A road with stops ----------
+
+  // stops: [[x, y], …], each on one line with the one before it along x or along y. Arrows painted on the road show the way.
+  // It ends with a square place. beside: [[from, till], …], corners of the places beside the road that share its floor.
+  props.road = function road(iso, stops, { width = 1.1, square = 2.6, edge = 0.4, beside = [] } = {}) {
+    const flat = ([[x0, y0], [x1, y1]], name) => iso.sheet([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]], name);
+    const around = ([ax, ay], [bx, by], margin) => [[Math.min(ax, bx) - margin, Math.min(ay, by) - margin], [Math.max(ax, bx) + margin, Math.max(ay, by) + margin]];
+    const parts = [...stops.slice(1).map((stop, i) => around(stops[i], stop, width / 2)), around(stops.at(-1), stops.at(-1), square / 2)];
+    // First every part with its outline, then all of them without: the lines inside disappear.
+    const layer = (list, name) => ['', ' iso__bare'].map(more => list.map(part => flat(part, name + more)));
+    const arrows = stops.slice(1).flatMap(([x, y], i) => {
+      const [px, py] = stops[i];
+      const [dx, dy] = [Math.sign(x - px), Math.sign(y - py)];
+      const start = 0.75; // the number of the stop
+      const free = Math.abs(x - px) + Math.abs(y - py) - start - (i === stops.length - 2 ? square / 2 : start);
+      const count = Math.max(1, Math.round(free / 0.75));
+      return Array.from({ length: count }, (_, k) => {
+        const along = start + (k + 0.5) * free / count;
+        const at = (a, b) => [px + dx * (along + a) - dy * b, py + dy * (along + a) + dx * b, 0]; // a: along the way, b: across it
+        return iso.sheet([at(0.22, 0), at(-0.06, 0.3), at(-0.26, 0.3), at(0.02, 0), at(-0.26, -0.3), at(-0.06, -0.3)], 'iso__mark');
+      });
+    });
+    return [layer([...parts, ...beside].map(([from, till]) => around(from, till, edge)), 'iso__ground'), layer(parts, 'iso__road'), arrows];
+  };
+
+  // The number of a stop, painted on the road. at: its middle.
+  props.stopNumber = function stopNumber(iso, [x, y], number) {
+    const size = Math.max(0.66, iso.onFace(30));
+    return iso.prism({
+      at: [x - size / 2, y - size / 2, 0], size: [size, size, 0], radius: size / 2, hatch: false,
+      face: (pen, w, h) => pen.text(String(number), w / 2, h / 2, { strong: true })
     });
   };
 

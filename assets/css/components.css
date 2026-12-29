@@ -491,6 +491,9 @@ dialog::backdrop { background: var(--overlay); }
 .iso--none .iso__top, .iso--none .iso__left, .iso--none .iso__right { fill: none; stroke: none; } /* a dashed outline is drawn on the face */
 .iso .iso__gone { fill: none; stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
 .iso .iso__ground { fill: var(--art-floor); stroke: var(--line); }
+.iso .iso__ground.iso__bare { stroke: none; }
+.iso .iso__road { fill: var(--art-dark); }
+.iso .iso__mark { fill: var(--art-paper-side); stroke: none; } /* painted on the road */
 .iso__beam { fill: var(--art-accent); fill-opacity: var(--art-shadow-opacity); }
 
 /* Things: flat shapes of ui/props on the ground and on the faces of bodies. One ink, one light. */

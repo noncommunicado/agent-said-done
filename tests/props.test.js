@@ -42,6 +42,8 @@ test('an unknown state is an error that names it', () => {
   assert.throws(() => cabinet(iso, at, { state: 'broken' }), /cabinet: no state "broken"/);
   assert.throws(() => cabinet(iso, at, { state: 'drawer', out: 4 }), /cabinet: drawer 4, 1 to 3 are possible/);
   assert.throws(() => door(iso, at, { state: 'ajar' }), /door: no state "ajar"/);
+  assert.throws(() => Course.props.toolBox(iso, at, { tool: 'saw' }), /toolBox: no tool "saw"/);
+  assert.throws(() => Course.props.arrived(iso, at, { kind: 'mail' }), /arrived: no kind "mail"/);
 });
 
 test('a record says the program, the version and the outcome, or one short text', () => {
