@@ -109,8 +109,9 @@
     const monitor = [front + u(60), u(56), 0];
     return {
       journal, box, monitor, server,
-      laptop: place(-store.breadth + laptop + u(8), u(512) + laptop),
-      copies: [[box[0] + tray[0], box[1] + u(12), u(3)], [front - u(17), u(16), store.top]],
+      laptop: place(-store.breadth + laptop + u(8), u(530) + laptop),
+      // to the upper corner of the front of the drawer, where there are no records behind the head
+      copies: [[box[0] + tray[0] + u(3), box[1] + u(5), 0], [front - 0.04, u(2), store.low + store.step + u(1)]],
       found: [[front, store.breadth - u(22), store.low + u(2)], [monitor[0] + u(18), monitor[1] + screen[1] + u(7), screen[2] * 0.62]]
     };
   }
@@ -190,7 +191,7 @@
           cabinet, thing('record', props.record(iso, place, { rows: fields })),
           // taken out of the drawer
           arrow(iso, 'cabinet', 'record', narrow
-            ? [[front - u(12), u(8), low + step * 0.62], [place[0], place[1] + u(34), height]]
+            ? [[front, u(4), low + step - 0.04], [place[0], place[1] + u(34), height]]
             : [[size[0] + (front - size[0]) * 0.42, 0.2, low + step * 0.65], [place[0] + thick, place[1] + width + 0.12, height * 0.5]], { rise: narrow ? u(14) : 0.6 }),
           iso.callout({ to: [front, size[1] * (narrow ? 0.94 : 0.75), low + step * 0.2], text: captions.index, side: 'bottom' }),
           !narrow && iso.callout({ to: [place[0] + thick, place[1] + width * 0.4, height], text: captions.record, side: 'top' }),
