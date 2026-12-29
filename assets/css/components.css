@@ -233,6 +233,10 @@ select.field { /* its own arrow: Safari ignores the height of a list that looks 
 .panel--table .table :is(th, td):first-child { padding-left: var(--space-16); }
 .panel--table .table :is(th, td):last-child { padding-right: var(--space-16); }
 
+@container (min-width: 27.01rem) {
+  .table code .keep { white-space: nowrap; } /* a condition of a query stays whole, the words beside it make room */
+}
+
 /* A phone has no room for columns of words: a row becomes a record with its other cells under the first one */
 @container (max-width: 27rem) {
   .table, .table :is(tbody, tr, td) { display: block; }
