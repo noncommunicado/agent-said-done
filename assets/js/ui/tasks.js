@@ -89,12 +89,13 @@
     const find = name => el.querySelector(`[data-${name}]`);
     const form = el.querySelector('form');
 
-    // Another tab may have saved something meanwhile, for example the credit for this chapter.
-    function save(next) {
-      const { done, attempts, variant, lastAnswer, draft, best, hints } = next;
+    // Another tab may have saved something meanwhile: the credit for this chapter, or a reset that took it away.
+    // So the credit is taken from the store, and only a right answer adds it.
+    function save(next, isCredit = false) {
+      const { attempts, variant, lastAnswer, draft, best, hints } = next;
       store.update(state => {
         const stored = state.chapters[chapter.id] || {};
-        state.chapters[chapter.id] = { ...stored, attempts, variant, lastAnswer, draft, best, hints, done: stored.done === true || done === true };
+        state.chapters[chapter.id] = { ...stored, attempts, variant, lastAnswer, draft, best, hints, done: stored.done === true || isCredit };
       });
       entry = { ...next };
     }
@@ -120,7 +121,7 @@
 
     // Without `run` the button sends the answer.
     function drawAction({ label, isMain = false, run = null, name = 'main' }) {
-      find('actions').innerHTML = `<button class="button${isMain ? ' button--primary' : ''}" type="${run ? 'button' : 'submit'}" data-${name}>${label}</button>`;
+      find('actions').innerHTML = `<button class="button${isMain ? ' button--primary' : ''}" type="${run ? 'button' : 'submit'}" data-once data-${name}>${label}</button>`;
       if (run) find('actions').firstElementChild.addEventListener('click', run);
     }
 
@@ -156,8 +157,8 @@
       const isSecret = parts().some(part => kinds.get(part.kind).isSecret);
       const help = grading.helpFor(entry.attempts);
       const buttons = closed || HINTS ? '' : [
-        help !== 'none' ? '<button class="button" type="button" data-hint>Показать подсказку</button>' : '',
-        help === 'solution' && !isSecret ? '<button class="button" type="button" data-solution>Показать разбор</button>' : ''
+        help !== 'none' ? '<button class="button" type="button" data-once data-hint>Показать подсказку</button>' : '',
+        help === 'solution' && !isSecret ? '<button class="button" type="button" data-once data-solution>Показать разбор</button>' : ''
       ].join('');
       const actions = buttons ? `<div class="actions" data-help>${buttons}</div>` : '';
       const counts = (results || []).map((result, index) => {
@@ -167,7 +168,7 @@
       });
       if (first) counts.push(namedHtml(first, closed));
       // On a phone the main button is far below, so the message has its own one.
-      if (closed) counts.push('<p>Посмотрите разбор, затем решите похожий вариант.</p><p class="task__shortcut"><button class="button" type="button" data-solution>Показать разбор</button></p>');
+      if (closed) counts.push('<p>Посмотрите разбор, затем решите похожий вариант.</p><p class="task__shortcut"><button class="button" type="button" data-once data-solution>Показать разбор</button></p>');
       const { look, title } = messageOf(results);
       find('result').innerHTML = (results || closed ? resultHtml(look, title, counts.join('')) : '') + actions + (HINTS ? '<div class="flow" data-hints></div>' : '');
       if (find('hint')) find('hint').addEventListener('click', showHint);
@@ -261,7 +262,7 @@
       find('hints').hidden = isOver || (!opened.length && !hasMore);
       if (isOver) return;
       find('hints').innerHTML = opened.map((text, index) => hintHtml(text, `Подсказка ${index + 1} из ${HINTS.length}`)).join('')
-        + (hasMore ? `<div class="actions"><button class="button" type="button" data-hint>${opened.length ? 'Показать следующую подсказку' : 'Показать подсказку'}</button></div>` : '');
+        + (hasMore ? `<div class="actions"><button class="button" type="button" data-once data-hint>${opened.length ? 'Показать следующую подсказку' : 'Показать подсказку'}</button></div>` : '');
       if (hasMore) find('hint').addEventListener('click', () => {
         save({ ...entry, hints: opened.length + 1 });
         drawHints();
@@ -293,12 +294,16 @@
         return;
       }
       const { state, ok } = grading.submit(entry, task.variants[entry.variant], answers);
-      save(state);
+      save(state, ok);
       draw();
       moveTo(find('focus-here'));
       if (ok) onSolved();
     }
 
+    // Enter in a list or on a mark sends the form in some browsers: too easy to spend an attempt on a half-ready answer.
+    form.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && event.target.matches('select, [type=checkbox], [type=radio]')) event.preventDefault();
+    });
     form.addEventListener('submit', event => {
       event.preventDefault();
       submit();

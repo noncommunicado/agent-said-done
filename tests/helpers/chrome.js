@@ -33,13 +33,18 @@ function limit(promise, what, ms = TIMEOUT) {
 }
 
 // Calls work(open, folder) and returns its result, or null when Chrome is not installed. All pages share one browser, like tabs;
-// what they download gets into the folder. open(route, { theme, font, scripts }) returns a page:
+// what they download gets into the folder. open(route, { theme, font, scripts, before, size, touch }) returns a page:
 //   evaluate(code)              the value of the code, awaited
 //   reload()                    as the reader does it
+//   click(selector, { times, pause, after })   real clicks of a mouse at the middle of the element, or taps of a finger. The place
+//                               and the pause between them stay the same, whatever the page draws there meanwhile. after: how
+//                               long after the click before; Chrome is told these times (ms), nobody waits
+//   key(name)                   a real key: 'Enter', 'Space'
 //   choose(selector, file)      gives a file to a file field
 //   media(name)                 'print' or 'screen'
 //   print({ paper, margin })    the PDF; the margin is in inches, without it Chrome takes its own
-// font: texts and code are shown in it, null when Chrome does not know it. scripts: code that runs after every loading of the page.
+// font: texts and code are shown in it, null when Chrome does not know it. scripts: code that runs after every loading of the page,
+// before: code that runs before its scripts. size: [width, height] of the window; touch: a phone with a touch screen.
 async function withChrome(work) {
   const file = findChrome();
   if (!file) return null;
@@ -81,9 +86,16 @@ async function withChrome(work) {
     }), method);
 
     await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
-    return await work(async (route, { theme = 'dark', font = '', scripts = [] } = {}) => {
-      const { targetId } = await send('Target.createTarget', { url: site + route });
+    return await work(async (route, { theme = 'dark', font = '', scripts = [], before = '', size = null, touch = false } = {}) => {
+      const { targetId } = await send('Target.createTarget', { url: before || size ? 'about:blank' : site + route });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+      if (before || size) {
+        await send('Page.enable', {}, sessionId);
+        if (before) await send('Page.addScriptToEvaluateOnNewDocument', { source: before }, sessionId);
+        if (size) await send('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: 1, mobile: touch }, sessionId);
+        if (touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
+        await send('Page.navigate', { url: site + route }, sessionId);
+      }
       const evaluate = async expression => {
         const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }, sessionId);
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
@@ -111,12 +123,43 @@ async function withChrome(work) {
         if (!isKnown) return null;
         await evaluate(`for (const token of ['--font-text', '--font-code']) document.documentElement.style.setProperty(token, ${JSON.stringify(`"${font}"`)})`);
       }
+      let hand = { time: 0, clicks: 0 }; // the last click
       return {
         evaluate,
         async reload() {
           await evaluate('window.isOld = true');
           await send('Page.reload', {}, sessionId);
           await ready();
+        },
+        async click(selector, { times = 1, pause = 100, after = 2000 } = {}) {
+          const [x, y] = await evaluate(`(async () => {
+            const el = document.querySelector(${JSON.stringify(selector)});
+            el.scrollIntoView({ block: 'center' });
+            for (let i = 0; i < 2; i += 1) await new Promise(resolve => { requestAnimationFrame(resolve); });
+            const { left, top, width, height } = el.getBoundingClientRect();
+            const place = [left + width / 2, top + height / 2];
+            if (!el.contains(document.elementFromPoint(...place))) throw new Error('something lies over ' + ${JSON.stringify(selector)});
+            return place;
+          })()`);
+          const start = hand.time ? hand.time + after : Date.now();
+          const before = after < 500 ? hand.clicks : 0; // the browser counts clicks that follow each other
+          hand = { time: start + (times - 1) * pause, clicks: before + times };
+          for (let i = 0; i < times; i += 1) {
+            const at = moment => (start + i * pause + moment) / 1000;
+            if (touch) {
+              await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: at(0) }, sessionId);
+              await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: at(30) }, sessionId);
+            } else {
+              const mouse = { x, y, button: 'left', clickCount: before + i + 1 };
+              await send('Input.dispatchMouseEvent', { ...mouse, type: 'mousePressed', timestamp: at(0) }, sessionId);
+              await send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased', timestamp: at(30) }, sessionId);
+            }
+          }
+          await evaluate('new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())); })');
+        },
+        async key(name) {
+          const [key, text, windowsVirtualKeyCode] = { Enter: ['Enter', '\r', 13], Space: [' ', ' ', 32] }[name];
+          for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code: name, windowsVirtualKeyCode, ...(type === 'keyDown' ? { text } : {}) }, sessionId);
         },
         async choose(selector, file) {
           const { root } = await send('DOM.getDocument', {}, sessionId);

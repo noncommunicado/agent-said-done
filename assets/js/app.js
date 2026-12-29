@@ -24,6 +24,7 @@
   };
   const main = Course.shell.mount(document.body, ctx);
   Course.system.mount(document, store);
+  Course.once.mount(document);
 
   // The place to continue from. A finished chapter stays finished.
   function remember({ chapter: number, step }) {

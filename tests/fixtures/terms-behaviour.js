@@ -23,6 +23,7 @@
   async function openTask(saved) {
     const state = JSON.parse(localStorage.getItem(KEY));
     state.chapters.demo = { step: 8, ...saved };
+    state.began = (state.began || 0) + 1; // like a loaded file: it wins over what the page remembers
     localStorage.setItem(KEY, JSON.stringify(state));
     window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
     await go('#/');

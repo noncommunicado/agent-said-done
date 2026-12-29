@@ -56,7 +56,7 @@
     equal(saved().chapters.ch07.attempts || 0, 0, 'attempts');
   });
 
-  check(TASK, 'Enter in a list does not send the set', () => {
+  check(TASK, 'Enter in a list or on a mark does not send the answer', () => {
     fill(0, '5.10', '0', 'silent');
     const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
     find('[data-key="expected-0"]').dispatchEvent(event);

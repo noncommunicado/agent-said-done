@@ -140,7 +140,7 @@
             <option value=""${record[key] === '' ? ' selected' : ''}>выберите</option>
             ${options.map(([value, text]) => `<option value="${value}"${valueOf(key, record) === value ? ' selected' : ''}>${esc(text)}</option>`).join('')}
           </select></label>`).join('')}
-        <button class="button button--icon catch__remove" type="button" data-remove="${index}" data-key="remove-${index}" aria-label="Убрать запись ${index + 1}"${canRemove ? '' : ' disabled'}>${icon('close')}</button>
+        <button class="button button--icon catch__remove" type="button" data-once data-remove="${index}" data-key="remove-${index}" aria-label="Убрать запись ${index + 1}"${canRemove ? '' : ' disabled'}>${icon('close')}</button>
       </div>${isNamed ? START_HERE : ''}</li>`;
   }
 
@@ -185,10 +185,6 @@
     // A closed variant points at nothing but still shows what the last set has caught.
     if (el.closest('fieldset').disabled) scripts.innerHTML = scriptCards(part, read(el), { isChecked: true });
 
-    // In a list Enter sends the form in some browsers: too easy to spend an attempt on a half-ready set.
-    el.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && event.target.matches('select')) event.preventDefault();
-    });
     // The states belong to the set that was checked, not to the changed one.
     el.addEventListener('input', () => { scripts.innerHTML = scriptCards(part, [], { isChecked: false }); });
     el.addEventListener('click', event => {

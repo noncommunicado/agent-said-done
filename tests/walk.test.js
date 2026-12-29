@@ -68,6 +68,8 @@ test('a careful reader: every chapter, the results, a saved file and two tabs', 
     const taskOf = number => `#/${number}/${chapters[number - 1].steps.findIndex(step => step.task) + 1}`;
     const first = await open(taskOf(1), { scripts });
     const second = await open(taskOf(2), { scripts });
+    // Every tab has its own copy of the storage. The first one changes it only after the news about the second one has come.
+    await until(first, `'${chapters[1].id}' in walk.state().chapters`, 'the first tab to know the chapter of the second one');
     const draft = await first.evaluate('walk.begin(1)');
     await second.evaluate('walk.solve(2)');
     await until(first, `walk.total().startsWith('1 из')`, 'the credit of the other tab');

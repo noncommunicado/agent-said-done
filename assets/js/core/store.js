@@ -45,9 +45,9 @@
     return notes.length ? Object.fromEntries(notes) : null;
   }
 
-  // Returns the state stored in `text`, or null when any part of it is invalid.
-  // Missing agent, theme and last take their default values. Junk in os and prepared (the page «Подготовка») is only
-  // cleaned: it is not worth the progress.
+  // Returns the state stored in `text`, or null when the progress in it is invalid.
+  // Missing fields take their default values. Junk in the settings and in prepared (the page «Подготовка») is only
+  // replaced: it is not worth the progress.
   function parse(text) {
     let data;
     try {
@@ -62,18 +62,44 @@
     const last = state.last;
     const lastIsValid = last === null
       || (isObject(last) && typeof last.chapter === 'string' && isCount(last.step));
-    if (!AGENTS.includes(state.agent) || !THEMES.includes(state.theme) || !lastIsValid) return null;
+    if (!lastIsValid) return null;
+    if (!isCount(state.began)) delete state.began;
     delete state.notes;
     const notes = cleanNotes(data.notes);
     if (notes) state.notes = notes;
-    if (!SYSTEMS.includes(state.os)) state.os = defaults().os;
+    for (const [key, values] of [['agent', AGENTS], ['theme', THEMES], ['os', SYSTEMS]]) {
+      if (!values.includes(state[key])) state[key] = defaults()[key];
+    }
     state.prepared = Array.isArray(state.prepared) ? [...new Set(state.prepared.filter(id => typeof id === 'string'))] : [];
     return state;
+  }
+
+  // Every tab has its own copy of localStorage, and news from another tab comes late. So a tab can write an old state over
+  // a newer one. This puts together what was read and what this tab knows. Returns { state, isPoorer }: isPoorer means that
+  // the storage has lost something and has to be written again.
+  // `began` is the time of the last reset or import, 0 before the first one: the later beginning wins as a whole.
+  function join(saved, known) {
+    const [there, here] = [saved.began || 0, known.began || 0];
+    if (there !== here) return there > here ? { state: saved, isPoorer: false } : { state: known, isPoorer: true };
+    let isPoorer = false;
+    for (const [id, chapter] of Object.entries(known.chapters)) {
+      const other = saved.chapters[id];
+      if (other && (other.done || !chapter.done)) continue;
+      saved.chapters[id] = other ? { ...other, done: true } : chapter;
+      isPoorer = true;
+    }
+    for (const [id, note] of Object.entries(known.notes || {})) {
+      if (saved.notes && saved.notes[id]) continue;
+      saved.notes = { ...saved.notes, [id]: note };
+      isPoorer = true;
+    }
+    return { state: saved, isPoorer };
   }
 
   Course.createStore = function createStore(storage) {
     let persistent = true;
     let state = defaults();
+    let isDamaged = false;
 
     // Once a write fails, memory is newer than the storage, so it is not read again.
     function write(key, value) {
@@ -89,29 +115,41 @@
       write(KEY, JSON.stringify(state));
     }
 
+    // Returns true when the storage knows less than this tab.
     function read() {
       let text;
       try {
         text = storage.getItem(KEY);
       } catch (error) {
         persistent = false;
-        return;
+        return false;
       }
       if (text === null) {
         state = defaults();
-        return;
+        return false;
       }
       const saved = parse(text);
-      if (saved) state = saved;
-      else write(BROKEN_KEY, text);
+      if (!saved) {
+        write(BROKEN_KEY, text);
+        return true;
+      }
+      const joined = join(saved, state);
+      state = joined.state;
+      return joined.isPoorer;
     }
 
     // Picks up what another tab has saved.
-    function refresh() {
-      if (persistent) read();
+    const refresh = () => persistent && read();
+
+    // A state that wins over everything saved before it, also in tabs that are still open.
+    function begin(next) {
+      refresh(); // another tab may have begun anew a moment ago
+      state = { ...next, began: Math.max(Date.now(), (state.began || 0) + 1) };
+      isDamaged = false;
+      save();
     }
 
-    read();
+    isDamaged = read();
     try {
       storage.setItem(PROBE_KEY, '1');
       storage.removeItem(PROBE_KEY);
@@ -122,6 +160,10 @@
     return {
       get persistent() {
         return persistent;
+      },
+      // The saved progress could not be read at the start. It is kept aside under another key.
+      get damaged() {
+        return isDamaged;
       },
       get() {
         return copy(state);
@@ -145,21 +187,22 @@
         if (!imported) {
           return { ok: false, error: 'Это не файл прогресса курса или он повреждён. Текущий прогресс не изменён.' };
         }
-        state = imported;
-        save();
+        begin(imported);
         return { ok: true, error: null };
       },
       reset() {
-        state = defaults();
+        begin(defaults());
+        if (persistent) return;
         // Removing also works when the storage is full, so old progress does not return.
         try {
           storage.removeItem(KEY);
         } catch (error) {
-          persistent = false;
+          // There is nothing to remove from.
         }
       },
+      // Another tab has saved something. What it did not know yet goes back into the storage.
       reload() {
-        refresh();
+        if (refresh()) save();
       }
     };
   };

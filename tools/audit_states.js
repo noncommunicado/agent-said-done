@@ -139,12 +139,18 @@
     return el;
   };
 
+  // Puts other chapters into the storage, as if they came from a file: they win over what the page remembers.
+  function putChapters(chapters) {
+    const state = JSON.parse(localStorage.getItem(KEY)) || { version: 1 };
+    localStorage.setItem(KEY, JSON.stringify({ ...state, chapters, began: (state.began || 0) + 1 }));
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+  }
+  const chaptersDone = isDone => Object.fromEntries(Course.outline.filter((item, index) => isDone(index)).map(({ id }) => [id, { done: true }]));
+
   // Opens the step again with the given variant, as if the reader came back to it.
   async function open(chapter, route, variant) {
-    const state = JSON.parse(localStorage.getItem(KEY)) || { version: 1, chapters: {} };
-    state.chapters[chapter.id] = { step: 1, variant };
-    localStorage.setItem(KEY, JSON.stringify(state));
-    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    const { chapters } = JSON.parse(localStorage.getItem(KEY)) || { chapters: {} };
+    putChapters({ ...chapters, [chapter.id]: { step: 1, variant } });
     await go('#/');
     await go(route);
   }
@@ -223,10 +229,7 @@
       route: '#/finish',
       name,
       async run() {
-        const state = JSON.parse(localStorage.getItem(KEY));
-        state.chapters = Object.fromEntries(Course.outline.filter((item, index) => isDone(index)).map(({ id }) => [id, { done: true }]));
-        localStorage.setItem(KEY, JSON.stringify(state));
-        window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+        putChapters(chaptersDone(isDone));
         await go('#/');
         await go('#/finish');
         need('.finish__skills');
@@ -239,10 +242,7 @@
     route: '#/',
     name: 'one skipped',
     async run() {
-      const state = JSON.parse(localStorage.getItem(KEY));
-      state.chapters = Object.fromEntries(Course.outline.filter((item, index) => index !== 4).map(({ id }) => [id, { done: true }]));
-      localStorage.setItem(KEY, JSON.stringify(state));
-      window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+      putChapters(chaptersDone(index => index !== 4));
       need('.home__progress a[href="#/finish"]');
     }
   });

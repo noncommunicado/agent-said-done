@@ -38,7 +38,7 @@
   };
 
   function put(number, change = (kind, answer) => answer) {
-    partsOf(number).forEach((part, index) => ANSWERS[part.kind].put(boxOf(index), part, change(part.kind, ANSWERS[part.kind].right(part))));
+    partsOf(number).forEach((part, index) => ANSWERS[part.kind].put(boxOf(index), part, change(part.kind, ANSWERS[part.kind].right(part), part)));
   }
 
   const reader = {
@@ -54,6 +54,8 @@
     },
     begin: number => { put(number, (kind, answer) => HALF[kind](answer)); return JSON.stringify(answersOf(number)); },
     draft: number => JSON.stringify(answersOf(number)),
+    // The right answer, not sent yet; or a wrong one, the first or the second of the two.
+    fill: (number, wrong) => put(number, wrong === undefined ? undefined : (kind, answer, part) => ANSWERS[kind].wrong(part)[wrong]),
     solve(number) {
       put(number);
       send();

@@ -42,6 +42,7 @@
         <div class="home__progress">
           <p class="split"><span>${sum.done} из ${sum.total} глав</span><span>${sum.percent} %</span></p>
           ${progressBar(sum)}
+          ${ctx.store.damaged ? '<p class="callout">Прежний прогресс повреждён, сайт не смог его прочитать. Если вы сохраняли прогресс в файл, загрузите этот файл.</p>' : ''}
           ${skipped.length ? `<p class="muted">${skipped.length === 1 ? 'Пропущена глава' : 'Пропущены главы'}: ${skipped.join(', ')}</p>` : ''}
           ${isEnd && sum.done < sum.total ? '<p><a href="#/finish">Итоги курса</a></p>' : ''}
         </div>
@@ -57,7 +58,7 @@
         <div class="actions actions--grid">
           <button class="button" type="button" data-save>Сохранить прогресс в файл</button>
           <button class="button" type="button" data-load>Загрузить</button>
-          <button class="button" type="button" data-reset>Начать заново</button>
+          <button class="button" type="button" data-once data-reset>Начать заново</button>
           <input type="file" accept=".json,application/json" data-file hidden>
         </div>
         <p class="message" tabindex="-1" data-message></p>

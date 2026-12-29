@@ -44,7 +44,7 @@
   // ---------- The conversation ----------
 
   const said = (from, value) => Course.chat.messageHtml({ ...(typeof value === 'string' ? { text: value } : value), from });
-  const RESTART = '<button class="button" type="button" data-restart>Начать разговор заново</button>';
+  const RESTART = '<button class="button" type="button" data-once data-restart>Начать разговор заново</button>';
 
   // before: the answers to the forks above this one
   function forkHtml(fork, index, total, before) {
@@ -87,7 +87,7 @@
     const reply = current
       ? `<p class="tag" id="talk-reply">Что вы ответите?</p>
         <ul class="talk__options" aria-labelledby="talk-reply">${inOrder(forks, items)[done].map(option => `<li>
-          <button class="talk__option" type="button" data-key="${esc(keyOf(current, option))}" data-option="${esc(option.id)}">${option.text}</button></li>`).join('')}</ul>`
+          <button class="talk__option" type="button" data-once data-key="${esc(keyOf(current, option))}" data-option="${esc(option.id)}">${option.text}</button></li>`).join('')}</ul>`
       : `<div class="talk__end" tabindex="-1" data-turn="${done}">${named ? RESTART : '<p>Разговор окончен. Нажмите «Проверить».</p>'}</div>`;
     return `<div class="talk">${named ? `<div class="actions">${RESTART}</div>` : ''}
       ${Course.chat.html(talk)}
@@ -110,7 +110,7 @@
     const last = [...box.querySelectorAll('[data-choice]')].at(-1);
     const scroll = box.closest('.task__scroll');
     if (!last || !scroll || box.querySelector('[data-restart]') || box.closest('fieldset').disabled) return;
-    box.querySelector('.talk').insertAdjacentHTML('afterbegin', '<p class="talk__jump"><button class="button" type="button" data-jump>К последнему ответу</button></p>');
+    box.querySelector('.talk').insertAdjacentHTML('afterbegin', '<p class="talk__jump"><button class="button" type="button" data-once data-jump>К последнему ответу</button></p>');
     requestAnimationFrame(() => {
       const { scrollPaddingTop } = getComputedStyle(scroll);
       scroll.scrollTop += last.getBoundingClientRect().top - scroll.getBoundingClientRect().top - (parseFloat(scrollPaddingTop) || 0);
