@@ -37,7 +37,7 @@
         const under = px(narrow ? 16 : 26);
         const gap = px(narrow ? 6 : 9);
         const ends = px(narrow ? 7 : 10);
-        const far = size.height + under + px(review ? (narrow ? 34 : 50) : 20); // between the ropes: the photos of the near one do not hide the far one
+        const far = size.height + under + px(review ? (narrow ? 24 : 50) : 20); // between the ropes: the photos of the near one do not hide the far one
         const front = photoRope(iso, [0, 0, 0], { photos: shown(main), size, gap, under, ends });
         const middle = photo => photo.min[0] + size.width / 2;
         // The second rope is tied to a photo of the first one: the branch begins from it.
@@ -50,13 +50,14 @@
         const tie = iso.cable([[knot[0], 0, root.max[2]], [start, -far + 0.03, back.top]], { sag: px(8), tone: 'accent' });
         const last = front.photos.at(-1);
 
-        const agent = worker && robot(iso, [front.length + px(narrow ? 26 : 40), -far * 0.32, 0], { size: px(narrow ? 78 : 116), state: 'work' });
+        const agent = worker && robot(iso, [front.length + px(narrow ? 34 : 50), -far * 0.08, 0], { size: px(narrow ? 78 : 116), state: 'work' });
         const stand = [start + back.length + px(narrow ? 16 : 56), -far + px(narrow ? 8 : 12), 0];
         const reviewer = review && person(iso, stand, { size: px(narrow ? 100 : 158), colleague: true, holds: 'lens', facing: 'left' });
-        const way = review && iso.hop([middle(back.photos.at(-1)), -far + 0.1, under - px(narrow ? 5 : 8)], [middle(last) + px(4), 0.1, under + size.height * 0.62], { rise: 0, accent: true, dashed: true });
+        // To the left of the post at the end of the first rope.
+        const way = review && iso.hop([back.photos.at(-1).min[0] + px(narrow ? 0 : 2), -far + 0.1, under - px(narrow ? 4 : 8)], [middle(last) - px(narrow ? 6 : 14), 0.1, under + size.height * 0.5], { rise: 0, accent: true, dashed: true });
 
         const E = px(narrow ? 3 : 8);
-        const right = Math.max(front.length + (worker ? px(narrow ? 36 : 66) : 0), start + back.length + (review ? px(narrow ? 28 : 86) : 0));
+        const right = Math.max(front.length + (worker ? px(narrow ? 42 : 74) : 0), start + back.length + (review ? px(narrow ? 28 : 86) : 0));
         return [
           iso.box({ at: [-E, -far - E, 0], size: [right + 2 * E, far + 2 * E, 0], tone: 'floor' }),
           front.items, clip, back.items, tie, agent, reviewer, way,

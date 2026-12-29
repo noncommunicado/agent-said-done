@@ -4,10 +4,10 @@
 (function (Course) {
   'use strict';
 
-  // Units of the drawing: a coin and its height, from one part to the next, between the versions, the stand, a sign between the parts.
+  // Units of the drawing: a coin and its height, from one part to the next, between the versions, the stand, a sign between the parts and the post under it.
   const UNITS = {
-    wide: { coin: 80, step: 10.5, part: 106, apart: 128, plinth: 32, sign: 40, margin: 14 },
-    narrow: { coin: 44, step: 6, part: 57, apart: 78, plinth: 25, sign: 27, margin: 5 }
+    wide: { coin: 78, step: 12, part: 110, apart: 150, plinth: 32, sign: 40, post: 24, margin: 8 },
+    narrow: { coin: 42, step: 7.5, part: 57, apart: 92, plinth: 25, sign: 27, post: 18, margin: 1 }
   };
 
   function draw({ left, right, notes }, { iso, narrow }) {
@@ -17,7 +17,7 @@
     return iso.drawing({
       title: `Версии ${left.join('.')} и ${right.join('.')} по частям`,
       desc: `Первые части равны: ${left[0]} и ${right[0]}. Вторая часть: ${left[1]} больше ${right[1]}`,
-      art: narrow ? 330 : 0,
+      art: narrow ? 330 : 430,
       items() {
         const px = iso.grid;
         const wide = px(2 * U.part); // of a plinth, along y
@@ -42,12 +42,16 @@
         };
         const x = deep + px(U.apart);
         const [one, other] = [version(left, 0, true), version(right, x, false)];
-        // The signs stand between the piles that are compared.
+        // The signs stand on posts half-way between the piles that are compared, over the coins in front of them.
         const side = px(U.sign);
-        const signs = ['=', '>'].map((text, i) => iso.prism({
-          at: [deep + px(U.sign * 1.05), middle(i) - side / 2, 0], size: [px(U.sign * 0.18), side, side], axis: 'x', radius: side / 2, tone: i ? 'accent' : 'paper', front: 'top', hatch: false,
-          face: (pen, w, h) => pen.text(text, w / 2, h / 2, { strong: true })
-        }));
+        const half = deep + px(U.apart) / 2;
+        const signs = ['=', '>'].map((text, i) => [
+          iso.prism({ at: [half - px(2.5), middle(i) - px(2.5), 0], size: [px(5), px(5), px(U.post) + side / 3], tone: 'dark', hatch: false }),
+          iso.prism({
+            at: [half + px(2.5), middle(i) - side / 2, px(U.post)], size: [px(U.sign * 0.14), side, side], axis: 'x', radius: side / 2, tone: i ? 'accent' : 'paper', front: 'top', hatch: false,
+            face: (pen, w, h) => pen.text(text, w / 2, h / 2, { strong: true })
+          })
+        ]);
         const E = px(U.margin);
         return [
           iso.box({ at: [-E, -E, 0], size: [x + deep + 2 * E, wide + 2 * E, 0], tone: 'floor' }),

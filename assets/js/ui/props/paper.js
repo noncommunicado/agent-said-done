@@ -116,11 +116,11 @@
         const first = PAD + row / 2 + 1;
         const under = words.length ? first + (words.length - 0.5) * row + 5 : PAD + 5;
         const room = h - under - (real ? 28 : 3);
-        const fold = Math.min(11, w * 0.24);
+        const fold = axis === 'z' ? 0 : Math.min(11, w * 0.24); // on a lying sheet a turned corner looks like a sign of its own
         return [
           struck ? pen.path(iso.narrow ? 'cross' : 'strike', `M9 9L${w - 9} ${h - 9}M${w - 9} 9L9 ${h - 9}`) : '',
-          pen.path('side', `M${w - fold} 0L${w - fold} ${fold}L${w} ${fold}Z`),
-          words.map(([text, strong], i) => pen.text(text, w / 2 - (i ? 0 : 4), first + i * row, { strong })).join(''),
+          fold ? pen.path('side', `M${w - fold} 0L${w - fold} ${fold}L${w} ${fold}Z`) : '',
+          words.map(([text, strong], i) => pen.text(text, w / 2 - (i || !fold ? 0 : 4), first + i * row, { strong })).join(''),
           scribble(pen, PAD + 3, under, w - 2 * PAD - 16, Math.min(lines, Math.floor(room / 7))),
           real ? signs.lock(pen, w / 2, h - 15) : ''
         ].join('');
