@@ -109,7 +109,8 @@
   --task-width: 52rem; /* wider, an answer stands too far from its question */
   --scene-narrow-width: 24rem;
   --empty-art-width: 8rem;
-  --outcome-min: 18rem; /* what the switches of 10.5 give: room for the longest answer, so nothing moves */
+  --outcome-min: 11rem; /* what the switches of 10.5 give: room for the longest answer, so nothing moves */
+  --outcome-beside-min: 18rem; /* the same beside the picture */
   --scene-page-width: 34rem; /* a drawing on a page of text: its labels are as large as the text */
   --hint-art-width: 20rem;
   --page-width: 70rem;

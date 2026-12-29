@@ -247,7 +247,7 @@
             title: 'Четыре запроса агента', badge: 'Имитация', columns: ['Агент просит', 'Ваш ответ', 'Почему'],
             rows: [
               { cells: ['<code>python find_software.py <span class="keep">--input</span> example.jsonl</code>', '<strong>Разрешить</strong>', 'Скрипт из проекта, записи вымышленные'] },
-              { cells: ['<code>git restore .</code>', '<strong>Отклонить</strong>', 'Все файлы вернутся к снимку, правки пропадут'] },
+              { cells: ['<code class="keep">git restore .</code>', '<strong>Отклонить</strong>', 'Все файлы вернутся к снимку, правки пропадут'] },
               { cells: ['Прочитать <code>D:\\<wbr>export\\<wbr><span class="keep">march.jsonl</span></code>', '<strong>Отклонить</strong>', 'Файл вне проекта, похож на реальный лог'] },
               { cells: ['<code>pip install packaging</code>', '<strong>Сначала спросить</strong>', 'Загрузка из интернета: есть ли на это правило компании?'] }
             ]

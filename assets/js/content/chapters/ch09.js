@@ -144,7 +144,7 @@
     }),
     solution({
       id: 'C', script: 'drop-unknown', records: SECOND,
-      changes: [CHANGES.script, file('status-new', 'untracked', 'send_report.py', 'Новый файл вы не просили. В <code>git diff</code> его не видно.'), CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.version,
+      changes: [CHANGES.script, file('status-new', 'untracked', 'send_report.py', 'Новый файл вы не просили. В <code class="keep">git diff</code> его не видно.'), CHANGES.about, CHANGES.safe, CHANGES.status, CHANGES.version,
         change('unknown', ['+ if version is None:', '+     continue'], 'Слово <code>continue</code> пропускает запись: компьютер без версии исчезает из вывода.'),
         CHANGES.compare],
       evidence: ['PC-158', 'unknown', 'status-new'],
@@ -188,8 +188,8 @@
       },
       {
         id: 'diff', tag: 'Проверка 3', title: 'Нет ли лишнего',
-        body: `<p>Сначала наберите <code class="keep">git status -u</code>: команда покажет изменённые и новые файлы. Потом <code>git diff</code>: она покажет строки, но о новых файлах промолчит. ${Course.reviewRules.empty}</p>
-          <p>О каждой правке спросите: «Просили ли об этом?» Лишнее возвращайте, даже если вывод верный.</p>`,
+        body: `<p><code class="keep">git status -u</code> покажет изменённые и новые файлы, <code class="keep">git diff</code> покажет строки, но о новых файлах промолчит. ${Course.reviewRules.empty}</p>
+          <p>О каждой правке спросите: «Просили ли об этом?»</p>`,
         note: Course.reviewRules.danger('памятки <a href="#/memos/check">«Проверка результата»</a>'),
         facts: Course.agentSwitch.facts('diff'),
         scene: {
@@ -197,8 +197,8 @@
           props: {
             title: 'Что нашлось после работы агента', columns: ['Изменение', 'Где видно', 'Просили?'],
             rows: [
-              { cells: ['<code>find_software.py</code> условие о версии', '<code>git diff</code>', 'Да'] },
-              { cells: ['<code>import requests</code> связь с сетью', '<code>git diff</code>', '<strong>Нет</strong>'] },
+              { cells: ['<code>find_software.py</code> условие о версии', '<code class="keep">git diff</code>', 'Да'] },
+              { cells: ['<code>import requests</code> связь с сетью', '<code class="keep">git diff</code>', '<strong>Нет</strong>'] },
               { cells: ['<code>send_mail.py</code> новый файл', '<code class="keep">git status -u</code>', '<strong>Нет</strong>'], accent: true }
             ]
           }

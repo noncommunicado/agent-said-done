@@ -85,7 +85,9 @@
     el.addEventListener('change', () => {
       state.on = [...el.querySelectorAll('input:checked')].map(({ value }) => value);
       el.querySelector('[data-access-picture]').innerHTML = accessPicture(props, state);
-      el.querySelector('[data-access-outcome]').innerHTML = outcomeHtml(props, state);
+      const words = el.querySelector('[data-access-outcome]');
+      words.innerHTML = outcomeHtml(props, state);
+      words.scrollIntoView({ block: 'nearest' }); // where not everything fits; otherwise nothing moves
     });
   }
 

@@ -134,6 +134,7 @@
     });
     document.body.append(dialog);
     dialog.showModal();
+    showEdges(dialog.firstElementChild); // with large text a phone is too low for it
   }
 
   // ---------- Where the reader is (no DOM) ----------

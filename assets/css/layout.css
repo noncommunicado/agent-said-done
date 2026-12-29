@@ -304,5 +304,8 @@ a.map__item:hover { background: var(--raised); }
   .actions--grid, .facts__row, .record, .sorting .record, .catch__row, .command, .drawer__nav .nav, .table td:not(:first-child) { grid-template-columns: minmax(0, 1fr); }
   .facts__row { gap: var(--space-4); }
   .catch__remove { grid-column: auto; }
-  .catch__choice .field { font-size: var(--size-sm); }
+  .catch__row { padding: var(--space-8); }
+  .catch__choice .field { padding-inline: var(--space-4); font-size: var(--size-xs); } /* a list cannot break its longest words */
+  .search .icon { display: none; }
+  .search .field { padding-left: var(--space-12); font-size: var(--size-xs); }
 }

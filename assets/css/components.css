@@ -289,7 +289,8 @@ code { font-family: var(--font-code); line-height: 1; overflow-wrap: anywhere; }
   color: var(--text);
   box-shadow: var(--shadow-panel);
 }
-.dialog__body { display: grid; gap: var(--space-16); }
+.dialog[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
+.dialog__body { display: grid; gap: var(--space-16); min-height: 0; margin: calc(-1 * var(--space-4)); padding: var(--space-4); overflow-y: auto; } /* room for the focus ring */
 @media (min-width: 45em) { .dialog { padding: var(--space-24); } }
 dialog::backdrop { background: var(--overlay); }
 
@@ -776,10 +777,17 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .access__outcome { padding-top: var(--space-12); border-top: 1px solid var(--line); font-size: var(--size-sm); line-height: var(--leading-snug); }
 .access__words { display: grid; gap: var(--space-12); }
 @container (min-width: 32rem) {
-  /* The words stand beside the picture: in a low window the switches and what they change are in sight together. */
-  .access__grid { grid-template: "picture outcome" minmax(var(--outcome-min), auto) "switches switches" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
-  .access__switches { grid-area: switches; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: var(--size-sm); }
-  .access__outcome { grid-area: outcome; align-self: stretch; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
+  .access__switches, .access__words { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .access__switches { font-size: var(--size-sm); }
+  .access__outcome { min-height: var(--outcome-min); }
+
+  /* In a low window the words stand beside the picture, so the switches and what they change are in sight together. */
+  @media (max-height: 47.499em) {
+    .access__grid { grid-template: "picture outcome" minmax(var(--outcome-beside-min), auto) "switches switches" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
+    .access__switches { grid-area: switches; }
+    .access__outcome { grid-area: outcome; align-self: stretch; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
+    .access__words { grid-template-columns: minmax(0, 1fr); }
+  }
 }
 
 /* A command with its copy button; both words of the button share a place, so its width stays the same */

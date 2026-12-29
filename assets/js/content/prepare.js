@@ -112,8 +112,8 @@
           command('git add .', { note: 'Команда ничего не отвечает.', os: MACOS }),
           command('git commit -m "start"', { expect: ['[master (root-commit) d5ccdbe] start', ' 9 files changed, 532 insertions(+)'], note: 'Номер снимка будет другим, вместо <code>master</code> может стоять <code>main</code>. Ниже Git перечислит файлы.' }),
           help([
-            { html: '<strong><code>Author identity unknown</code>.</strong> Git не знает имени и почты. Повторите обе команды <code>git config</code>, затем снимок.' },
-            { html: '<strong><code>not a git repository</code>.</strong> Терминал открыт в другой папке, или команду <code>git init</code> вы пропустили. Вернитесь к шагу\u00a04.' },
+            { html: '<strong><code>Author identity unknown</code>.</strong> Git не знает имени и почты. Повторите обе команды <code class="keep">git config</code>, затем снимок.' },
+            { html: '<strong><code>not a git repository</code>.</strong> Терминал открыт в другой папке, или команду <code class="keep">git init</code> вы пропустили. Вернитесь к шагу\u00a04.' },
             { html: '<strong><code>nothing to commit</code>.</strong> Снимок уже сделан, можно идти дальше.' }
           ])
         ]
