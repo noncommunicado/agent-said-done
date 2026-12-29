@@ -4,6 +4,7 @@
   'use strict';
 
   const { esc } = Course.ui;
+  const { project, line, flatOf, inOrder, ON_FACE } = Course.solids;
   const num = value => Math.round(value * 10) / 10;
 
   // ---------- Text size ----------
@@ -19,6 +20,7 @@
   const PAD = { x: 10, y: 7 };
   const GAP = 10;
   const LEADER = 26; // the shortest distance between the picture and a row of plates
+  const ROW = 50; // what a picture gets of the room for a row of plates that it does not have
   const LINE = 1.3;
   const DOT = 13; // radius of a numbered point
   // From the middle of a line of letters down to the line they stand on. dominant-baseline would do it in one word,
@@ -50,14 +52,6 @@
   }
 
   // ---------- The isometric kit ----------
-
-  // x goes right and down, y goes left and down, z goes up. One unit is one step of the grid.
-  function project([x, y, z]) {
-    return [(x - y) * 0.866, (x + y) * 0.5 - z];
-  }
-
-  const corners = ({ min, max }) => [min[0], max[0]].flatMap(x => [min[1], max[1]].flatMap(y => [min[2], max[2]].map(z => [x, y, z])));
-  const line = points => `M${points.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}`;
 
   function kit(narrow) {
     const frame = narrow ? FRAMES.narrow : FRAMES.wide;
@@ -102,6 +96,15 @@
         height: lines.length * lineHeight() + 2 * PAD.y
       };
     }
+
+    // Steps of the grid for a length in units of the drawing, for example for a sheet as wide as its words.
+    // The scale is known only while drawing() calls items(unit).
+    let scale = frame.unit;
+    const grid = units => units / scale;
+    // The same for a face of a body: pictures and words on it are a bit larger.
+    const onFace = units => grid(units * ON_FACE);
+    // Posts, walls and belts keep a thickness that can be seen when the grid gets small.
+    const least = (steps, units) => Math.max(steps, grid(units));
 
     // Lines of text around the middle y.
     function lettering(lines, x, y, name) {
@@ -211,7 +214,10 @@
       return {
         min: [at[0] - half, at[1] - half, at[2]],
         max: [at[0] + half, at[1] + half, at[2] + height],
-        extent: { at, width, height },
+        flat() {
+          const [x, y] = project(at);
+          return [[x - width / 2, y - height], [x + width / 2, y + width * 0.08]];
+        },
         draw(to, unit) {
           const [x, y] = to(at);
           return draw(x, y, width * unit);
@@ -313,35 +319,37 @@
 
     // ---------- The drawing ----------
 
-    // What is farther from the reader is drawn first.
-    function inOrder(items) {
-      const isBehind = (a, b) => a.max.some((value, i) => value <= b.min[i] + 0.001);
-      const sorted = [];
-      const seen = new Set();
-      const visit = item => {
-        if (seen.has(item)) return;
-        seen.add(item);
-        for (const other of items) if (other !== item && isBehind(other, item) && !isBehind(item, other)) visit(other);
-        sorted.push(item);
-      };
-      items.forEach(visit);
-      return sorted;
+    // The outline of the picture on the paper and the largest scale at which it fits.
+    function fit(solids, art) {
+      const flat = solids.flatMap(flatOf);
+      const range = i => [Math.min(...flat.map(point => point[i])), Math.max(...flat.map(point => point[i]))];
+      const [[left, right], [top, bottom]] = [range(0), range(1)];
+      return { left, right, top, bottom, unit: Math.min((frame.width - 2 * MARGIN) / (right - left), art / (bottom - top), frame.unit) };
     }
 
     // Puts everything together: finds the scale, places the labels and returns the whole <svg>.
-    function drawing({ title, desc = '', items }) {
-      const all = items.flat(Infinity).filter(Boolean);
-      const solids = all.filter(item => !item.callout);
-      const callouts = all.filter(item => item.callout);
-
-      const flat = solids.filter(item => !item.extent).flatMap(corners).map(project);
-      for (const { extent } of solids.filter(item => item.extent)) {
-        const [x, y] = project(extent.at);
-        flat.push([x - extent.width / 2, y - extent.height], [x + extent.width / 2, y + extent.width * 0.08]);
+    // items: a list, or a function that builds the list for a scale. Sheets as wide as their words take more steps
+    // of a smaller grid, so the scale is looked for until the list and the scale agree.
+    function drawing({ title, desc = '', items, art = 0 }) {
+      const sort = list => {
+        const all = list.flat(Infinity).filter(Boolean);
+        return [all.filter(item => !item.callout), all.filter(item => item.callout)];
+      };
+      let [solids, callouts] = sort(typeof items === 'function' ? items() : items);
+      // Without a row of plates above or below there is more room for the picture.
+      const free = 2 - ['top', 'bottom'].filter(side => callouts.some(item => item.side === side || item.side === 'auto')).length;
+      const tall = art || frame.art + free * ROW;
+      if (typeof items === 'function') {
+        for (let round = 0; round < 60; round += 1) {
+          const { unit } = fit(solids, tall);
+          const isFound = Math.abs(unit - scale) < 0.01;
+          scale = unit;
+          [solids, callouts] = sort(items());
+          if (isFound) break;
+        }
       }
-      const range = i => [Math.min(...flat.map(point => point[i])), Math.max(...flat.map(point => point[i]))];
-      const [[left, right], [top, bottom]] = [range(0), range(1)];
-      const unit = Math.min((frame.width - 2 * MARGIN) / (right - left), frame.art / (bottom - top), frame.unit);
+      const { left, right, top, bottom, unit } = fit(solids, tall);
+
       const artHeight = (bottom - top) * unit;
       const shiftX = frame.width / 2 - (left + right) / 2 * unit;
       const place = shiftY => point => {
@@ -404,7 +412,7 @@
         <title id="${id}-title">${esc(title)}</title><desc id="${id}-desc">${esc(description)}</desc>${body}</svg>`;
     }
 
-    return { TO_BASELINE, measure, lineHeight, wrap, box, path, link, sprite, sheep, callout, drawing };
+    return { ...Course.solids({ baseline: TO_BASELINE }), TO_BASELINE, narrow, measure, lineHeight, grid, onFace, least, wrap, box, path, link, sprite, sheep, callout, drawing };
   }
 
   // ---------- The registry ----------
