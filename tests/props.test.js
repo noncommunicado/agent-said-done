@@ -23,7 +23,7 @@ test('every thing of the sheet is drawn on a wide and on a narrow stage', () => 
 });
 
 test('the sheet shows every thing', () => {
-  const helpers = ['signs', 'scribble', 'cardSize', 'frameSize', 'signSize', 'cabinetSize', 'photoSize', 'plugEnd', 'socket', 'trayFloor', 'deskTop', 'held', 'projectSize', 'spot', 'way', 'cloudHalf', 'boardSize', 'boardLeg', 'monitorSize', 'smallCabinetSize'];
+  const helpers = ['signs', 'scribble', 'sheet', 'windowBar', 'held', 'crumpled', 'cardSize', 'frameSize', 'signSize', 'cabinetSize', 'smallCabinetSize', 'monitorSize', 'photoSize', 'projectSize', 'boardSize', 'boardLeg', 'cloudHalf', 'plugEnd', 'socket', 'trayFloor', 'deskTop'];
   const text = Course.propSheet.map(([, items]) => String(items)).join('');
   for (const name of Object.keys(Course.props)) {
     if (!helpers.includes(name)) assert.match(text, new RegExp(`p\\.${name}\\(|p\\.${name},|row\\(`), name);

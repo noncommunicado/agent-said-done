@@ -11,59 +11,75 @@
 - Рост: вы 2.95 клетки, робот 2.2, стол 1.05, дверь 2.6. Предметы с надписью не меньше своей надписи.
 
 ## Предметы
+Файлы разложены по темам. Размер предмета с надписью заранее дают функции `…Size`.
+
+**Агент и люди** (`figures.js`, `speech.js`, `flock.js`)
+
 | Смысл | Функция | Параметры и состояния |
 |---|---|---|
-| Агент | `robot` | `state`: `calm`, `think`, `work`, `look`; `holds`: `lens`, `pencil`, `sheet`, `pass`; `pass`: ваш пропуск на шее; `facing`, `size` |
-| Вы, коллега | `person` | `pose`: `calm`, `show`, `work`, `think`; `holds`; `colleague`; `pass`; `facing`, `size` |
-| Запись лога | `card` | `name`, `version` (`null`: версии нет) или `text` («4625»); `outcome`: `ok`, `failed`; `state`: `paper`, `struck` (лишняя), `lost` (контур потерянной); `mark`: `ok`, `bad`. Общий размер для всех: `cardSize(iso, карточки)` |
-| Файл, страница | `page` | `title`, `rows`, `lines`, `real` (замок), `accent` |
+| Агент | `robot` | `state`: `calm`, `think`, `work`, `look`; `holds`: `lens`, `pencil`, `sheet`, `pass`; `pass`: пропуск на шее, `'accent'`: ваш пропуск, крупный и рыжий; `facing`, `size` |
+| Вы, коллега | `person` | `pose`: `calm`, `show`, `work`, `think`, `write` (карандаш пишет на доске); `holds`; `colleague`; `pass`; `facing`, `size` |
+| Реплика | `bubble` | `lines`; `at`: голова говорящего; `shift`: сдвиг в сторону, в единицах рисунка |
+| Мысль | `cloud` | словами: `lines`, `shift`, `lift`, `cloudHalf`; рисунком: `draw(pen, x, y, scale)`, `size`, `side`, `rise`; `mark`: `ok`, `bad`; `tip` у результата: верх облака для подписи |
+| Имя под предметом на телефоне | `nameplate` | `text`, `accent` |
+| Пастух и загон | `shepherd`, `fold` | `shepherd`: `size`, `worried`; `fold`: `size`, `door`: откуда и докуда калитка, `open`. Овцы: `iso.sheep` |
+
+**Бумага и доски** (`paper.js`, `boards.js`)
+
+| Смысл | Функция | Параметры и состояния |
+|---|---|---|
+| Запись лога | `card` | `name`, `version` (`null`: версии нет) или `text` («4625»); `outcome`: `ok`, `failed`; `state`: `paper`, `struck` (лишняя), `lost` (контур потерянной); `mark`: `ok`, `bad`. Общий размер: `cardSize(iso, карточки)` |
+| Файл, страница | `page` | `title`, `rows`, `lines`, `real` (замок), `struck` (не вышло), `accent`, `size` |
 | Логи | `stack` | `size`, `height`, `title`, `real` (замок) |
-| Папка проекта | `folder` | `label`, `files`, `width`, `height` |
-| Отчёт, список проверок | `clipboard` | `title`, `rows`: тексты или `{ text, done }`, `lines`, `mark` |
+| Неудачный черновик | `crumple` | `size`, `side` |
+| Папка | `folder` | `label`, `files`, `width`, `height` |
 | Ожидание, список | `notebook` | `title`, `rows` |
-| Прогноз до запуска | `envelope` | `rows`; запечатан |
-| Доступ | `pass` | `size` |
+| Прогноз до запуска | `envelope` | `title`, `rows`; запечатан |
+| Доступ | `pass` | `size`, `accent` |
+| Что вернул инструмент | `arrived` | `kind`: `code`, `site`, `real` (замок); `size` |
+| Отчёт, список проверок в руках | `clipboard` | `title`, `rows`: тексты или `{ text, done }`, `lines`, `mark`; `rows: 3` с `size`: три отмеченные строки без слов |
+| План, список проверок на доске | `board` | `title`, `rows`: `{ text, done }`, пустой `text`: просто строка; `foot`: `{ text }` с галочкой или `{ text, lost: true }`, место для штампа; `boardSize` |
+| Принять работу | `stamp` | `size` |
+
+**Машины, ELK, подключения** (`machines.js`, `cabinet.js`, `connections.js`)
+
+| Смысл | Функция | Параметры и состояния |
+|---|---|---|
 | Ваш компьютер | `laptop` | `screen`: `code`, `logs`, `folder`, `off`; `width` |
+| Сайт | `monitor` | `title`, `width`; `monitorSize` |
 | Модель, чужой сервер | `server` | `on`, `size`, `units` |
-| ELK, картотека | `cabinet` | `state`: `closed`, `open`, `drawer`; `drawers`: подписи ящиков сверху вниз; `out`: какой выдвинут, с 1; `contents`: до трёх карточек в нём; `real`: замок; `title`. Размер заранее: `cabinetSize`. Выдвинутый ящик закрывает подписи ящиков под собой: нужны все подписи, выдвигайте нижний |
 | Лента, условие | `belt`, `frame` | `frame`: `lines`, `accent`, `off` (рамки нет); вернёт `{ sign, items }` |
 | Скрипт целиком | `machine` | `on`, `button` («Пуск»), `label` |
-| Фотоаппарат Git | `camera` | `size`, `height` |
-| Подключение | `hub`, `plug`, `toggle` | `socket(at, номер)`: место вилки, `plugEnd(at)`: откуда идёт провод `iso.cable` |
+| ELK, картотека | `cabinet` | `state`: `closed`, `open`, `drawer`; `drawers`: подписи ящиков сверху вниз; `out`: какой выдвинут, с 1; `contents`: до четырёх карточек в нём; `real`: замок; `title`; `cabinetSize`. Выдвинутый ящик закрывает подписи ящиков под собой: нужны все подписи, выдвигайте нижний |
+| ELK в узком месте | `smallCabinet` | `open`; `smallCabinetSize` |
+| Подключение | `hub`, `plug` | `plug`: `inserted` (вставлена, штырей не видно); `socket(at, номер)`: место вилки, `plugEnd(at)`: откуда идёт провод `iso.cable` |
+| Включено или нет | `toggle` | `on` |
+| Программа, в которой работает агент (хост) | `program` | `size`; робот стоит внутри на высоте 0.2 |
+| MCP-сервер | `toolBox` | ящик с инструментами; `tool`: `lens`, `page`; `size`, `accent` |
+
+**Места, преграды, Git** (`place.js`, `road.js`, `git.js`)
+
+| Смысл | Функция | Параметры и состояния |
+|---|---|---|
 | Лоток, ящик | `tray` | `size`, `label`, `labelOn`: `x`, `y`; `mark: 'ask'`. Содержимое кладите отдельно, на высоте `trayFloor` или чуть выше |
-| Просьба словами | `sign` | `lines` |
-| Запрет | `wall`, `door` | `door`: `open`, `closed`, `locked`; `label` |
+| Выброшенное | `bin` | `sheet`: в корзине целый лист; `beside`: смятый лист рядом |
+| Просьба словами | `sign` | `lines`; `signSize` |
+| Запрет | `wall`, `door`, `noRobots` | `door`: `open`, `closed`, `locked`; `label`; `noRobots`: знак на стене |
 | Проход и пост охраны | `turnstile`, `barrier` | `turnstile`: `open`, `width`; `barrier`: `up` |
 | Контекст | `desk` | `size`; вещи ставьте на `deskTop` |
-| Реплика | `bubble` | `lines`: слова в кавычках не нужны; `at`: голова говорящего; `shift`: сдвиг в сторону, в единицах рисунка |
-| Мысль | `cloud` | словами: `lines`, `shift`, `lift`, размер заранее `cloudHalf`; рисунком: `draw(pen, x, y, scale)`, `size`, `side`, `rise`; `mark`: `ok`, `bad`; у результата есть `tip`, верх облака для подписи |
-| Имя под предметом на телефоне | `nameplate` | `text`, `accent` |
-| Выброшенное | `bin` | `sheet`: в корзине целый лист; `beside`: смятый лист рядом |
-| Загон с калиткой | `fold` | `size`, `door`: откуда и докуда калитка, `open`. Пастух: `Course.shepherd`, `worried`: хмурится |
-| Лист на столе, неудачная правка | `draft`, `crumple` | `draft`: `title`, `struck` (перечёркнут), `accent`; `crumple`: смятый лист |
-| План, список проверок на доске | `board` | `title`, `rows`: `{ text, done }`, пустой `text`: просто строка; `foot`: `{ text }` с галочкой или `{ text, lost: true }`, место для штампа. Размер заранее: `boardSize` |
-| Вы пишете на доске; принять работу | `writer`, `stamp` | карандаш смотрит туда же, куда человек; штамп стоит, пока принимать рано |
-| Снимок Git | `photo`, `photoRope` | `caption`, `id` (мелко), `broken`, `empty`, `accent`, `mark` |
-| Папка проекта, файлы рядом | `project` | `files`: `{ name, accent }`. Размер заранее: `projectSize` |
-| Снимок этой папки крупно | `print` | `files`, `tall`: высота картинки, `foot`: поле под ней |
-| Git снимает папку | `cameraBack` | фотоаппарат сзади, на его экране папка; `size`, `height` |
 | Число, которое можно сосчитать | `coins` | `count`, `size`, `step`, `accent` |
-| Сайт | `monitor` | `title`, `width`; размер заранее: `monitorSize` |
-| Программа, в которой работает агент (хост) | `program` | `size`: `[глубина, ширина, высота]`; робот стоит внутри на высоте 0.2 |
-| MCP-сервер | `toolBox` | ящик с инструментами; `tool`: `lens`, `page`; `size`, `accent` |
 | Путь с остановками | `road`, `stopNumber` | `stops`: повороты дороги по порядку, стрелки нарисованы на ней; `beside`: места рядом на том же полу |
-| Агент с вашим доступом | `passRobot` | как `robot`, пропуск крупный и рыжий |
-| Агенту сюда нельзя | `noRobots` | `size`; знак вешают на стену |
-| Проверено по списку | `checklist` | `size`, `rows`: сколько строк; без слов, поэтому мельче `clipboard` |
-| ELK в узком месте | `smallCabinet` | `open`; размер заранее: `smallCabinetSize` |
-| Что вернул инструмент | `arrived` | `kind`: `code`, `site`, `real` (замок); `size` |
+| Снимок Git | `photo`, `photoRope` | `caption`, `id` (мелко), `broken`, `empty`, `accent`, `mark`; `photoSize` |
+| Папка проекта, файлы рядом | `project` | `files`: `{ name, accent }`; `projectSize` |
+| Снимок этой папки крупно | `print` | `files`, `tall`, `foot` |
+| Git снимает папку | `camera` | фотоаппарат сзади, на его экране папка; `size`, `height` |
 
 Знаки `signs.ok`, `bad`, `ask`, `lock` рисуются пером на любой грани. Пунктир значит «этого нет», красный крест «ошибка», зелёная галочка «совпало», рыжий «об этом шаг».
 
 ## Инструменты набора `iso`
 - `iso.prism({ at, size, axis, radius, tone, face })`: тело со скруглениями. Коробка, лист, труба (`radius` в половину стороны), диск.
 - `face(pen, ширина, высота)`: рисунок и слова на лицевой грани, в единицах рисунка от её левого верхнего угла. `pen.text`, `pen.words` (несколько строк, которые читают вместе), `pen.path` (только `M L C Q Z`), `pen.rect`, `pen.oval`, `pen.limb`. Подложка под словами `pen.plate`: по ней аудит проверяет, что слова помещаются.
-- `iso.figure`: плоская фигура лицом к читателю. `iso.group`: несколько тел как одно. `iso.cable`: провод или верёвка. `iso.hop`: стрелка по воздуху. `iso.path`, `iso.link`: стрелки по полу. `iso.moved(items, сдвиг)`: то же в другом месте. `iso.shadow`: тень, `iso.sheet`: любая плоскость по точкам.
+- `iso.figure`: плоская фигура лицом к читателю. `iso.group`: несколько тел как одно. `iso.cable`: провод или верёвка. `iso.hop`: стрелка по воздуху. `iso.path`: стрелка по полу. `iso.spot(вправо, вниз)`: точка пола по её месту на бумаге, в единицах рисунка. `iso.moved(items, сдвиг)`: то же в другом месте. `iso.shadow`: тень, `iso.sheet`: любая плоскость по точкам.
 - `iso.grid(n)`: сколько клеток занимают `n` единиц рисунка; `iso.onFace(n)`: то же для слов на грани; `iso.least(клетки, единицы)`: толщина, которая не исчезнет на телефоне.
 
 ## Узкий рисунок

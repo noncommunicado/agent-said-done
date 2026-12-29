@@ -25,11 +25,11 @@
         const lift = wall * 0.72; // the words of a record are over the wall
         const step = card.height + px(narrow ? 0 : 4);
         const before = px(narrow ? 5 : 9); // from the back wall to the first record
-        const width = shown.map(({ label }) => Math.max(card.width + px(12), iso.onFace(iso.measure(label, { strong: true }) + (narrow ? 12 : 18))));
+        const width = shown.map(({ label }) => Math.max(card.width + px(8), iso.onFace(iso.measure(label, { strong: true }) + 12)));
         const long = shown.map(({ records }) => before + records.length * step + px(narrow ? 0 : 4));
         const longest = Math.max(...long);
-        const gap = px(narrow ? 2 : 6);
-        const E = px(narrow ? 0 : 8);
+        const gap = px(narrow ? 2 : 4);
+        const E = px(narrow ? 0 : 4);
 
         // The first tray is on the left, and their fronts with the words stand in one line.
         // On a narrow stage the third tray stands before the other two.
@@ -40,7 +40,7 @@
         const asked = shown.findIndex(({ accent }) => accent);
         const floor = (x, y, w, d) => iso.box({ at: [x - E, y - E, 0], size: [w + 2 * E, d + 2 * E, 0], tone: 'floor' });
         return [
-          narrow ? null : floor(0, -px(20), longest + px(32), lane[0] + width[0] + px(20)),
+          narrow ? null : floor(0, -px(6), longest + px(34), lane[0] + width[0] + px(6)),
           shown.map(({ accent = false }, i) => props.tray(iso, at[i], { size: [long[i], width[i], wall], tone: accent ? 'accent' : 'dark' })),
           // The answer is on a paper plate: words on the shaded side of an accent tray would be hard to read.
           shown.map(({ label }, i) => iso.prism({

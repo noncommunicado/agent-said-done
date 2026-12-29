@@ -24,7 +24,7 @@
         const size = px(SIZE.size) / 1.24;
         const x = px(SIZE.camera);
         const lane = width - px(SIZE.size); // the camera stands a bit to the left, and there is room for you
-        const camera = props.cameraBack(iso, [x, lane, 0], { size, height: px(SIZE.legs) });
+        const camera = props.camera(iso, [x, lane, 0], { size, height: px(SIZE.legs) });
         const person = props.person(iso, [x + px(SIZE.size) * 0.15, lane - px(SIZE.beside), 0], { size: px(SIZE.person), pose: 'show', facing: 'left' });
         const print = props.print(iso, [x + px(SIZE.photo), 0, 0], { files: list, tall: SIZE.tall, foot: SIZE.foot });
         const E = px(narrow ? 2 : 22);

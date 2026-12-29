@@ -3,12 +3,13 @@
 (function (Course) {
   'use strict';
 
+  const PEN = 5;
+  const DOOR = [1.5, 3.1];
   // x, y and where the head looks: the left corner stays free for the people in front of it.
   const PLACES = [[2.7, 0.9, 'left'], [0.9, 2.7, 'right'], [4.2, 1.4, 'right'], [2.8, 2.8, 'left'], [4.4, 3.2, 'right'], [3.3, 4.4, 'right']];
 
   function draw({ sheep, question, answer, gone }, { iso, narrow }) {
-    const { props, pasture } = Course;
-    const { PEN } = pasture;
+    const { props } = Course;
     if (!(sheep > 0 && sheep <= PLACES.length)) throw new Error(`headcount: ${sheep} sheep in the pen, 1 to ${PLACES.length} are possible`);
     const size = narrow ? 2.1 : 1.9;
     const tall = narrow ? 3.7 : 3.3;
@@ -23,10 +24,10 @@
       desc: `Пастух: «${question.join(' ')}» Помощник спиной к загону: «${answer.join(' ')}» Овец в загоне: ${sheep}, калитка открыта, ещё одна овца уходит`,
       items: () => [
         iso.box({ at: [0, 0, 0], size: [PEN, PEN, 0], tone: 'floor' }),
-        pasture.fence(iso, 'open'),
+        props.fold(iso, { size: PEN, door: DOOR, open: true }),
         PLACES.slice(0, sheep).map(([x, y, facing]) => iso.sheep([x, y, 0], { facing, size })),
         iso.sheep(away, { facing: 'right', size }),
-        iso.sprite(at(...asks), { width: tall / pasture.ratio, height: tall, draw: pasture.shepherd }),
+        props.shepherd(iso, at(...asks), { size: tall }),
         props.person(iso, at(...answers), { size: tall * 0.94, colleague: true, pass: false, facing: 'left' }),
         props.bubble(iso, at(...asks, tall * 0.96), { lines: question, shift: narrow ? 12 : 0 }),
         props.bubble(iso, at(...answers, tall * 0.94), { lines: answer, shift: narrow ? 16 : -12 }),

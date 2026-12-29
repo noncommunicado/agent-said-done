@@ -526,7 +526,6 @@ dialog::backdrop { background: var(--overlay); }
 .art .ink__words--paper { fill: var(--art-paper); }
 .art .ink__words--text { fill: var(--text); }
 
-/* Chapters 7 to 9 */
 .ink .ink__tick { fill: none; stroke: var(--art-ink); stroke-width: var(--art-stroke-staff); }
 .ink .ink__cross { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-path); } /* a thin strike: the word under it stays readable on a phone */
 .ink .ink__gap { fill: none; stroke: var(--art-ink); stroke-dasharray: var(--art-dash-ghost); }
@@ -569,8 +568,7 @@ dialog::backdrop { background: var(--overlay); }
 .shepherd .shepherd__pupil { fill: var(--art-ink); stroke: none; }
 .shepherd .shepherd__staff { stroke: var(--art-line); stroke-width: var(--art-stroke-staff); }
 
-/* Group A: an empty place for a sheet on the dark pad of the desk */
-.ink .ink__gap { fill: none; stroke: var(--art-paper-side); stroke-width: var(--art-stroke-strong); stroke-dasharray: var(--art-dash-ghost); }
+.ink .ink__slot { fill: none; stroke: var(--art-paper-side); stroke-width: var(--art-stroke-strong); stroke-dasharray: var(--art-dash-ghost); }
 
 /* A conversation with the agent */
 .chat__list { display: grid; gap: var(--space-16); padding: var(--space-16); }

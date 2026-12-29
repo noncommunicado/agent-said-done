@@ -33,7 +33,7 @@
     // The way goes up the picture: the computer and the bin below, the server above.
     function tall() {
       const px = iso.grid;
-      const at = (...place) => props.spot(iso, ...place);
+      const at = (...place) => iso.spot(...place);
       const rack = at(72, 0);
       const [w, d, h] = [px(64), px(64), px(76)];
       const sheet = [Math.max(px(48), iso.onFace(word + 16)), px(46)];
@@ -43,7 +43,7 @@
         iso.sheet([at(72, -44), at(136, -6), at(136, 158), at(20, 222), at(-137, 156), at(-137, 80)], 'iso__ground'),
         props.server(iso, [rack[0] - w / 2, rack[1] - d / 2, 0], { size: [w, d, h], units: 4 }),
         props.page(iso, [rack[0], rack[1] - sheet[0] / 2, h], { axis: 'x', title: file, lines: 2, size: sheet, accent: true, thick: px(3) }),
-        props.way(iso, [at(6, 128), at(56, 56)]),
+        iso.path([at(6, 128), at(56, 56)]),
         props.robot(iso, at(-46, 74), { size: px(88), holds: 'sheet' }),
         props.laptop(iso, [laptop[0] - px(30), laptop[1] - px(45), 0], { width: px(90), screen: 'folder' }),
         props.bin(iso, at(60, 180), { size: px(74), sheet: true }),

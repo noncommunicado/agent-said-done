@@ -20,7 +20,7 @@
       return [
         props.board(iso, [0, 0, 0], words),
         !narrow && [props.robot(iso, robot, { size: 2.7, holds: 'sheet' }), label('robot', robot, 'bottom')],
-        props.writer(iso, person),
+        props.person(iso, person, { pose: 'write', size: 3.4, facing: 'left' }),
         props.stamp(iso, [1.2, width * 0.55, 0], { size: 1.2 }),
         label('stamp', [1.7, width * 0.55 + 0.72, 0.2], 'bottom')
       ];

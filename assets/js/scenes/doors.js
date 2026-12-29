@@ -29,7 +29,7 @@
         const doors = froms.map((y, i) => props.door(iso, [0, y, 0], { width, height: DOOR, label: rooms[i], state: i < 2 ? 'open' : 'locked' }));
         const spot = [2.6, froms[1] - 0.3, 0]; // before the wall between the second and the third door
         const you = [2.9, froms[0] + 0.5, 0];
-        const robot = props.passRobot(iso, spot);
+        const robot = props.robot(iso, spot, { pass: 'accent' });
         // Behind the wall the floor ends where the wall hides it from the reader.
         const front = you[1] + 0.8;
         const floor = [[-1.7, 0], ...(narrow ? [[1.6, 0], [1.6, 0.9], [3.7, 0.9]] : [[3.7, 0]]), [3.7, front], [1.6, front], [1.6, length], [0.1, length], [-1.7, length - 1.8]];

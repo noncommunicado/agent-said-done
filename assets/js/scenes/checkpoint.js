@@ -34,7 +34,7 @@
     // The way goes down the picture: the person with the papers above, the robot below, the barrier between them.
     function tall() {
       const px = iso.grid;
-      const at = (...place) => props.spot(iso, ...place);
+      const at = (...place) => iso.spot(...place);
       const sign = props.signSize(iso, rules);
       const [mine, guard, robot] = [[-96, 60], [106, 66], [66, 208]];
       const asked = Math.max(...question.map(text => iso.measure(text, { strong: true }))) / 2 + 13; // half of the bubble: it stays inside of the picture

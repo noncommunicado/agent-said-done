@@ -49,7 +49,7 @@
       const name = Math.max(...steps.map(({ text }) => iso.measure(text, { strong: true }))) + 14;
       const wing = (STAGE - name) / 2; // from the middle to the stands on the sides
       const r = px(27);
-      const ground = (...place) => props.spot(iso, ...place);
+      const ground = (...place) => iso.spot(...place);
       const centres = [[0, 0], [wing, TALL / 2], [0, TALL], [-wing, TALL / 2]];
       const inner = name / 2 + 5;
       const ways = [
@@ -58,7 +58,7 @@
       ];
       return [
         iso.sheet([ground(0, -40), ground(wing + 32, TALL / 2), ground(0, TALL + 40), ground(-wing - 32, TALL / 2)], 'iso__ground'),
-        ways.map(ends => props.way(iso, ends.map(end => ground(...end)))),
+        ways.map(ends => iso.path(ends.map(end => ground(...end)))),
         steps.map((step, i) => {
           const at = ground(...centres[i]);
           return [

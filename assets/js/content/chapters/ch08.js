@@ -214,7 +214,7 @@
         scene: {
           type: 'consent',
           props: {
-            title: 'Человек ставит согласие под планом, агент ждёт', plan: 'План', rows: 3, consent: 'Согласен', thought: 'Можно?',
+            title: 'Человек ставит согласие под планом, агент ждёт', plan: 'План', rows: 3, consent: 'Согласовано', thought: 'Можно?',
             captions: { robot: 'Без согласия не начнёт', person: 'Решаете вы' }, accent: 'person'
           }
         }

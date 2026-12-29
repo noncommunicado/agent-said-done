@@ -14,7 +14,6 @@
   const PLACES = [[2.7, 0.9], [0.9, 2.7], [4.5, 1.2], [2.8, 2.8], [1.3, 4.5], [4.5, 3], [3, 4.6]];
   const FACING = ['left', 'right', 'right', 'right', 'left', 'right', 'left'];
   const OUTSIDE = [7.5, 3.7];
-  const TALL = 150 / 80; // the shepherd: height to width
 
   // The tag hangs on the ear. It is larger than life: the whole step is about it.
   const TAG = { x: 65, y: -58 };
@@ -40,7 +39,7 @@
     const flock = inside.map((item, i) => place(PLACES[i], { facing: FACING[i], ...item }));
     const marked = sheep.map((item, i) => ({ ...item, i })).filter(({ mark }) => mark);
     if (!isOpen && !marked.length) throw new Error('gatekeeper: no sheep with a mark');
-    const shepherd = (at, worried) => iso.sprite([...at, 0], { width: 3.4 / TALL, height: 3.4, draw: (x, y, width) => Course.shepherd(x, y, width, { worried }) });
+    const shepherd = (at, worried) => props.shepherd(iso, [...at, 0], { worried });
 
     // The middle of the tag of a sheep, for a caption.
     const tagOf = ([x, y], side) => {

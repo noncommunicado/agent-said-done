@@ -39,7 +39,7 @@
       const top = props.deskTop * k;
       const place = i => [edge + gap + (i % across) * (wide + gap), edge + gap + Math.floor(i / across) * (deep + gap), top + 0.05 * k];
       const on = sheets.map(({ title, accent = false, missing = false }, i) => (missing
-        ? iso.prism({ at: place(i), size: [wide, deep, 0], tone: 'none', hatch: false, face: (pen, w, h) => pen.plate('gap', 0, 0, w, h, 3) + pen.text(title, w / 2, h / 2, { strong: true, tone: 'paper' }) })
+        ? iso.prism({ at: place(i), size: [wide, deep, 0], tone: 'none', hatch: false, face: (pen, w, h) => pen.plate('slot', 0, 0, w, h, 3) + pen.text(title, w / 2, h / 2, { strong: true, tone: 'paper' }) })
         : props.page(iso, place(i), { title, accent, lines: narrow ? 0 : 4, size: [wide, deep], thick: 0.05 * k })));
 
       const tall = narrow ? px(118) : 3;

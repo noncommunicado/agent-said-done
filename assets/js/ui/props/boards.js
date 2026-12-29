@@ -1,74 +1,67 @@
-// Things of chapters 7 to 9: a fold for the sheep, a ruler of versions, spoiled drafts, a stamp.
-// at is the lower corner nearest to the back, axis: where the front looks, as in the other files of this folder.
+// Lists to go through: a clipboard with the report or with checks, a board on two legs with a plan, a stamp to accept the work.
+// axis and at are the same as in paper.js.
 (function (Course) {
   'use strict';
 
   Course.props = Course.props || {};
   const { props } = Course;
-  const { scribble } = props;
+  const { signs, scribble, sheet: { PAD, stand, rowOf, longest, withRoom } } = props;
 
-  // ---------- A fold with a gate in its right side ----------
+  // ---------- A clipboard: the report, a list to go through ----------
 
-  // size: of the square; door: from where to where along y; open: the gate is turned out on its post at the back.
-  props.fold = function fold(iso, { size = 5, door = [1.6, 3.2], open = false } = {}) {
-    const [near, far] = door;
-    const POST = iso.least(0.15, 5);
-    const RAIL = iso.least(0.1, 3.4);
-    const post = (x, y) => iso.prism({ at: [x - POST / 2, y - POST / 2, 0], size: [POST, POST, 1], radius: 0.03, hatch: false });
-    const bar = (from, till, z, thick, tone) => iso.prism({
-      at: [Math.min(from[0], till[0]) - thick / 4, Math.min(from[1], till[1]) - thick / 4, z],
-      size: [Math.abs(till[0] - from[0]) + thick / 2, Math.abs(till[1] - from[1]) + thick / 2, thick], tone, hatch: false
-    });
-    const side = points => points.flatMap((point, i) => [post(...point), i ? [0.3, 0.68].map(z => bar(points[i - 1], point, z, RAIL, 'paper')) : []]);
-
-    // The gate is higher than the fence, hangs on dark posts and has a slanting plank, so it does not look like one more part of it.
-    const wide = far - near;
-    const till = open ? [size + wide, near] : [size, far];
-    const place = share => [size + (till[0] - size) * share, near + (till[1] - near) * share];
-    const pillar = (x, y) => iso.prism({ at: [x - POST * 0.8, y - POST * 0.8, 0], size: [POST * 1.6, POST * 1.6, 1.45], radius: 0.04, tone: 'dark', hatch: false });
-    const stile = share => {
-      const [x, y] = place(share);
-      return iso.prism({ at: [x - RAIL / 2, y - RAIL / 2, 0.14], size: [RAIL, RAIL, 1.06], hatch: false });
-    };
-    const slant = [[0.12, 0.96], [0.88, 0.26], [0.88, 0.4], [0.12, 1.1]].map(([share, z]) => [...place(share), z]);
-    const leaf = iso.group(
-      [0.2, 0.62, 1.04].map(z => bar(place(0.08), place(0.92), z, RAIL * 1.2, 'paper')),
-      [0.1, 0.9].map(stile), iso.sheet(slant, 'iso__plank')
-    );
-    const M = size / 2;
-    return [
-      side([[0, 0], [M, 0], [size, 0]]), side([[0, 0], [0, M], [0, size], [M, size], [size, size]]).slice(1),
-      [[0, near], [far, size]].map(([from, end]) => [0.3, 0.68].map(z => bar([size, from], [size, end], z, RAIL, 'paper'))),
-      pillar(size, near), pillar(size, far), leaf
-    ];
-  };
-
-  // ---------- Papers that went wrong ----------
-
-  // A sheet that lies on a desk: title, plain writing. struck: it did not work and is crossed out. size: [along x, along y].
-  props.draft = function draft(iso, at, { title = '', size, struck = false, accent = false } = {}) {
-    return iso.prism({
-      at, size: [...size, 0.05], tone: accent ? 'accent' : 'paper', hatch: false,
+  // rows: texts or { text, done }: with done the row gets a box, ticked or empty. lines: plain writing under them.
+  // mark: ok, bad (a sign of the check at the corner).
+  // rows: a number: so many ticked rows without words. Such a list can be small, size is needed then.
+  props.clipboard = function clipboard(iso, at, { axis = 'x', title = '', rows = [], lines = 0, size = null, accent = false, mark = '' } = {}) {
+    if (typeof rows === 'number') return ticked(iso, at, axis, size, rows);
+    const row = rowOf(iso);
+    const list = rows.map(item => (typeof item === 'string' ? { text: item } : item));
+    const box = list.some(item => item.done !== undefined) ? 20 : 0;
+    const inner = Math.max(longest(iso, list.map(item => item.text)) + box, iso.measure(title, { strong: true }), 40) + 2 * PAD;
+    const tall = (title ? row : 0) + list.length * row + lines * 8 + 2 * PAD;
+    const [width, height] = size || [iso.onFace(inner + 12), iso.onFace(tall + 24)];
+    const board = iso.prism({
+      at, size: stand(axis, width, height, 0.09), axis, radius: 0.08, tone: accent ? 'accent' : 'dark', hatch: false,
       face(pen, w, h) {
-        const row = iso.lineHeight();
-        const top = row / 2 + 4;
+        const first = 16 + PAD + row / 2;
+        const below = first + (title ? row : 0);
         return [
-          struck ? pen.path(iso.narrow ? 'cross' : 'strike', `M9 9L${w - 9} ${h - 9}M${w - 9} 9L9 ${h - 9}`) : '',
-          pen.text(title, w / 2, top, { strong: true }),
-          scribble(pen, 10, top + row / 2 + 6, w - 20, Math.floor((h - top - row / 2 - 8) / 8), 8)
+          pen.plate('paper', 6, 10, w - 12, h - 16, 2),
+          pen.rect('side', w / 2 - 15, 3, 30, 12, 4), pen.oval('dark', w / 2, 6, 2.4),
+          title ? pen.text(title, w / 2, first, { strong: true }) : '',
+          list.map((item, i) => {
+            const y = below + i * row;
+            return (item.done === undefined ? '' : pen.rect('paper', 6 + PAD, y - 6, 12, 12, 2) + (item.done ? signs.tick(pen, 6 + PAD + 7, y - 1) : ''))
+              + pen.text(item.text, box ? 6 + PAD + box : w / 2, y, { anchor: box ? 'start' : 'middle' });
+          }).join(''),
+          scribble(pen, 14, below + list.length * row - row / 2 + 6, w - 28, lines, 8),
+          mark ? signs[mark](pen, w - 2, 2, 11) : ''
         ].join('');
       }
     });
+    return mark ? withRoom(iso, board, axis) : board;
   };
 
-  // A ball of crumpled paper on the ground or on a desk.
-  props.crumple = (iso, at, { size = 0.5, side = 1 } = {}) => iso.figure(at, {
-    tall: 40, wide: 46, size, side,
-    draw: pen => pen.oval('shadow', 2, -3, 23, 6)
-      + pen.path('side', 'M-19 -9L-21 -22L-12 -33L2 -38L15 -33L21 -20L18 -7L6 -1L-9 -2Z')
-      + pen.path('paper bare', 'M-20 -21L-12 -32L2 -37L14 -32L4 -22L-8 -24Z')
-      + pen.path('line', 'M-19 -9L-21 -22L-12 -33L2 -38L15 -33L21 -20L18 -7L6 -1L-9 -2ZM-21 -22L-8 -24L4 -22L15 -33M-8 -24L-4 -11L-9 -2M4 -22L-4 -11L9 -10L21 -20M9 -10L6 -1M-12 -33L-8 -24')
-  });
+  // A list that was gone through, without words. [wide, high]: its size in steps of the grid.
+  function ticked(iso, at, axis, [wide, high], rows) {
+    return iso.prism({
+      at, size: axis === 'x' ? [0.09, wide, high] : [wide, 0.09, high], axis, radius: 0.08, tone: 'dark', hatch: false,
+      face(pen, w, h) {
+        const top = h * 0.17;
+        const step = (h - top - h * 0.1) / rows;
+        const s = Math.min(step * 0.3, w * 0.13); // half a box
+        return [
+          pen.rect('paper', w * 0.08, h * 0.08, w * 0.84, h * 0.86, 2),
+          pen.rect('side', w * 0.3, h * 0.03, w * 0.4, h * 0.1, 3), pen.oval('dark', w / 2, h * 0.06, h * 0.018),
+          Array.from({ length: rows }, (_, i) => {
+            const [cx, cy] = [w * 0.27, top + (i + 0.5) * step];
+            return pen.oval('ok', cx, cy, s * 1.15) + pen.path('sign', `M${cx - s * 0.55} ${cy}L${cx - s * 0.12} ${cy + s * 0.45}L${cx + s * 0.6} ${cy - s * 0.45}`)
+              + pen.path('line bold', `M${w * 0.47} ${cy}L${w * [0.8, 0.72, 0.8][i % 3]} ${cy}`);
+          }).join('')
+        ].join('');
+      }
+    });
+  }
 
   // ---------- A board on two legs with a sheet: a plan to agree with, a list of checks ----------
 
@@ -121,18 +114,6 @@
     );
   };
   props.boardLeg = LEG;
-
-  // ---------- A person who writes on a board: the pencil points at it ----------
-
-  props.writer = function writer(iso, at, { size = 3.4, facing = 'left', ...options } = {}) {
-    const person = props.person(iso, at, { ...options, size, facing, pose: 'show' });
-    const pencil = iso.figure(at, {
-      tall: 138, wide: 76, size, side: facing === 'left' ? -1 : 1,
-      draw: pen => pen.path('accent', 'M28 -99L55 -79L61 -87L34 -107Z') + pen.path('paper', 'M55 -79L69 -74L61 -87Z') + pen.path('ink bare', 'M64 -75.8L69 -74L66.2 -78.5Z')
-        + pen.path('dark', 'M28 -99L34 -107L29 -110.5L23 -102.5Z') + pen.oval('paper', 44, -88, 5.6)
-    });
-    return { ...person, flat: () => [...person.flat(), ...person.flat().map(([x, y]) => [x + (facing === 'left' ? -0.32 : 0.32) * size / 2, y])], draw: (to, unit) => person.draw(to, unit) + pencil.draw(to, unit) };
-  };
 
   // ---------- A rubber stamp ----------
 

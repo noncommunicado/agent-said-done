@@ -334,25 +334,6 @@ test('guide: a missing part is an error that names the problem', () => {
   assert.throws(guide({ rows: [{ title: 'Шаг', text: 'Текст' }, { title: 'Шаг' }] }), /guide: row 2 has no text/);
 });
 
-test('mcp: a wrong number of servers is an error that names the problem', () => {
-  const mcp = count => () => Course.scene.draw({ type: 'mcp', props: { host: { text: 'Агент' }, servers: Array.from({ length: count }, (_, i) => ({ text: `${i}` })) } }, true);
-  for (const count of [2, 3]) assert.doesNotThrow(mcp(count));
-  for (const count of [1, 4]) assert.throws(mcp(count), new RegExp(`mcp: ${count} servers, 2 or 3 are possible`));
-});
-
-test('timeline: wrong numbers of snapshots are errors that name the problem', () => {
-  const timeline = props => () => Course.scene.draw({ type: 'timeline', props: { snapshots: [{ id: 'a' }, { id: 'b' }], ...props } }, true);
-  assert.doesNotThrow(timeline({ back: 1, branch: { from: 2, snapshots: [{ id: 'c' }] } }));
-  assert.throws(timeline({ snapshots: [{ id: 'a' }] }), /timeline: 1 snapshots, 2 to 4 are possible/);
-  assert.throws(timeline({ back: 2 }), /timeline: back is 2, 1 to 1 are possible/);
-  assert.throws(timeline({ branch: { from: 3, snapshots: [{ id: 'c' }] } }), /timeline: the branch starts from 3, 1 to 2 are possible/);
-});
-
-test('blocks: a link to a block that is not there names it', () => {
-  const props = { title: 'x', blocks: [{ id: 'a', at: [0, 0, 0], size: [1, 1, 1] }], links: [{ from: 'a', to: 'b' }] };
-  assert.throws(() => Course.scene.draw({ type: 'blocks', props }, true), /blocks: no block "b"/);
-});
-
 test('sorter: a wrong number of frames or a wrong stop is an error that names the problem', () => {
   const sorter = (count, records) => () => Course.scene.draw({ type: 'sorter', props: { frames: Array.from({ length: count }, (_, i) => ({ lines: [`№ ${i + 1}`] })), records } }, true);
   assert.doesNotThrow(sorter(2, [{ version: '5.1' }, { name: 'Zip', version: '1.0', stop: 2 }]));
@@ -374,30 +355,14 @@ test('rope: two to four photos', () => {
   for (const count of [1, 5]) assert.throws(rope(count), new RegExp(`rope: ${count} photos, 2 to 4 are possible`));
 });
 
-test('gate: a wrong number of conditions or a wrong stop is an error that names the problem', () => {
-  const gate = (count, records) => () => Course.scene.draw({ type: 'gate', props: { conditions: Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` })), records } }, true);
-  assert.doesNotThrow(gate(3, [{ text: '5.1' }, { text: 'Zip', stop: 3 }]));
-  for (const count of [0, 4]) assert.throws(gate(count, [{ text: '5.1' }]), new RegExp(`gate: ${count} conditions, 1 to 3 are possible`));
-  for (const stop of [0, 3, 1.5, '1']) assert.throws(gate(2, [{ text: '5.1', stop }]), /gate: record "5\.1" has stop .*, 1 to 2 are possible/);
-  assert.throws(gate(1, []), /gate: no records/);
-});
-
-test('loop, context and tools: a wrong number of parts is an error that names the problem', () => {
+test('tools: a wrong number of parts is an error that names the problem', () => {
   const draw = (type, props) => () => Course.scene.draw({ type, props }, false);
   const named = count => Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}`, thing: 'lens' }));
-  assert.throws(draw('loop', { steps: named(3) }), /loop: 3 steps, 4 are needed/);
-  assert.throws(draw('context', { sheets: named(5) }), /context: 5 sheets and 0 beside, at most 4 and 2 are possible/);
-  assert.throws(draw('context', { sheets: named(1), outside: named(3) }), /context: 1 sheets and 3 beside/);
   for (const count of [1, 4]) assert.throws(draw('tools', { tools: named(count) }), new RegExp(`tools: ${count} tools, 2 or 3 are possible`));
 });
 
-test('route, limits, entry, rooms and cards: a missing part is an error that names the problem', () => {
+test('limits, entry, rooms and cards: a missing part is an error that names the problem', () => {
   const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
-  assert.doesNotThrow(draw('route', { sent: 'Запрос' }));
-  assert.throws(draw('route', { sent: 'Запрос', accent: 'back' }), /route: accent "back"/);
-  assert.throws(draw('route', { sent: 'Запрос', accent: 'copy' }), /route: accent "copy" needs a file/);
-  assert.throws(draw('route', { file: 'Лог' }), /route: accent "sent" needs the caption sent/);
-
   const needs = { limits: { sign: ['Нельзя'], request: 'Просьба', ban: 'Стена' }, entry: { input: 'А', condition: 'Б', output: 'В' }, rooms: { write: 'А', carry: 'Б', run: 'В' } };
   for (const [type, props] of Object.entries(needs)) {
     assert.doesNotThrow(draw(type, props));
@@ -409,13 +374,6 @@ test('route, limits, entry, rooms and cards: a missing part is an error that nam
   assert.throws(draw('cards', { cards: [card] }), /cards: no title/);
   assert.throws(draw('cards', { title: 'Запись', cards: [] }), /cards: no cards/);
   assert.throws(draw('cards', { title: 'Запись', cards: [card, { tag: 'host.ip' }] }), /cards: card 2 has no code/);
-});
-
-test('trays: a wrong number of trays or records is an error that names the problem', () => {
-  const trays = (count, records) => () => Course.scene.draw({ type: 'trays', props: { title: 'x', trays: Array.from({ length: count }, () => ({ text: 'x', records })) } }, true);
-  assert.doesNotThrow(trays(3, ['5.1']));
-  assert.throws(trays(4, ['5.1']), /trays: 4 trays with up to 1 records/);
-  assert.throws(trays(2, ['1', '2', '3', '4', '5']), /trays: 2 trays with up to 5 records/);
 });
 
 test('scenes of chapters 1 to 3: a wrong number of parts is an error that names the problem', () => {

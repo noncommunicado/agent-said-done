@@ -1,4 +1,4 @@
-// Places and what stands in the way: trays and boxes, a sign on a post, a wall, a door, a turnstile, a barrier, a desk.
+// Places and what stands in the way: trays and a waste bin, a sign on a post and on a wall, a wall, a door, a barrier, a turnstile, a desk, coins.
 // at is the lower corner nearest to the back. axis: where the front looks, 'x' to the right or 'y' to the left.
 (function (Course) {
   'use strict';
@@ -25,6 +25,24 @@
     ];
   };
 
+  // ---------- A waste bin with crumpled sheets ----------
+
+  // sheet: a word on the page that sticks out of it. It stands on the ground and looks at the reader, like the figures.
+  props.bin = function bin(iso, at, { size = 1.5, sheet = '', beside = false } = {}) {
+    return iso.figure(at, {
+      tall: 100, wide: beside ? 104 : 78, size,
+      draw: pen => [
+        pen.oval('shadow', 5, -3, 36, 9),
+        pen.path('dark-shade', 'M-30 -62Q-30 -72 0 -72Q30 -72 30 -62Q30 -52 0 -52Q-30 -52 -30 -62Z'),
+        sheet ? pen.path('paper', 'M-20 -58L-14 -99L20 -94L15 -54Z') + pen.path('hatch', 'M-10 -88L13 -84.5M-11 -80L12 -76.5M-12 -72L7 -69') : props.crumpled(pen, -2, -76, 13),
+        props.crumpled(pen, -13, -66, 11), props.crumpled(pen, 13, -65, 11.5),
+        pen.path('dark', 'M-30 -62Q-29 -52 0 -52Q29 -52 30 -62L23 -8Q22 0 0 0Q-22 0 -23 -8Z'),
+        pen.path('line', 'M-15 -48L-11 -6M0 -46L0 -4M15 -48L11 -6M-27.5 -38Q-22 -30 0 -30Q22 -30 27.5 -38M-25 -20Q-20 -13 0 -13Q20 -13 25 -20'),
+        beside ? props.crumpled(pen, 41, -9, 10) : ''
+      ].join('')
+    });
+  };
+
   // ---------- A sign on a post: a request in words ----------
 
   // lines: the words. under: from the ground to the board. It is as wide as its words.
@@ -46,6 +64,24 @@
         face: (pen, w, h) => pen.plate('line', 3, 3, w - 6, h - 6, 4) + pen.words(lines.map((text, i) => [text, w / 2, h / 2 + (i - (lines.length - 1) / 2) * row, true]))
       })
     );
+  };
+
+  // ---------- No robots here: a round sign on a wall ----------
+
+  // at: the lower corner of the square around the sign.
+  props.noRobots = function noRobots(iso, at, { axis = 'x', size = 1 } = {}) {
+    return iso.prism({
+      at, size: axis === 'x' ? [0.06, size, size] : [size, 0.06, size], axis, radius: size / 2, front: 'top', hatch: false,
+      face(pen, w) {
+        const p = value => w * value;
+        return [
+          pen.path('line bold', `M${p(0.5)} ${p(0.3)}L${p(0.5)} ${p(0.2)}`), pen.oval('dark', p(0.5), p(0.18), p(0.045)),
+          pen.rect('dark', p(0.17), p(0.41), p(0.66), p(0.16), p(0.05)), pen.rect('paper', p(0.23), p(0.28), p(0.54), p(0.42), p(0.11)), pen.rect('screen', p(0.3), p(0.36), p(0.4), p(0.26), p(0.06)),
+          pen.oval('paper bare', p(0.41), p(0.49), p(0.05)), pen.oval('paper bare', p(0.59), p(0.49), p(0.05)),
+          pen.oval('strike', p(0.5), p(0.5), p(0.45)), pen.path('strike', `M${p(0.18)} ${p(0.18)}L${p(0.82)} ${p(0.82)}`)
+        ].join('');
+      }
+    });
   };
 
   // ---------- A brick wall: something that cannot be done ----------
@@ -134,6 +170,17 @@
       iso.shadow([x + 0.05, y + 0.05, z], [w + 0.1, d]),
       leg(0.08, 0.08), leg(w - 0.22, 0.08), leg(0.08, d - 0.22), leg(w - 0.22, d - 0.22),
       iso.prism({ at: [x, y, z + height - 0.12], size: [w, d, 0.12], radius: 0.08 })
+    );
+  };
+
+  // ---------- A pile of coins: a number that can be counted ----------
+
+  props.coins = function coins(iso, [x, y, z], { count = 5, size = 1, step = 0.2, accent = false } = {}) {
+    return iso.group(
+      Array.from({ length: count }, (_, i) => iso.prism({
+        at: [x + [0, 0.02, -0.02][i % 3] * size, y + [0, -0.02, 0.02][i % 3] * size, z + i * step], size: [size, size, step], radius: size / 2, tone: accent ? 'accent' : 'paper', hatch: false,
+        face: i < count - 1 ? null : (pen, w) => pen.oval('line', w / 2, w / 2, w * 0.36)
+      }))
     );
   };
 })(globalThis.Course = globalThis.Course || {});

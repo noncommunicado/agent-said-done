@@ -1,6 +1,6 @@
 'use strict';
 
-// Pictures of chapters 4 to 6: assets/js/scenes/snapshot, branches, restore, version-parts, source, examples.
+// Pictures of the folder and its snapshots, of versions and of examples: assets/js/scenes/snapshot, branches, restore, version-parts, source, examples.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadCourse } = require('./helpers/load.js');

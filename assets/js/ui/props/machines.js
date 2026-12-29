@@ -1,11 +1,11 @@
-// Machines: a computer, the server of the model, the cabinet of ELK, the sorting line, the script as one machine, a camera, plugs and a hub.
+// Machines: a computer, a site on a monitor, the server of the model, the sorting line, the script as one machine.
 // at is the lower corner nearest to the back. axis: where the front looks, 'x' to the right or 'y' to the left.
 (function (Course) {
   'use strict';
 
   Course.props = Course.props || {};
   const { props } = Course;
-  const { signs, scribble } = props;
+  const { scribble } = props;
 
   // ---------- A laptop ----------
 
@@ -48,6 +48,39 @@
     );
   };
 
+  // ---------- A site: a page of the web on a monitor ----------
+
+  // It is as wide as its title. props.monitorSize gives the size before it is drawn: [along x, along y, height].
+  const LEG = 0.45;
+  const DEEP = 0.7; // of the foot
+  props.monitorSize = function monitorSize(iso, { axis = 'x', title = 'Сайт', width = 0 } = {}) {
+    const wide = Math.max(width, 1.5, iso.onFace(iso.measure(title, { strong: true }) + 26));
+    const high = LEG + Math.max(wide * 0.68, iso.onFace(iso.lineHeight() + 46));
+    return axis === 'x' ? [DEEP, wide, high] : [wide, DEEP, high];
+  };
+  props.monitor = function monitor(iso, [x, y, z], { axis = 'x', title = 'Сайт', width = 0 } = {}) {
+    const size = props.monitorSize(iso, { axis, title, width });
+    const wide = axis === 'x' ? size[1] : size[0];
+    const put = (deep, thick, side, long, up, tall) => (axis === 'x' ? { at: [x + deep, y + side, z + up], size: [thick, long, tall] } : { at: [x + side, y + deep, z + up], size: [long, thick, tall] });
+    return iso.group(
+      iso.shadow([x + 0.05, y + 0.05, z], axis === 'x' ? [DEEP + 0.1, wide] : [wide + 0.1, DEEP]),
+      iso.prism({ ...put(0, DEEP, wide * 0.25, wide * 0.5, 0, 0.08), radius: 0.12, tone: 'dark', hatch: false }),
+      iso.prism({ ...put(0.18, 0.14, wide * 0.42, wide * 0.16, 0.08, LEG), tone: 'dark', hatch: false }),
+      iso.prism({
+        ...put(0.32, 0.12, 0, wide, LEG, size[2] - LEG), axis, radius: 0.09, tone: 'dark', hatch: false,
+        face(pen, w, h) {
+          const row = iso.lineHeight();
+          const under = 21 + row;
+          return [
+            pen.rect('paper', 5, 5, w - 10, h - 10, 3), props.windowBar(pen, 5, 5, w - 10, 12), pen.plate('none bare', 5, 19, w - 10, row),
+            pen.text(title, w / 2, 19 + row / 2, { strong: true }),
+            props.scribble(pen, 12, under + 3, w - 24, Math.max(1, Math.floor((h - under - 10) / 7)), 7, 'line')
+          ].join('');
+        }
+      })
+    );
+  };
+
   // ---------- The server of the model: a rack with lamps ----------
 
   props.server = function server(iso, at, { axis = 'x', size = [1.4, 1.4, 2.9], units = 5, on = true } = {}) {
@@ -67,78 +100,6 @@
         }
       })
     );
-  };
-
-  // ---------- ELK: a filing cabinet with logs ----------
-
-  // drawers: words on the drawers from the top, '' for one without words. title: a plate on the roof line, for example «ELK».
-  // state: closed, open (every drawer is pulled a little, the lock is off), drawer (one is out and shows its records).
-  // out: which one is out, from 1. contents: records for the drawer that is out ({ name, version } or { text });
-  // without them there are plain pages. real: the lock of real records.
-  // The front is as wide as its words: props.cabinetSize gives the size before the cabinet is drawn.
-  const KNOB = 14; // units under the words of a drawer: the handle
-
-  props.cabinetSize = function cabinetSize(iso, { axis = 'x', drawers = ['', '', ''], title = 'ELK', deep = 1.4 } = {}) {
-    const words = Math.max(...drawers.map(text => iso.measure(text)), iso.measure(title, { strong: true }) + 34);
-    const breadth = Math.max(1.5, iso.onFace(words + 22));
-    const step = Math.max(0.72, iso.onFace((drawers.some(Boolean) ? iso.lineHeight() : 12) + KNOB + 10));
-    const head = title ? iso.onFace(iso.lineHeight() + 6) : 0.1;
-    return { step, head, breadth, size: axis === 'x' ? [deep, breadth, head + drawers.length * step + 0.08] : [breadth, deep, head + drawers.length * step + 0.08] };
-  };
-
-  props.cabinet = function cabinet(iso, at, { axis = 'x', state = 'closed', title = 'ELK', drawers = ['', '', ''], out = 1, contents = [], real = true, deep = 1.4 } = {}) {
-    if (!['closed', 'open', 'drawer'].includes(state)) throw new Error(`cabinet: no state "${state}"`);
-    if (state === 'drawer' && !(Number.isInteger(out) && out >= 1 && out <= drawers.length)) throw new Error(`cabinet: drawer ${out}, 1 to ${drawers.length} are possible`);
-    const [x, y, z] = at;
-    const { step, head, breadth, size } = props.cabinetSize(iso, { axis, drawers, title, deep });
-    const high = size[2];
-    const records = contents.slice(0, 3);
-    const card = records.length ? props.cardSize(iso, records) : null;
-    // Records in a drawer stand so far from each other that every one can be read.
-    const reachOut = card ? Math.max(1.15, 0.4 + records.length * (card.height + iso.grid(5))) : 1.15;
-    const pull = i => (state === 'open' ? [0.3, 0.18, 0.1][i % 3] : state === 'drawer' && i === out - 1 ? reachOut : 0);
-    // A piece in front of the body: how far from it, from the left side of the back, from the floor.
-    const put = (from, thick, side, wide, up, tall) => (axis === 'x' ? { at: [x + size[0] + from, y + side, z + up], size: [thick, wide, tall] } : { at: [x + side, y + size[1] + from, z + up], size: [wide, thick, tall] });
-    const FRONT = 0.08;
-
-    const body = iso.prism({
-      at, size, axis, radius: 0.05,
-      face: (pen, w) => [
-        title ? pen.text(title, w / 2 - (real ? 11 : 0), iso.lineHeight() / 2 + 5, { strong: true }) : '',
-        title && real ? signs.lock(pen, w / 2 + iso.measure(title, { strong: true }) / 2 + 5, iso.lineHeight() / 2 + 6, 0.85) : ''
-      ].join('')
-    });
-
-    // The drawer that is out hides the words of those right under it.
-    const isHidden = i => state === 'drawer' && i >= out && (i - out) * step < 0.5 * reachOut;
-    const parts = drawers.flatMap((words, i) => {
-      const text = isHidden(i) ? '' : words;
-      const from = pull(i);
-      const low = high - head - (i + 1) * step + 0.03;
-      const tall = step - 0.06;
-      const front = iso.prism({
-        ...put(from, FRONT, 0.07, breadth - 0.14, low, tall), axis, radius: 0.05, front: 'left', hatch: false,
-        face: (pen, w, h) => (text ? pen.text(text, w / 2, 4 + iso.lineHeight() / 2) : pen.rect('paper', w / 2 - 14, h * 0.2, 28, 9, 1)) + pen.limb('dark', [w / 2 - 12, h - 9], [w / 2 + 12, h - 9], 2.4)
-      });
-      if (!from) return [front];
-      const box = iso.prism({ ...put(0, from, 0.15, breadth - 0.3, low + 0.05, tall * 0.62) });
-      if (state !== 'drawer') return [box, front];
-      // What is in the drawer stands behind its front and looks out over it.
-      const top = low + 0.05 + tall * 0.62;
-      if (card) {
-        const wide = Math.max(card.width, breadth - 0.5);
-        return [box, front, records.map((record, k) => {
-          const place = put(0.1 + (k + 0.75) * (from - 0.2) / records.length - 0.15, card.thick, (breadth - wide) / 2, wide, top, card.height);
-          return props.card(iso, place.at, { ...record, axis, size: { ...card, width: wide } });
-        })];
-      }
-      return [box, front, Array.from({ length: 5 }, (_, k) => iso.prism({
-        ...put(0.12 + k * 0.18, 0.03, 0.2, breadth - 0.4, top, tall * (0.5 - k * 0.04)), axis, radius: 0.03, front: 'top', hatch: false,
-        face: (pen, w) => scribble(pen, 6, 7, w - 12, 1, 7, 'line')
-      }))];
-    });
-    const reach = Math.max(...drawers.map((_, i) => pull(i)));
-    return iso.group(iso.shadow([x + 0.05, y + 0.05, z], [size[0] + 0.2 + (axis === 'x' ? reach : 0), size[1] + (axis === 'y' ? reach : 0)]), body, parts);
   };
 
   // ---------- The sorting line ----------
@@ -226,61 +187,4 @@
     return `<g>${pressed ? '' : pen.rect('accent-side', x - width / 2, y - height / 2 + 5, width, height, 8)}${
       pen.plate('accent', x - width / 2, y - height / 2, width, height, 8)}${pen.text(word, x, y, { strong: true })}</g>`;
   }
-
-  // ---------- A camera on three legs: Git takes a picture of a folder ----------
-
-  props.camera = function camera(iso, [x, y, z], { size = 1, height = 1.3 } = {}) {
-    const top = z + height;
-    const middle = [x + 0.3 * size, y + 0.5 * size, top];
-    return iso.group(
-      iso.shadow([x - 0.2, y, z], [1.1, 1.1], 0.5),
-      [[-0.5, 0], [0.35, -0.5], [0.4, 0.5]].map(([dx, dy]) => iso.cable([middle, [middle[0] + dx, middle[1] + dy, z]])),
-      iso.prism({ at: [x, y, top], size: [0.5 * size, 1.05 * size, 0.72 * size], axis: 'x', radius: 0.1, tone: 'dark', hatch: false }),
-      iso.prism({ at: [x + 0.1 * size, y + 0.32 * size, top + 0.72 * size], size: [0.3 * size, 0.4 * size, 0.14 * size], axis: 'x', radius: 0.04, tone: 'dark', hatch: false }),
-      iso.prism({
-        at: [x + 0.5 * size, y + 0.25 * size, top + 0.08 * size], size: [0.3 * size, 0.56 * size, 0.56 * size], axis: 'x', radius: 0.28 * size, hatch: false,
-        face: (pen, w) => pen.oval('dark-shade', w / 2, w / 2, w * 0.36) + pen.path('light', `M${w * 0.32} ${w * 0.45}Q${w * 0.34} ${w * 0.32} ${w * 0.47} ${w * 0.3}`)
-      })
-    );
-  };
-
-  // ---------- Plugs, sockets and a hub ----------
-
-  const hole = (pen, x, y, r) => pen.oval('side', x, y, r) + pen.oval('dark-shade', x, y, r * 0.74) + pen.oval('paper bare', x - r * 0.28, y, r * 0.14) + pen.oval('paper bare', x + r * 0.28, y, r * 0.14);
-
-  // A plug in front of a socket. at: the middle of its pins' tips; its body goes away along x (axis 'x') or y (axis 'y').
-  props.plug = function plug(iso, [x, y, z], { axis = 'x', size = 0.42, accent = false, inserted = false } = {}) {
-    const pins = inserted ? 0 : 0.2; // seen only while the plug is out
-    const along = (from, length, side, wide, up, tall) => (axis === 'x' ? { at: [x + from, y + side, z + up], size: [length, wide, tall] } : { at: [x + side, y + from, z + up], size: [wide, length, tall] });
-    return iso.group(
-      inserted ? null : [-1, 1].map(side => iso.prism({ ...along(0, 0.22, side * size * 0.25 - 0.05, 0.1, -0.05, 0.1), axis, radius: 0.05, hatch: false })),
-      iso.prism({ ...along(pins, size * 1.1, -size / 2, size, -size / 2, size), axis, radius: size * 0.3, tone: accent ? 'accent' : 'dark', hatch: false })
-    );
-  };
-  // Where the cable leaves the plug.
-  props.plugEnd = ([x, y, z], { axis = 'x', size = 0.42, inserted = false } = {}) => (axis === 'x' ? [x + (inserted ? 0 : 0.2) + size * 1.1, y, z] : [x, y + (inserted ? 0 : 0.2) + size * 1.1, z]);
-
-  // A box with equal sockets in a row on its front.
-  props.hub = function hub(iso, [x, y, z], { axis = 'x', sockets = 3, length = 0.8 * sockets, deep = 0.6, height = 0.8, accent = false } = {}) {
-    return iso.group(
-      iso.shadow([x + 0.05, y + 0.05, z], axis === 'x' ? [deep + 0.2, length] : [length + 0.2, deep]),
-      iso.prism({
-        at: [x, y, z], size: axis === 'x' ? [deep, length, height] : [length, deep, height], axis, radius: 0.12, tone: accent ? 'accent' : 'paper', hatch: false,
-        face: (pen, w, h) => Array.from({ length: sockets }, (_, i) => hole(pen, (i + 0.5) * w / sockets, h / 2, Math.min(h * 0.34, w / sockets * 0.4))).join('')
-      })
-    );
-  };
-  // The middle of socket number i (from 0) on the front of a hub: the place for a plug.
-  props.socket = ([x, y, z], i, { axis = 'x', sockets = 3, length = 0.8 * sockets, deep = 0.6, height = 0.8 } = {}) => {
-    const along = (i + 0.5) * length / sockets;
-    return axis === 'x' ? [x + deep, y + length - along, z + height / 2] : [x + along, y + deep, z + height / 2];
-  };
-
-  // A switch on a small box.
-  props.toggle = function toggle(iso, at, { axis = 'x', on = false } = {}) {
-    return iso.prism({
-      at, size: axis === 'x' ? [0.25, 0.6, 0.95] : [0.6, 0.25, 0.95], axis, radius: 0.08, hatch: false,
-      face: (pen, w, h) => pen.rect('dark-shade', w / 2 - 7, h * 0.16, 14, h * 0.68, 7) + pen.oval(on ? 'accent' : 'side', w / 2, h * (on ? 0.32 : 0.68), 6)
-    });
-  };
 })(globalThis.Course = globalThis.Course || {});

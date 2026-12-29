@@ -27,9 +27,9 @@
       // A part is as wide as its words, whatever the number of its versions.
       const words = Math.max(...rulers.flatMap(({ versions, split }) => [split, versions.length - split].map((count, i) => (
         iso.onFace(Math.max(...sides[i].map(text => iso.measure(text, { strong: true }))) + 10) / count))));
-      const cell = Math.max(card.width + px(narrow ? 8 : rulers.length > 1 ? 18 : 34), words);
+      const cell = Math.max(card.width + px(narrow ? 5 : rulers.length > 1 ? 18 : 34), words);
       const high = iso.onFace(sides[0].length * row + 22);
-      const deep = Math.max(narrow ? 0.7 : 0.9, px(24));
+      const deep = px(narrow ? 20 : 38);
       const long = most * cell + 2 * pad;
       const drop = high + card.height + px(narrow ? 24 : 40); // the same step along x and along y goes down the screen
 
@@ -52,7 +52,7 @@
           ...record(version), axis: 'y', size: card, accent: version === accent, mark: mark && mark.at === version ? mark.sign : ''
         }));
         const label = name ? (narrow ? name.split(' ') : [name]) : [];
-        const block = name && iso.onFace(Math.max(...label.map(text => iso.measure(text, { strong: true }))) + 16);
+        const block = name && iso.onFace(Math.max(...label.map(text => iso.measure(text, { strong: true }))) + (narrow ? 10 : 16));
         const target = versions.indexOf(accent);
         return [
           iso.shadow([x + 0.05 - (block || 0), y + 0.05, 0], [long + 0.15 + (block || 0), deep], 0.05),
@@ -72,7 +72,7 @@
       title,
       desc: rulers.map(({ versions, split, name: board }) => `${board ? `${board}: ` : ''}${name(0)}: ${versions.slice(0, split).join(', ')}; ${name(1)}: ${versions.slice(split).join(', ')}`).join('. '),
       items,
-      art: rulers.length > 1 ? (narrow ? 330 : 460) : 0
+      art: rulers.length > 1 ? (narrow ? 335 : 490) : 0
     });
   }
 

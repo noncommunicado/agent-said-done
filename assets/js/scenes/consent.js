@@ -1,7 +1,7 @@
 // A plan before the work: the agent waits, a person ticks «agreed» on the plan, the script is not touched yet.
 // props: {
 //   title
-//   plan: 'План', rows: 3, consent: 'Согласен'    words of the board with the plan and the number of its lines
+//   plan: 'План', rows: 3, consent: 'Согласовано'  words of the board with the plan and the number of its lines
 //   thought: 'Можно?'                             a word in the cloud over the robot
 //   captions: { robot, person }                   accent: the caption to stress
 // }
@@ -29,7 +29,7 @@
         props.board(iso, [0, 0, 0], words),
         props.robot(iso, robot, { size: 2.7 }),
         cloud(),
-        props.writer(iso, person),
+        props.person(iso, person, { pose: 'write', size: 3.4, facing: 'left' }),
         label('robot', robot, 'bottom'), label('person', person, 'bottom')
       ];
     }

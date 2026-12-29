@@ -47,7 +47,7 @@
     // The way goes up the picture: the computer below, the server above. The person with the thought stands to the left.
     function tall() {
       const px = iso.grid;
-      const at = (...place) => props.spot(iso, ...place);
+      const at = (...place) => iso.spot(...place);
       const sheet = [iso.onFace(widest + 12), px(40)];
       const half = sheet[0] / px(1) * 0.433; // of a sheet, as the reader sees it
       const [there, home] = [WING - 3 * half - 10, WING - half - 2]; // the middles of the ways
@@ -63,7 +63,7 @@
       return [
         iso.sheet([at(between, -38), at(WING, 8), at(WING, 226), at(between - 12, 272), at(-WING, 158), at(-WING, 112)], 'iso__ground'),
         props.server(iso, [rack[0] - w / 2, rack[1] - d / 2, 0], { size: [w, d, h] }),
-        props.way(iso, [at(there, 176), at(there, 30)]), props.way(iso, [at(home, 30), at(home, 186)]),
+        iso.path([at(there, 176), at(there, 30)]), iso.path([at(home, 30), at(home, 186)]),
         sent.map((title, i) => page(title, there, 88 + (sent.length - 1 - i) * 54)),
         page(back, home, 118),
         props.laptop(iso, [computer[0] - px(30), computer[1] - px(45), 0], { width: px(90), screen: 'code' }),

@@ -14,7 +14,7 @@
     return iso.drawing({
       title: 'Файл из прежнего снимка возвращают в папку',
       desc: `Снимки: ${photos.map(({ caption }) => caption).join(', ')}. Испорченный файл ${files[0]} вынут из папки, на его место положен файл из снимка`,
-      art: narrow ? 330 : 0,
+      art: narrow ? 330 : 430,
       items() {
         const px = iso.grid;
         const size = props.photoSize(iso, photos, { picture: narrow ? [50, 38] : [84, 46] });
@@ -29,7 +29,7 @@
         const way = iso.hop([first.min[0] + size.width * 0.3, first.max[1] + 0.05, under], [x + gap + file / 2, y + deep / 2, height + px(3)], { rise: px(narrow ? 4 : 8), accent: true });
 
         const paper = props.cardSize(iso, [{ text: files[0] }]);
-        const spoiled = props.card(iso, [x - px(narrow ? 12 : 40), y + px(narrow ? 14 : 24), 0], { axis: 'z', text: files[0], state: 'struck', size: { ...paper, width: file * 0.9, height: file * 0.9 } });
+        const spoiled = props.card(iso, [x - px(narrow ? 12 : 40), y + px(narrow ? 14 : 24), 0], { axis: 'z', text: files[0], state: 'struck', mark: '', size: { ...paper, width: file * 0.9, height: file * 0.9 } });
         const person = props.person(iso, [x + width + px(narrow ? 20 : 80), y + px(narrow ? 8 : 40), 0], { size: px(narrow ? 84 : 138), pose: 'show', facing: 'left' });
 
         const E = px(narrow ? 2 : 8);

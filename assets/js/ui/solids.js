@@ -121,9 +121,10 @@
     }
   };
   const HATCH = 7; // units of the drawing between the lines
+  const FRONT = [99, 99, 99]; // nearer to the reader than any thing of a picture
   const HARD = 0.6; // radians: a sharper turn is an edge and gets a line
 
-  Course.solids = function solids({ baseline, onFace: zoom = ON_FACE }) {
+  Course.solids = function solids({ baseline, grid, onFace: zoom = ON_FACE }) {
     // A body: an outline drawn along an axis. axis z: a slab or a cylinder on the ground, its front is the top;
     // axis y: a sheet that stands along x, its front looks left; axis x: a sheet that stands along y, its front looks right.
     // tone: paper, accent, dark, floor, ghost. face(pen, width, height): a picture on the front, in units of the drawing
@@ -287,6 +288,10 @@
       };
     }
 
+    // A point of the ground by its place on the paper, in units of the drawing: to the right of [0, 0, 0] and down from it.
+    // A narrow picture is laid out like this when words take its whole width. Works only while drawing() calls items().
+    const spot = (right, down, up = 0) => [grid(down + right / (2 * SLOPE)), grid(down - right / (2 * SLOPE)), grid(up)];
+
     // An arrow through the air: something falls, is thrown or carried from one place to another.
     // rise: how high the middle of the way is over the straight line, aside: how far to the right of it, in steps of the grid.
     // The middle itself is in the field `middle`, for a caption.
@@ -296,8 +301,8 @@
       const middle = from.map((value, i) => (value + till[i]) / 2 + bend[i]);
       return {
         middle,
-        min: from.map((value, i) => Math.min(value, till[i], middle[i])),
-        max: from.map((value, i) => Math.max(value, till[i], middle[i])),
+        min: FRONT, // a sign, not a thing: nothing may hide it
+        max: FRONT,
         flat: () => [from, middle, till].map(project),
         draw(to) {
           const [[ax, ay], [mx, my], [bx, by]] = [from, top, till].map(to);
@@ -324,8 +329,8 @@
       return { min: axis(Math.min), max: axis(Math.max), flat: () => points.map(project), draw: to => `<g class="iso"><path class="${name}" d="${line(points.map(to))}Z"/></g>` };
     }
 
-    return { prism, group, moved, pictures, figure, cable, hop, shadow, sheet };
+    return { prism, group, moved, pictures, figure, cable, hop, shadow, sheet, spot };
   };
 
-  Object.assign(Course.solids, { project, line, corners, flatOf, inOrder, pen, ON_FACE });
+  Object.assign(Course.solids, { FRONT, project, line, corners, flatOf, inOrder, pen, ON_FACE });
 })(globalThis.Course = globalThis.Course || {});

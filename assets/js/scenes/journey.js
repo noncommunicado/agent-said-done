@@ -37,7 +37,7 @@
           spots.map((spot, i) => props.stopNumber(iso, i < 3 ? spot : on(spot, 0.68, 0.68), i + 1)),
           props.notebook(iso, on(one, -0.95, -2.6), { axis: 'x', rows: [answers], size: book }), props.person(iso, on(one, narrow ? -2 : -1.7, narrow ? -0.35 : -0.75), { holds: 'pencil' }),
           props.page(iso, on(two, -0.85, -2.6), { axis: 'x', title: script, lines: 5, size: page }), props.robot(iso, on(two, -1.75, -0.75), { state: 'work', size: 2.5 }),
-          props.checklist(iso, on(three, -1.05, -2.5)), props.person(iso, on(three, -1.85, -0.75), { holds: 'lens' }),
+          props.clipboard(iso, on(three, -1.05, -2.5), { size: [1.5, 1.9], rows: 3 }), props.person(iso, on(three, -1.85, -0.75), { holds: 'lens' }),
           props.door(iso, [wallX, doorY, 0], { ...door, state: 'open' }),
           props.wall(iso, [wallX - 0.05, doorY - 0.14 - long, 0], { length: long, height: tall, thick: 0.3 }),
           props.wall(iso, [wallX - 0.05, doorY + door.width + 0.14, 0], { length: 0.35, height: tall, thick: 0.3 }),

@@ -172,6 +172,7 @@
       return {
         min: [0, 1, 2].map(i => axis(Math.min, i)),
         max: [0, 1, 2].map(i => axis(Math.max, i)),
+        flat: () => points.map(project),
         draw(to) {
           const flat = points.map(to);
           let head = '';
@@ -184,30 +185,6 @@
           return `<g class="iso iso__path${accent ? ' iso__path--accent' : ''}"><path class="${dashed ? 'iso__dashed' : ''}" d="${line(flat)}"/>${head}</g>`;
         }
       };
-    }
-
-    // An arrow along the ground from one box to another. It turns once when the boxes stand on different lanes,
-    // and stops before the place that the second box hides from the reader.
-    function link(from, to, options) {
-      const middle = (item, i) => (item.min[i] + item.max[i]) / 2;
-      const z = Math.min(from.min[2], to.min[2]);
-      const space = 0.12;
-      const other = i => 1 - i;
-      const point = (i, along, across) => (i === 0 ? [along, across, z] : [across, along, z]);
-      // Leaves or enters a box along axis i at the given lane; the near sides of a box hide the ground behind it.
-      const forward = i => to.min[i] >= from.max[i];
-      const leave = (i, lane) => (middle(to, i) > middle(from, i) ? from.max[i] + space : from.min[i] - (from.max[other(i)] - lane) - space);
-      const enter = (i, lane, down) => (down ? to.min[i] - (to.max[other(i)] - lane) - space : to.max[i] + space);
-
-      const lanes = [0, 1].filter(i => middle(from, other(i)) > to.min[other(i)] && middle(from, other(i)) < to.max[other(i)]);
-      if (lanes.length) {
-        const i = lanes[0];
-        const lane = middle(from, other(i));
-        return path([point(i, leave(i, lane), lane), point(i, enter(i, lane, forward(i)), lane)], options);
-      }
-      const laneY = middle(from, 1);
-      const laneX = middle(to, 0);
-      return path([[leave(0, laneY), laneY, z], [laneX, laneY, z], [laneX, enter(1, laneX, middle(to, 1) > laneY), z]], options);
     }
 
     // Any flat picture standing at a point. width and height are in grid units; draw(x, y, width) gets units of the drawing.
@@ -416,7 +393,7 @@
         <title id="${id}-title">${esc(title)}</title><desc id="${id}-desc">${esc(description)}</desc>${body}</svg>`;
     }
 
-    return { ...Course.solids({ baseline: TO_BASELINE, onFace: zoom }), TO_BASELINE, narrow, measure, lineHeight, grid, onFace, least, wrap, box, path, link, sprite, sheep, callout, drawing };
+    return { ...Course.solids({ baseline: TO_BASELINE, grid, onFace: zoom }), TO_BASELINE, narrow, measure, lineHeight, grid, onFace, least, wrap, box, path, sprite, sheep, callout, drawing };
   }
 
   // ---------- The registry ----------
