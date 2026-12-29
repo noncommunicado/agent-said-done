@@ -845,6 +845,55 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   }
 }
 
+/* ---------- Chapter «tests» ---------- */
+
+/* Scene «tests-run»: what to run stands above, the results of the tests under it */
+.run__controls { display: grid; gap: var(--space-8) var(--space-12); padding: var(--space-12) var(--space-16); border-bottom: 1px solid var(--line); }
+.run__scripts { display: grid; min-width: 0; padding: 0; border: 0; }
+.run__scripts > legend { padding: 0; margin-bottom: var(--space-4); }
+.run__message { font-size: var(--size-sm); line-height: var(--leading-snug); }
+.run .run__test { white-space: nowrap; }
+.run__test { display: inline-flex; align-items: center; gap: var(--space-4); }
+.run__test .icon { flex: none; width: 1em; height: 1em; }
+.run__test--ok .icon { color: var(--ok); }
+.run__test--bad { color: var(--bad); }
+.run__output { display: grid; gap: var(--space-8); font-size: var(--size-sm); }
+.panel--table.run .table { font-size: var(--size-sm); }
+.panel--table.run .table :is(th, td) { padding-block: var(--space-8); }
+@container (min-width: 32rem) {
+  .run__controls { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .run__message { grid-column: 1 / -1; min-height: calc(3 * var(--leading-snug) * var(--size-sm)); }
+}
+@container (max-width: 31.999rem) {
+  /* A record and its test in one line, what was expected and what came out under them. */
+  .run .table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4) var(--space-12); }
+  .run .table td:nth-child(n) { margin: 0; }
+  .run .table td:last-child { display: block; grid-area: 1 / 2; }
+  .run .table td:last-child::before { content: none; }
+  .run .table td:is(:nth-child(2), :nth-child(3)) { grid-column: 1 / -1; }
+}
+
+/* Scene «tests-signs»: four cases, the evidence of the open one */
+.signs__tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-8); border-bottom: 1px solid var(--line); }
+.signs__tab { min-height: var(--control-lg); padding: var(--space-4) var(--space-8); border: 1px solid var(--control-line); border-radius: var(--radius-sm); background: none; color: var(--muted); font: inherit; font-size: var(--size-xs); font-weight: var(--weight-strong); line-height: var(--leading-tight); cursor: pointer; }
+.signs__tab:hover { color: var(--text); }
+.signs__tab[aria-selected="true"] { border-color: var(--text); background: var(--raised); color: var(--text); }
+.signs__case { display: grid; gap: var(--space-16); padding: var(--space-16); }
+.signs__case[hidden] { display: none; }
+.signs__part { display: grid; gap: var(--space-8); align-content: start; min-width: 0; }
+.signs__steps { display: grid; gap: var(--space-4); padding-left: var(--space-24); list-style: decimal; }
+@container (min-width: 32rem) {
+  .signs__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Scene «tests-levels»: the frame of «access», but the words are always beside the picture where there is room */
+@container (min-width: 32rem) {
+  .access--beside .access__grid { grid-template: "picture outcome" auto "switches switches" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
+  .access--beside .access__switches { grid-area: switches; }
+  .access--beside .access__outcome { grid-area: outcome; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
+  .access--beside .access__words { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* A command with its copy button; both words of the button share a place, so its width stays the same */
 .command { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-8) var(--space-12); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-md); background: var(--bg); }
 .command__text { font-size: var(--size-sm); }
@@ -898,6 +947,9 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .memo__part--no { border-color: var(--bad); }
 .memo__columns { display: grid; gap: var(--space-24); }
 .memo__foot { padding-top: var(--space-12); border-top: 1px solid var(--line); }
+.memo__requests { display: grid; gap: var(--space-24); }
+.memo__request { padding: var(--space-12); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
+.memo__request + .memo__copy { justify-self: start; }
 @media (min-width: 45em) {
   .memo__pair { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .memo__pair--command { align-items: baseline; }
@@ -929,6 +981,10 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .memo__list--checks li::before { content: ""; position: absolute; top: 0.25em; left: calc(-1 * var(--space-24)); width: 0.875em; height: 0.875em; border: 1px solid var(--control-line); }
   .memo__line { display: block; margin: var(--space-12) 0; border-bottom: 1px solid var(--control-line); }
   .memo .code, .memo .callout { padding: var(--space-4) var(--space-12); border: 1px solid var(--line); }
+  .memo__copy { display: none; }
+  .memo__requests { display: block; columns: 2; column-gap: var(--space-16); } /* six requests on one sheet */
+  .memo__requests > .memo__part + .memo__part { margin-top: var(--space-8); }
+  .memo__request { padding: 0 0 0 var(--space-8); border-width: 0 0 0 1px; border-radius: 0; }
 }
 
 /* ---------- Chapter 11 and the page «Итоги курса» ---------- */
