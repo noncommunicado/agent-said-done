@@ -73,6 +73,7 @@ body { min-width: 20rem; }
   line-height: var(--leading-tight);
   text-decoration: none;
 }
+.tree__title { text-wrap: balance; }
 span.tree__item { color: var(--muted); }
 a.tree__item:hover { background: var(--card); }
 .tree__item[aria-current] { background: var(--raised); font-weight: var(--weight-strong); }
@@ -137,13 +138,14 @@ a.map__item:hover { background: var(--raised); }
 .map__item:focus-visible { outline-offset: -2px; }
 .map__item .badge { grid-row: 1 / span 2; }
 .map__text { display: grid; }
+.map__title, .map__question { text-wrap: balance; }
 .map__title { font-weight: var(--weight-strong); }
 .map__question, .map__status { color: var(--muted); font-size: var(--size-sm); }
 .map__status { grid-column: 2; }
 .map__status--started { color: var(--accent-text); }
 
 /* A plain page */
-.page { display: grid; gap: var(--space-12); max-width: var(--reading-width); margin: 0 auto; padding: var(--space-24); }
+.page { display: grid; gap: var(--space-12); max-width: var(--reading-width); margin: 0 auto; }
 
 /* Lesson */
 .lesson { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
@@ -179,7 +181,10 @@ a.map__item:hover { background: var(--raised); }
 }
 
 @media (max-width: 719.98px) {
+  .brand { font-size: var(--size-sm); }
+  .takeaway__thought { font-size: var(--size-xl); }
   .lesson__time { display: none; }
+  .lesson__stage:has(> .lesson__scroll > .scene > .panel) { padding: var(--space-8); } /* a frame in a frame: the text needs the room */
   /* Nine steps fit 320 px: the links share the width, and there is no room for the lines between them. */
   .rail__item, .rail__item:last-child { flex: 1 1 0; min-width: 0; }
   .rail__item:not(:last-child)::after { content: none; }
@@ -206,7 +211,7 @@ a.map__item:hover { background: var(--raised); }
   .map__item .badge { grid-row: auto; }
   .map__status { grid-column: auto; }
   .map { margin-bottom: calc(-1 * var(--space-16)); }
-  .home > .card { padding: var(--space-24); }
+  .page, :is(.home, .prepare, .finish) > .card { padding: var(--space-24); } /* on a phone they keep the padding of any card */
 }
 
 @media (min-width: 900px) {

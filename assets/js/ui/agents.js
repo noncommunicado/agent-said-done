@@ -4,7 +4,7 @@
 (function (Course) {
   'use strict';
 
-  const { esc } = Course.ui;
+  const { esc, panel } = Course.ui;
   const IDS = Object.keys(Course.agents);
   const PLACES = { app: 'Приложение', vscode: 'VS Code' };
 
@@ -46,14 +46,11 @@
   }
 
   // Scene «where»: all topics at once, with its own switch. No props.
-  Course.scene.register('where', () => `<section class="where" aria-label="Где это в вашем агенте">
-    <header class="where__head"><p class="title title--small">Мой агент</p>${switchHtml('agent-scene')}</header>
-    <ul class="where__list">${Course.agents[IDS[0]].items.map(({ topic, title }) => `<li class="where__row">
+  Course.scene.register('where', () => panel({ title: 'Мой агент', label: 'Где это в вашем агенте', aside: switchHtml('agent-scene') }, `<ul>${Course.agents[IDS[0]].items.map(({ topic, title }) => `<li class="panel__row where__row">
       <p class="where__topic">${esc(title)}</p>
-      ${Object.entries(PLACES).map(([place, label]) => `<div class="where__place"><p class="tag">${both(agent => pageLink(itemOf(agent, topic).links[place], label))}</p>
+      ${Object.entries(PLACES).map(([place, label]) => `<div><p class="tag">${both(agent => pageLink(itemOf(agent, topic).links[place], label))}</p>
         <p>${both(agent => itemOf(agent, topic).where[place])}</p></div>`).join('')}</li>`).join('')}</ul>
-    <p class="where__foot muted">${both(agent => `${esc(agent.app)}. Названия проверены ${agent.checkedOn}. В новой версии они могут измениться.`)}</p>
-  </section>`);
+    <p class="panel__foot muted">${both(agent => `${esc(agent.app)}. Названия проверены ${agent.checkedOn}. В новой версии они могут измениться.`)}</p>`));
 
   Course.agentSwitch = { html: switchHtml, facts, show };
 })(globalThis.Course = globalThis.Course || {});

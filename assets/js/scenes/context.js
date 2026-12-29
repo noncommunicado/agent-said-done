@@ -2,7 +2,7 @@
 // props: {
 //   desk:    'Контекст'            caption of the desk
 //   sheets:  [{ text, accent }]    on the desk, up to four
-//   outside: [{ text, accent }]    beside the desk, one or two
+//   outside: [{ text }]            beside the desk, one or two
 //   aside:   'Не на столе'         caption of the sheets beside the desk
 //   accent:  'desk' | 'aside'      the caption to stress
 // }
@@ -29,7 +29,7 @@
     const strip = side + 1.1;
     const front = outside.length > 1 ? [[side + 0.6, side - 1.9], [side - 1.9, side + 0.6]] : [[side + 0.3, side - 0.6]];
     const floor = narrow ? front : outside.map((sheetBeside, i) => [strip, i * row - (outside.length - 2) * row / 2]);
-    const beside = outside.map(({ text, accent: isAccent = false }, i) => iso.box({ at: [...floor[i], 0], size: [sheet, sheet, 0.08], tone: isAccent ? 'accent' : 'ghost', label: text }));
+    const beside = outside.map(({ text }, i) => iso.box({ at: [...floor[i], 0], size: [sheet, sheet, 0.08], tone: 'ghost', label: text }));
 
     const names = list => list.map(({ text }) => text).join(', ');
     return iso.drawing({

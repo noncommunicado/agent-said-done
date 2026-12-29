@@ -1,6 +1,6 @@
 // A pen, a flock and a shepherd.
 // props: {
-//   sheep:    [{ mark, black, wolf, number, out }]   up to 7 inside the pen and one outside (out: true)
+//   sheep:    [{ mark, black, wolf, out }]           up to 7 inside the pen and one outside (out: true)
 //   shepherd: true | false
 //   gate:     'open' | 'closed'
 //   captions: { shepherd, flock, out, mark }          labels; flock points at the pen, mark at the first sheep with a mark

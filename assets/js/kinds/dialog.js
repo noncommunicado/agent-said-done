@@ -58,11 +58,25 @@
       ${said('agent', resolve(option.result, { ...before, [fork.id]: option.id }))}`;
   }
 
+  // The options of every fork in the order of the shuffled items. By chance the right one could stand at the same place
+  // everywhere, and pressing always the last button would earn the credit. So a place is right at half of the forks at most:
+  // a list that would be one too many is turned round.
+  function inOrder(forks, items) {
+    const rank = (fork, option) => items.findIndex(({ id }) => id === keyOf(fork, option));
+    const lists = forks.map(fork => [...fork.options].sort((a, b) => rank(fork, a) - rank(fork, b)));
+    const used = {};
+    for (const list of lists) {
+      const place = () => list.findIndex(({ correct }) => correct);
+      while ((used[place()] || 0) >= forks.length / 2) list.push(list.shift());
+      used[place()] = (used[place()] || 0) + 1;
+    }
+    return lists;
+  }
+
   function fields(part, answer, { items, named }) {
     const { opening = [], forks } = part;
     const done = Object.keys(answer).length;
     const current = forks[done];
-    const place = option => items.findIndex(({ id }) => id === keyOf(current, option));
     const talk = [
       ...opening.map(({ from, ...message }) => said(from, message)),
       ...forks.slice(0, done + 1).map((fork, index) => {
@@ -72,14 +86,11 @@
     ].join('');
     const reply = current
       ? `<p class="tag" id="talk-reply">Что вы ответите?</p>
-        <ul class="talk__options" aria-labelledby="talk-reply">${[...current.options].sort((a, b) => place(a) - place(b)).map(option => `<li>
+        <ul class="talk__options" aria-labelledby="talk-reply">${inOrder(forks, items)[done].map(option => `<li>
           <button class="talk__option" type="button" data-key="${esc(keyOf(current, option))}" data-option="${esc(option.id)}">${option.text}</button></li>`).join('')}</ul>`
       : `<div class="talk__end" tabindex="-1" data-turn="${done}">${named ? RESTART : '<p>Разговор окончен. Нажмите «Проверить».</p>'}</div>`;
     return `<div class="talk">${named ? `<div class="actions">${RESTART}</div>` : ''}
-      <section class="chat" aria-label="Имитация разговора с агентом">
-        <header class="chat__head"><p class="title title--small">Разговор с агентом</p><p class="pill">Имитация</p></header>
-        <ol class="chat__list">${talk}</ol>
-      </section>
+      ${Course.chat.html(talk)}
       <div class="talk__reply">${reply}</div></div>`;
   }
 
@@ -106,6 +117,7 @@
     });
   }
 
+  Course.dialogOrder = inOrder;
   Course.tasks.register('dialog', {
     fields,
     read: el => Object.fromEntries([...el.querySelectorAll('[data-choice]')].map(({ dataset }) => [dataset.fork, dataset.choice])),
@@ -117,7 +129,7 @@
     label: (part, id) => esc(part.forks.find(fork => fork.id === id).title),
     review: part => part.forks.map(fork => {
       const { text, why } = fork.options.find(option => option.correct);
-      return `<li class="review__item"><p class="tag">${esc(fork.title)}</p><div class="review__text">${text}</div>
+      return `<li class="review__item"><p class="tag">${esc(fork.title)}</p><div>${text}</div>
         <p class="review__verdict review__verdict--good">${icon('check')}<span>Верный ответ</span></p><p class="review__why">${why}</p></li>`;
     }).join(''),
     bind(el, part, change) {

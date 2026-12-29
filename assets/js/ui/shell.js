@@ -106,6 +106,15 @@
       <span class="record__status">${Course.sim.isInstalled(status) ? 'установка: успешно' : `установка: ошибка, код\u00a0${esc(status)}`}</span></span>`;
   }
 
+  // A framed box with a head: every scene made of text looks like this.
+  // title, note, pill: plain text (note under the title, pill at the right); aside: HTML at the right; label: another accessible name.
+  function panel({ title, note = '', pill = '', aside = '', look = '', label = title }, content) {
+    return `<section class="panel${look ? ` ${look}` : ''}" aria-label="${esc(label)}">
+      <header class="panel__head"><div><p class="title title--small">${esc(title)}</p>${note ? `<p class="muted">${esc(note)}</p>` : ''}</div>${
+        pill ? `<p class="pill">${esc(pill)}</p>` : ''}${aside}</header>
+      ${content}</section>`;
+  }
+
   // Native confirmation. Esc and «Отмена» change nothing; focus returns to the button that opened it.
   function confirm({ title, text, action }, onConfirm) {
     const dialog = document.createElement('dialog');
@@ -386,6 +395,6 @@
     return { stage: slot('stage'), step: slot('step'), side: slot('side'), next: el.querySelector('[data-next]') };
   }
 
-  Course.ui = { esc, quote, icon, badge, paragraphs, linkTerms, keepFocus, showEdges, progressBar, recordHtml, confirm };
+  Course.ui = { esc, quote, icon, badge, paragraphs, linkTerms, keepFocus, showEdges, progressBar, recordHtml, panel, confirm };
   Course.shell = { mount, sync, lesson, rows, courseSummary, primaryAction, neighbours };
 })(globalThis.Course = globalThis.Course || {});

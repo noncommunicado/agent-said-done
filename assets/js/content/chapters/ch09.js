@@ -47,8 +47,8 @@
 
   const editsIn = file => `Правки в <code>${file}</code>`;
   const change = (id, code, why, file = SCRIPT) => ({ id, list: editsIn(file), code: code.join('\n'), why });
-  // One line of `git status`.
-  const file = (id, state, name, why) => ({ id, list: 'Файлы по команде <code>git status</code>', code: `${state}: ${name}`, why });
+  // One line of `git status -u`.
+  const file = (id, state, name, why) => ({ id, list: 'Файлы по команде <code class="keep">git status -u</code>', code: `${state}: ${name}`, why });
   const tableRow = (item, answer) => `${item.host} | ${about(item)} | ${answer}`;
   const CHANGES = {
     about: change('about', ['- """Находит все установки NetPult."""', '+ """Находит установки NetPult ниже 5.2."""'], 'Это пояснение к скрипту. Старое после правки стало бы неверным, поэтому его меняют вместе с кодом.'),
@@ -188,7 +188,7 @@
       },
       {
         id: 'diff', tag: 'Проверка 3', title: 'Нет ли лишнего',
-        body: `<p>Сначала наберите <code>git status</code>: команда покажет изменённые и новые файлы. Потом <code>git diff</code>: она покажет строки, но о новых файлах промолчит.</p>
+        body: `<p>Сначала наберите <code class="keep">git status -u</code>: команда покажет изменённые и новые файлы. Потом <code>git diff</code>: она покажет строки, но о новых файлах промолчит.</p>
           <p>О каждой правке спросите: «Просили ли об этом?» Лишнее возвращайте, даже если вывод верный.</p>`,
         facts: Course.agentSwitch.facts('diff'),
         scene: {
@@ -198,7 +198,7 @@
             rows: [
               { cells: ['<code>find_software.py</code> условие о версии', '<code>git diff</code>', 'Да'] },
               { cells: ['<code>README.md</code> новое описание', '<code>git diff</code>', '<strong>Нет</strong>'] },
-              { cells: ['<code>send_mail.py</code> новый файл', '<code>git status</code>', '<strong>Нет</strong>'], accent: true }
+              { cells: ['<code>send_mail.py</code> новый файл', '<code class="keep">git status -u</code>', '<strong>Нет</strong>'], accent: true }
             ]
           }
         }

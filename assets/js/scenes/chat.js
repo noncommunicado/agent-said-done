@@ -6,7 +6,7 @@
 (function (Course) {
   'use strict';
 
-  const { esc, paragraphs } = Course.ui;
+  const { esc, paragraphs, panel } = Course.ui;
   const AUTHORS = { you: 'Вы', agent: 'Агент' };
 
   // A path goes on in the next line after a backslash, not inside the name of a file.
@@ -31,10 +31,10 @@
       </div></li>`;
   }
 
-  Course.scene.register('chat', ({ messages }) => `<section class="chat" aria-label="Имитация разговора с агентом">
-    <header class="chat__head"><p class="title title--small">Разговор с агентом</p><p class="pill">Имитация</p></header>
-    <ol class="chat__list">${messages.map(messageHtml).join('')}</ol>
-  </section>`);
+  // items: list items, usually from messageHtml
+  const html = items => panel({ title: 'Разговор с агентом', label: 'Имитация разговора с агентом', pill: 'Имитация', look: 'chat' }, `<ol class="chat__list">${items}</ol>`);
 
-  Course.chat = { messageHtml }; // also for the task kind `dialog`
+  Course.scene.register('chat', ({ messages }) => html(messages.map(messageHtml).join('')));
+
+  Course.chat = { html, messageHtml }; // also for the task kind `dialog`
 })(globalThis.Course = globalThis.Course || {});

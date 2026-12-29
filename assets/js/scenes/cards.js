@@ -8,7 +8,7 @@
 (function (Course) {
   'use strict';
 
-  const { esc } = Course.ui;
+  const { esc, panel } = Course.ui;
   const ANIMAL = { width: 136, height: 116, x: 62, y: 106, size: 120 }; // the frame holds the tail, the ears and the shadow
 
   function check({ title, cards }) {
@@ -26,7 +26,7 @@
     const names = ['cards__item', sheep && 'cards__item--animal', accent && 'cards__item--accent', off && 'cards__item--off'].filter(Boolean).join(' ');
     return `<li class="${names}">
       ${sheep ? animal(sheep) : ''}
-      <div class="cards__data"><p class="tag">${esc(tag)}</p><p><code>${esc(code)}</code></p></div>
+      <div class="cards__data"><p class="tag">${esc(tag)}</p><p><code>${Course.lesson.lineHtml(code, 'text')}</code></p></div>
       ${note ? `<p class="cards__note">${note}</p>` : ''}
     </li>`;
   }
@@ -34,10 +34,7 @@
   function draw(props) {
     check(props);
     const { title, badge = '', cards } = props;
-    return `<section class="cards">
-      <header class="cards__head"><p class="title title--small">${esc(title)}</p>${badge ? `<p class="pill">${esc(badge)}</p>` : ''}</header>
-      <ul class="cards__list">${cards.map(cardHtml).join('')}</ul>
-    </section>`;
+    return panel({ title, pill: badge }, `<ul class="cards">${cards.map(cardHtml).join('')}</ul>`);
   }
 
   Course.scene.register('cards', draw);

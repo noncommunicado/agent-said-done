@@ -7,7 +7,7 @@
 (function (Course) {
   'use strict';
 
-  const { esc, icon, paragraphs } = Course.ui;
+  const { esc, icon, paragraphs, panel } = Course.ui;
 
   // 1 догадка, 2 догадки, 5 догадок
   function guessesLeft(count) {
@@ -25,10 +25,8 @@
   Course.scene.register('builder', ({ request, guesses }) => {
     const open = guesses.filter(({ closed }) => !closed).length;
     return `<div class="builder"><div class="builder__columns">
-      <section class="builder__box" aria-label="Ваш запрос"><p class="title title--small">Ваш запрос</p>
-        <ol class="builder__list">${request.map(partHtml).join('')}</ol></section>
-      <section class="builder__box builder__box--agent" aria-label="Что додумывает агент"><p class="title title--small">У агента ${open ? guessesLeft(open) : 'нет догадок'}</p>
-        <ul class="builder__list">${guesses.map(guessHtml).join('')}</ul></section>
+      ${panel({ title: 'Ваш запрос' }, `<ol class="builder__list">${request.map(partHtml).join('')}</ol>`)}
+      ${panel({ title: `У агента ${open ? guessesLeft(open) : 'нет догадок'}`, label: 'Что додумывает агент' }, `<ul class="builder__list">${guesses.map(guessHtml).join('')}</ul>`)}
     </div></div>`;
   });
 })(globalThis.Course = globalThis.Course || {});

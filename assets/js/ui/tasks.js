@@ -30,7 +30,7 @@
   const START_HERE = `<p class="mark">${icon('cross')}<span>Начните с этого</span></p>`;
 
   function reviewRow(text, verdict, reason, isGood = true) {
-    return `<li class="review__item"><div class="review__text">${text}</div>
+    return `<li class="review__item"><div>${text}</div>
       <p class="review__verdict${isGood ? ' review__verdict--good' : ''}">${icon(isGood ? 'check' : 'cross')}<span>${verdict}</span></p>
       <p class="review__why">${reason}</p></li>`;
   }
@@ -108,7 +108,7 @@
 
     function partHtml(part, index, content) {
       const title = part.title ? `<h4 class="task__part-title" id="part-title-${index}">${part.title}</h4>` : '';
-      return `<section class="task__part" data-part="${index}"${title ? ` role="group" aria-labelledby="part-title-${index}"` : ''}>${title}<div data-fields>${content}</div></section>`;
+      return `<section data-part="${index}"${title ? ` role="group" aria-labelledby="part-title-${index}"` : ''}>${title}<div data-fields>${content}</div></section>`;
     }
 
     function drawHead(title) {

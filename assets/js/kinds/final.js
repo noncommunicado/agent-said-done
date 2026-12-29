@@ -132,7 +132,7 @@
     pending: (part, { output }) => (output.trim() ? '' : 'Вставьте вывод скрипта'),
     summary,
     message,
-    review: () => TRAPS.map(([title, why]) => `<li class="review__item"><div class="review__text"><strong>${title}</strong></div>
+    review: () => TRAPS.map(([title, why]) => `<li class="review__item"><div><strong>${title}</strong></div>
       <p class="review__verdict review__verdict--good">${icon('check')}<span>Скрипт справился</span></p><p class="review__why">${why}</p></li>`).join('')
   });
 })(globalThis.Course = globalThis.Course || {});

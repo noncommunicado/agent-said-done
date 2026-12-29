@@ -81,7 +81,7 @@
     return `<div class="verdict">
       <div class="verdict__tabs" role="tablist" aria-label="Решения">${part.solutions.map(solution => `<div class="verdict__tab" role="tab" id="${name}-tab-${solution.id}"
         aria-controls="${name}-panel-${solution.id}" aria-selected="${solution === open}" tabindex="${solution === open ? 0 : -1}" data-tab="${solution.id}">
-        <span class="verdict__name">Решение ${esc(solution.id)}</span><span class="verdict__state" data-state></span></div>`).join('')}</div>
+        <span class="verdict__name">Решение ${esc(solution.id)}</span><span data-state></span></div>`).join('')}</div>
       ${part.solutions.map(solution => panelHtml(part, solution, answer, { name, named, isOpen: solution === open })).join('')}</div>`;
   }
 
@@ -147,7 +147,7 @@
       const [first] = [solution.evidence || []].flat();
       return `<li class="review__item"><p class="title title--small">Решение ${esc(solution.id)}</p>
         <p class="review__verdict${solution.accept ? ' review__verdict--good' : ''}">${icon(solution.accept ? 'check' : 'cross')}<span>${solution.accept ? 'Принять' : 'Вернуть'}</span></p>
-        ${first ? `<div class="review__text">${lineHtml(lineOf(part, first))}</div>` : ''}<p class="review__why">${solution.why}</p></li>`;
+        ${first ? `<div>${lineHtml(lineOf(part, first))}</div>` : ''}<p class="review__why">${solution.why}</p></li>`;
     }).join(''),
     bind(el, part) {
       refresh(el);

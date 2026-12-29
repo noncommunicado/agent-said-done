@@ -28,8 +28,7 @@
 
   const answerTo = ({ host }) => (YES.includes(host) ? 'сообщить' : UNKNOWN.includes(host) ? 'проверить вручную' : 'молчать');
   const nameOf = ({ name, version, status }) => `${name}${version ? `${NB}${version}` : ' без версии'}, ${Course.sim.isInstalled(status) ? 'успешно' : `ошибка${NB}${status}`}`;
-  const EXAMPLES = `<div class="table-box table-box--stack"><table class="table"><thead><tr><th>Запись</th><th>Ожидание</th></tr></thead>
-    <tbody>${CASES.map(item => `<tr><td>${nameOf(item)}</td><td data-label="Ожидание: ">${answerTo(item)}</td></tr>`).join('')}</tbody></table></div>`;
+  const EXAMPLES = Course.lesson.tableHtml({ columns: ['Запись', 'Ожидание'], rows: CASES.map(item => ({ cells: [nameOf(item), answerTo(item)] })) });
 
   const FIRST_REQUEST = `Исправь <code>find_software.py</code>: в отчёте должны остаться только версии NetPult ниже${NB}5.2.`;
   const GOAL = `Исправь учебный скрипт <code>find_software.py</code>. В версиях NetPult ниже${NB}5.2 нашли уязвимость. По отчёту мы обновим программу.`;

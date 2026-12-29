@@ -64,6 +64,15 @@
       <dl class="facts">${rows.map(([name, value]) => `<div class="facts__row"><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></div>`;
   }
 
+  // columns: plain text; rows: [{ cells: ['HTML', …], accent }]. In a narrow place a row becomes a small list (components.css).
+  // There the cells are no table cells for the browser any more, so the roles say what they are.
+  function tableHtml({ columns, rows }) {
+    const cell = (html, i) => `<td role="cell" data-label="${esc(columns[i])}"><div>${html}</div></td>`;
+    return `<div class="table-box"><table class="table" role="table">
+      <thead role="rowgroup"><tr role="row">${columns.map(name => `<th scope="col" role="columnheader">${esc(name)}</th>`).join('')}</tr></thead>
+      <tbody role="rowgroup">${rows.map(({ cells, accent }) => `<tr role="row"${accent ? ' class="table__row--accent"' : ''}>${cells.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
   // ---------- The step card ----------
 
   function noteHtml(note) {
@@ -172,5 +181,5 @@
   }
 
   Course.pages.step = page;
-  Course.lesson = { turn, paint, lineHtml, codeHtml, factsHtml, takeawayHtml };
+  Course.lesson = { turn, paint, lineHtml, codeHtml, factsHtml, tableHtml, takeawayHtml };
 })(globalThis.Course = globalThis.Course || {});

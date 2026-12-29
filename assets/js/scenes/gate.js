@@ -15,7 +15,7 @@
     { card: 1, before: 1.2, step: 2.2, behind: 1.7, away: 1.2, tall: 1 },
     { card: 1.27, before: 1.1, step: 0, behind: 1.7, away: 1.1, tall: 1 },
     { card: 1.6, before: 1.1, step: 2, behind: 1.3, away: 1.1, tall: 1.25 },
-    { card: 3.2, before: 1.1, step: 3.8, behind: 1.4, away: 2.3, tall: 2.1 }
+    { card: 3.2, before: 1.5, step: 3.8, behind: 1.4, away: 2.3, tall: 2.1 }
   ];
   const MAX_GATES = SIZES.length - 1;
 

@@ -10,7 +10,7 @@
 (function (Course) {
   'use strict';
 
-  const { esc, icon } = Course.ui;
+  const { esc, icon, panel } = Course.ui;
 
   function check({ title, rows, done }) {
     if (!title) throw new Error('guide: no title');
@@ -26,7 +26,7 @@
   const downloadHtml = ({ href, text }) => `<div class="flow"><div><a class="button" href="${esc(href)}" download>${esc(text)}</a></div>
     <p class="muted" data-from-disk hidden>Сайт открыт с диска, поэтому вместо скачивания может показаться текст. Тогда скопируйте файл из папки <code>downloads</code>, она лежит рядом с сайтом.</p></div>`;
 
-  const rowHtml = ({ title, text, commands = [], answer = null, download = null, facts = null }, index) => `<li class="guide__row">
+  const rowHtml = ({ title, text, commands = [], answer = null, download = null, facts = null }, index) => `<li class="panel__row guide__row">
     <span class="badge" aria-hidden="true">${index + 1}</span>
     <div class="guide__body">
       <h3 class="title title--small">${esc(title)}</h3>
@@ -41,11 +41,8 @@
     check(props);
     const { title, time = '', rows, done } = props;
     const hasSystems = rows.some(({ commands = [] }) => commands.some(command => typeof command !== 'string'));
-    return `<section class="guide" aria-label="${esc(title)}">
-      <header class="guide__head"><p class="title title--small">${esc(title)}</p>${time ? `<p class="muted">${esc(time)}</p>` : ''}${hasSystems ? Course.system.switchHtml() : ''}</header>
-      <ol class="guide__list">${rows.map(rowHtml).join('')}</ol>
-      <p class="guide__done">${icon('check')}<span><strong>Когда идти дальше.</strong> ${done}</span></p>
-    </section>`;
+    return panel({ title, note: time, aside: hasSystems ? Course.system.switchHtml() : '', look: 'guide' }, `<ol>${rows.map(rowHtml).join('')}</ol>
+      <p class="panel__foot guide__done">${icon('check')}<span><strong>Когда идти дальше.</strong> ${done}</span></p>`);
   }
 
   Course.scene.register('guide', draw, {

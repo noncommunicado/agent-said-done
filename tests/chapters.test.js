@@ -195,7 +195,7 @@ const sceneOf = (id, step) => chapter(id).steps.find(item => item.id === step).s
 test('ch06: the whole request answers everything the earlier chapters showed was missing', () => {
   const { text } = sceneOf('ch06', 'proof').props.messages[0];
   for (const part of [/только об успешных/, /как числа: 5\.10 новее/, /версии нет.*CHECK MANUALLY/, /Меняй только <code>find_software\.py/, /на файле <code>example\.jsonl<\/code> с вымышленными записями, другие логи не открывай.*команду и её полный вывод/]) assert.match(text, part);
-  const rows = [...text.matchAll(/<tr><td>(.*?)<\/td><td[^>]*>(.*?)<\/td><\/tr>/g)].map(([, record, answer]) => [record.replace(/\u00a0/g, ' '), answer]);
+  const rows = [...text.matchAll(/<tr[^>]*><td[^>]*><div>(.*?)<\/div><\/td><td[^>]*><div>(.*?)<\/div><\/td><\/tr>/g)].map(([, record, answer]) => [record.replace(/\u00a0/g, ' '), answer]);
   assert.deepEqual(rows, [
     ['NetPult 5.1, успешно', 'сообщить'], ['NetPult 5.1.3, успешно', 'сообщить'], ['NetPult 5.2, успешно', 'молчать'], ['NetPult 5.10, успешно', 'молчать'],
     ['NetPult 4.9, ошибка 1603', 'молчать'], ['Zip 1.0, успешно', 'молчать'], ['NetPult без версии, успешно', 'проверить вручную']

@@ -6,7 +6,7 @@
 
   Course.links.push(
     {
-      id: 'habr-test-design', title: 'Немного о простом. Тест-дизайн. Часть 1', url: 'https://habr.com/ru/articles/462553/', lang: 'ru', level: 'начальный', chapter: 'ch07',
+      id: 'habr-test-design', title: 'Немного о простом. Тест-дизайн. Часть\u00a01', url: 'https://habr.com/ru/articles/462553/', lang: 'ru', level: 'начальный', chapter: 'ch07',
       why: 'Найдите разделы о классах эквивалентности и граничных значениях. На примере возраста клиента показано, как выбрать немного полезных примеров.'
     },
     {
@@ -115,7 +115,7 @@
             input: 'Сбои',
             conditions: [{ text: 'Успешно?', off: true, accent: true }, { text: 'Ниже 5.2?' }],
             records: FAILED.map(item => (isReported('ignore-status', item) ? { text: item.host } : { text: item.host, stop: 2 })),
-            report: 'Факт: сообщил, ошибка видна',
+            report: 'Факт: сообщил',
             aside: 'Факт: промолчал'
           }
         }

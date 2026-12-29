@@ -81,6 +81,17 @@ test('the takeaway leaves out links that do not exist', () => {
   assert.match(html, /rel="noopener noreferrer"/);
 });
 
+test('a table keeps its roles and names its cells for a narrow place, where it is drawn as a list', () => {
+  const html = Course.lesson.tableHtml({ columns: ['Запись', '<Факт>'], rows: [{ cells: ['<code>PC-1</code>', 'да'], accent: true }] });
+  for (const [tag, role, count] of [['table', 'table', 1], ['tr', 'row', 2], ['th', 'columnheader', 2], ['td', 'cell', 2]]) {
+    const tags = html.match(new RegExp(`<${tag}\\b[^>]*>`, 'g'));
+    assert.equal(tags.length, count, tag);
+    assert.ok(tags.every(item => item.includes(`role="${role}"`)), tag);
+  }
+  assert.match(html, /data-label="&lt;Факт&gt;"><div>да/);
+  assert.match(html, /<div><code>PC-1<\/code><\/div>/);
+});
+
 // ---------- The scene kit ----------
 
 const labels = count => Array.from({ length: count }, (_, i) => Course.iso.callout({ to: [i, 0, 1], text: `Подпись номер ${i + 1}` }));

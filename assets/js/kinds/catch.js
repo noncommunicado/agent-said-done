@@ -197,13 +197,15 @@
       const records = read(el);
       const rows = [...el.querySelectorAll('[data-record]')];
       const marked = rows.findIndex(row => row.matches('.is-wrong'));
-      if (button.dataset.remove === undefined) {
+      const index = button.dataset.remove === undefined ? -1 : Number(button.dataset.remove);
+      // «Начните с этого» is about one record as it was sent. It goes when that record is removed, or was changed before this click.
+      const named = rows.findIndex(row => 'named' in row.dataset);
+      if (named >= 0 && (named === index || named !== marked)) place.closest('.task').querySelector('.result__named')?.remove();
+      if (index < 0) {
         change([...records, NEW], marked < 0 ? null : `record-${marked}`);
         place.querySelector(`[data-key="version-${records.length}"]`).focus();
         return;
       }
-      const index = Number(button.dataset.remove);
-      if ('named' in rows[index].dataset) place.closest('.task').querySelector('.result__named')?.remove(); // «Начните с этого» is about a record that is gone
       change(records.filter((record, i) => i !== index), marked < 0 || marked === index ? null : `record-${marked - (index < marked ? 1 : 0)}`);
       // The same button may be disabled now: one record always stays.
       place.querySelector(`[data-key="version-${Math.min(index, records.length - 2)}"]`).focus();

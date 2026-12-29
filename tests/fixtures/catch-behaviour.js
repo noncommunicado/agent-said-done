@@ -4,7 +4,7 @@
   'use strict';
 
   const KEY = 'agent-said-done:v1';
-  const pause = (ms = 60) => new Promise(resolve => { setTimeout(resolve, ms); });
+  const { go } = window.auditWait;
   const find = selector => document.querySelector(selector);
   const count = selector => document.querySelectorAll(selector).length;
   const saved = () => JSON.parse(localStorage.getItem(KEY));
@@ -17,10 +17,8 @@
   };
 
   async function reopen(route) {
-    window.location.hash = '#/';
-    await pause();
-    window.location.hash = route;
-    await pause();
+    await go('#/');
+    await go(route);
   }
 
   const press = key => find(`[data-key="${key}"]`).click();
@@ -83,6 +81,19 @@
     press('remove-0');
     equal([marked(), count('.mark'), count('.result__named'), count('.result--bad')], [[], 0, 0, 1], 'after removing the marked row');
   });
+
+  for (const next of ['add', 'remove-0']) {
+    check(TASK, `the message about a changed record goes away with the next change of the set: ${next}`, () => {
+      fill(0, '5.1', '0', 'report');
+      press('add');
+      fill(1, '5.10', '0', 'report');
+      send();
+      choose('version', 1, '6.0');
+      equal([count('.mark'), count('.result__named')], [0, 1], 'while the record is being changed');
+      press(next);
+      equal([count('.mark'), count('.result__named'), count('.result--bad')], [0, 0, 1], 'after the next change');
+    });
+  }
 
   check(TASK, 'three steps forward are not three errors', () => {
     fill(0, '5.10', '0', 'silent');

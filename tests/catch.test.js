@@ -155,6 +155,6 @@ test('the builder of records and the draft of a request work in a browser', t =>
     '--routes', routes.join(), '--widths', '375,1280', '--themes', 'dark'], { encoding: 'utf8' });
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  // 2 pages, 2 variants with 8 states each, 9 checks; at two widths
-  assert.match(run.stderr, /^0 violations, 54 views checked/);
+  // 2 pages, 2 variants with 8 states each, 11 checks; at two widths
+  assert.match(run.stderr, /^0 violations, 58 views checked/);
 });

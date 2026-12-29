@@ -36,10 +36,10 @@
 
   // System fonts are spaced wider at small sizes, and a drawing may be shown smaller than it is drawn.
   // The widest of both is taken, so a label fits its plate at any scale.
-  function textWidth(text, size, { code = false, strong = false } = {}) {
+  function textWidth(text, size, { strong = false } = {}) {
     if (typeof document === 'undefined') return [...text].length * size * 0.62;
     brush ||= document.createElement('canvas').getContext('2d');
-    const font = `${token(strong ? '--weight-strong' : '--weight-text')} %px ${token(code ? '--font-code' : '--font-text')}`;
+    const font = `${token(strong ? '--weight-strong' : '--weight-text')} %px ${token('--font-text')}`;
     return Math.max(...[12, size].map(px => {
       brush.font = font.replace('%', px);
       return brush.measureText(text).width * size / px;
@@ -63,23 +63,39 @@
     const measure = (text, options) => textWidth(text, size(), options);
     const lineHeight = () => size() * LINE;
 
-    // Splits a text into lines not wider than `max`. A single long word stays whole.
-    function wrap(text, max, options) {
+    // Joins pieces of a text while the result is not wider than `max`; joins(before, piece) can forbid it.
+    function fill(pieces, max, joins = () => true) {
       const lines = [];
-      for (const word of String(text).split(' ')) {
-        const longer = lines.length ? `${lines.at(-1)} ${word}` : word;
-        if (lines.length && measure(longer, options) <= max) lines[lines.length - 1] = longer;
-        else lines.push(word);
+      for (const piece of pieces) {
+        const longer = lines.length ? `${lines.at(-1)} ${piece}` : piece;
+        if (lines.length && joins(lines.at(-1), piece) && measure(longer) <= max) lines[lines.length - 1] = longer;
+        else lines.push(piece);
       }
       return lines;
     }
 
+    // Splits a text into lines not wider than `max`. A single long word stays whole.
+    // A short word («и», «для») does not end a line and does not stand alone in the last one, and the lines are about equal.
+    const SHORT = /(?:^| )[а-яё]{1,3}$/i;
+    function wrap(text, max) {
+      const words = String(text).split(' ');
+      const pieces = fill(words, max, (before, word) => SHORT.test(before) || (word === words.at(-1) && word.length < 3));
+      const lines = fill(pieces, max);
+      let even = lines;
+      for (let limit = max - 4; lines.length > 1; limit -= 4) {
+        const next = fill(pieces, limit);
+        if (next.length > lines.length || next.some(line => measure(line) > limit)) break;
+        even = next;
+      }
+      return even;
+    }
+
     // The size of a plate for a text: { lines, width, height }.
-    function plate(text, { max = frame.plate, ...options } = {}) {
-      const lines = wrap(text, max - 2 * PAD.x, options);
+    function plate(text, max = frame.plate) {
+      const lines = wrap(text, max - 2 * PAD.x);
       return {
         lines,
-        width: Math.max(...lines.map(item => measure(item, options)), size()) + 2 * PAD.x,
+        width: Math.max(...lines.map(item => measure(item)), size()) + 2 * PAD.x,
         height: lines.length * lineHeight() + 2 * PAD.y
       };
     }
@@ -91,9 +107,9 @@
       return `<text class="${name}">${lines.map((item, i) => `<tspan x="${num(x)}" y="${num(top + i * step)}">${esc(item)}</tspan>`).join('')}</text>`;
     }
 
-    function plateSvg({ lines, width, height }, x, y, name, isCode) {
+    function plateSvg({ lines, width, height }, x, y, name) {
       return `<rect class="art__plate ${name}" data-plate x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="6"/>${
-        lettering(lines, x + width / 2, y + height / 2, `art__text${isCode ? ' art__text--code' : ''}`)}`;
+        lettering(lines, x + width / 2, y + height / 2, 'art__text')}`;
     }
 
     // ---------- Items of a drawing ----------
@@ -119,7 +135,7 @@
           if (label) {
             const [cx, cy] = to([x + w / 2, y + d / 2, max[2]]);
             const text = String(label);
-            const room = Math.min(w, d) * unit * 1.732 - size() * 1.732; // the width of the diamond at the height of the letters
+            const room = (Math.min(w, d) * unit - 0.75 * size()) * 1.732; // the width of the diamond at the upper edge of the letters (0.75 of the size)
             if (measure(text, { strong: true }) <= room) parts.push(lettering([text], cx, cy, 'iso__label'));
             else {
               const sizes = plate(text);
@@ -155,7 +171,7 @@
             const [[ax, ay], [bx, by]] = flat.slice(-2);
             const angle = Math.atan2(by - ay, bx - ax);
             const wing = turn => [bx - 11 * Math.cos(angle + turn), by - 11 * Math.sin(angle + turn)];
-            head = `<path class="iso__arrow" d="${line([wing(0.45), [bx, by], wing(-0.45)])}"/>`;
+            head = `<path d="${line([wing(0.45), [bx, by], wing(-0.45)])}"/>`;
           }
           return `<g class="iso iso__path${accent ? ' iso__path--accent' : ''}"><path class="${dashed ? 'iso__dashed' : ''}" d="${line(flat)}"/>${head}</g>`;
         }
@@ -206,8 +222,8 @@
     }
 
     // A label with a line to a point of the picture or to a box. side: auto, top or bottom.
-    function callout({ to, text, side = 'auto', accent = false, code = false }) {
-      return { callout: true, to, text: String(text), side, accent, code };
+    function callout({ to, text, side = 'auto', accent = false }) {
+      return { callout: true, to, text: String(text), side, accent };
     }
 
     // ---------- Placing the labels ----------
@@ -245,9 +261,9 @@
       if (!labels.length) return { labels, height: 0 };
       const sorted = [...labels].sort((a, b) => a.point[0] - b.point[0]);
       const room = (frame.width - 2 * MARGIN - GAP * (sorted.length - 1)) / sorted.length;
-      const natural = sorted.map(item => plate(item.text, item));
+      const natural = sorted.map(item => plate(item.text));
       const fits = natural.reduce((sum, item) => sum + item.width, 0) <= room * sorted.length;
-      const plates = fits ? natural : sorted.map(item => plate(item.text, { ...item, max: Math.min(room, frame.plate) }));
+      const plates = fits ? natural : sorted.map(item => plate(item.text, Math.min(room, frame.plate)));
       if (plates.some(item => item.lines.length > 3)) return null;
       const row = arrange(plates.map(item => item.width), sorted.map(item => item.point[0]));
       if (!row) return null;
@@ -310,13 +326,12 @@
     }
 
     // Puts everything together: finds the scale, places the labels and returns the whole <svg>.
-    // `keep` ([min, max] of the grid) holds the same scale while the contents change from step to step.
-    function drawing({ title, desc = '', items, keep = null }) {
+    function drawing({ title, desc = '', items }) {
       const all = items.flat(Infinity).filter(Boolean);
       const solids = all.filter(item => !item.callout);
       const callouts = all.filter(item => item.callout);
 
-      const flat = [...solids.filter(item => !item.extent).flatMap(corners), ...(keep ? corners({ min: keep[0], max: keep[1] }) : [])].map(project);
+      const flat = solids.filter(item => !item.extent).flatMap(corners).map(project);
       for (const { extent } of solids.filter(item => item.extent)) {
         const [x, y] = project(extent.at);
         flat.push([x - extent.width / 2, y - extent.height], [x + extent.width / 2, y + extent.width * 0.08]);
@@ -344,7 +359,7 @@
           const end = Math.min(Math.max(x, item.x + PAD.x), item.x + item.plate.width - PAD.x);
           return {
             leader: `<path class="art__leader" d="${line([[x, pointY + shiftY], [end, edge]])}"/><circle class="art__dot" cx="${num(x)}" cy="${num(pointY + shiftY)}" r="4"/>`,
-            plate: `<g>${plateSvg(item.plate, item.x, y, item.accent ? 'art__plate--accent' : '', item.code)}</g>`
+            plate: `<g>${plateSvg(item.plate, item.x, y, item.accent ? 'art__plate--accent' : '')}</g>`
           };
         });
         const marks = [...draw(above, MARGIN, MARGIN + above.height), ...draw(below, underArt, underArt)];
@@ -358,7 +373,7 @@
       function withList() {
         const columnWidth = (frame.width - 2 * MARGIN - GAP * (frame.columns - 1)) / frame.columns;
         const indent = 2 * DOT + 8;
-        const texts = labels.map(item => wrap(item.text, columnWidth - indent, item));
+        const texts = labels.map(item => wrap(item.text, columnWidth - indent));
         const count = Math.ceil(labels.length / frame.columns);
         const points = spread(labels.map(item => item.point));
         const over = Math.max(0, ...points.map(point => DOT - point[1]));
@@ -372,7 +387,7 @@
           for (const { lines, i } of cells) {
             const x = MARGIN + Math.floor(i / count) * (columnWidth + GAP);
             list += numbered(x + DOT, y + rowHeight / 2, i);
-            list += lettering(lines, x + indent, y + rowHeight / 2, `art__text art__text--list${labels[i].code ? ' art__text--code' : ''}`);
+            list += lettering(lines, x + indent, y + rowHeight / 2, 'art__text art__text--list');
           }
           y += rowHeight + GAP;
         }
@@ -386,7 +401,7 @@
         <title id="${id}-title">${esc(title)}</title><desc id="${id}-desc">${esc(description)}</desc>${body}</svg>`;
     }
 
-    return { narrow, measure, lineHeight, wrap, plate, box, path, link, sprite, sheep, callout, drawing };
+    return { measure, lineHeight, wrap, box, path, link, sprite, sheep, callout, drawing };
   }
 
   // ---------- The registry ----------

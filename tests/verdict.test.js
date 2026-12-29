@@ -87,7 +87,7 @@ test('ch09: the right solution matches in all seven rows and changes one file', 
     assert.equal(rowsOf(part, accepted).length, 7);
     assert.deepEqual(mismatches(part, accepted), []);
     const changes = part.evidence.filter(({ solution, code }) => solution === accepted && code);
-    assert.deepEqual([...new Set(changes.map(({ list }) => list.match(/<code>(.*)<\/code>/)[1]))], ['git status', 'find_software.py']);
+    assert.deepEqual([...new Set(changes.map(({ list }) => list.match(/<code.*?>(.*)<\/code>/)[1]))], ['git status -u', 'find_software.py']);
     assert.deepEqual(changes.filter(({ list }) => list.includes('git status')).map(({ code }) => code), ['modified: find_software.py']);
   }
 });

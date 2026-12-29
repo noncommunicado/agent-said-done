@@ -66,8 +66,8 @@
         ])}<p>Внизу появилось двоеточие или <span class="keep">(END)?</span> Нажмите <span class="keep"><code>q</code>,</span> и можно набирать следующую команду.</p>`),
         part('Если нужно вернуть файл', `${commands([
           ['git restore find_software.py', 'Вернуть файл к последнему снимку, если после правки вы не делали <span class="keep"><code>git add</code>.</span>'],
-          ['git restore --source=HEAD --staged --worktree find_software.py', 'То же самое, если <span class="keep"><code>git add</code></span> уже сделан вами или агентом.'],
-          ['git restore --source=0e52 find_software.py', 'Агент сам сделал снимок или последний снимок испорчен. Возьмите файл из снимка 0e52, вместо 0e52 ваш номер снимка. Вывод на вымышленных записях совпал с ожиданием? Сделайте новый снимок.']
+          ['git restore --source=HEAD --staged --worktree find_software.py', 'То же самое, если <span class="keep"><code>git add</code></span> уже сделан.'],
+          ['git restore --source=0e52 find_software.py', 'Агент сам сделал снимок или последний снимок испорчен. Возьмите файл из снимка 0e52, вместо 0e52 ваш номер снимка. Вывод совпал с ожиданием? Сделайте новый снимок.']
         ])}
         <p class="callout">Правки, которых нет ни в одном снимке, после возврата пропадут насовсем. Сначала посмотрите <span class="keep"><code>git diff</code>.</span></p>`),
         part('Частые вопросы', list([
