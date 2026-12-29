@@ -155,6 +155,8 @@
   /* Motion */
   --fast: 120ms;
   --slow: 240ms;
+  --word: 0; /* which word of a message it is, set by the script */
+  --word-pace: 35ms; /* between two words of a message that is being typed */
 }
 
 [data-theme="light"] {
@@ -238,7 +240,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --fast: 0s; --slow: 0s; }
+  :root { --fast: 0s; --slow: 0s; --word-pace: 0s; }
 }
 
 /* On paper: black on white in both themes, and smaller text, so that a memo fits one sheet */

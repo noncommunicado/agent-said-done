@@ -47,11 +47,11 @@
     </div>`;
   }
 
-  // Several lines and a button under them, for a request to the agent. shown: the lines as HTML, text: what is copied.
+  // A request to the agent in the field of a chat, with a button. shown: the text as HTML, text: what is copied.
   function requestHtml(shown, text) {
-    return `<div class="flow" data-command>
-      <div data-command-text>${shown}</div>
-      <button class="button command__button" type="button" data-copy="${esc(text)}" data-copy-what="request"><span>Скопировать запрос</span><span>Скопировано</span></button>
+    return `<div class="composer composer--copy" data-command>
+      <div class="composer__text prose" data-command-text>${shown}</div>
+      <div class="composer__bar"><button class="button command__button" type="button" data-copy="${esc(text)}" data-copy-what="request"><span>Скопировать запрос</span><span>Скопировано</span></button></div>
       <p class="sr-only" role="status" data-copy-status></p>
     </div>`;
   }

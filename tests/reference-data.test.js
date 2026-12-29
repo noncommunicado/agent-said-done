@@ -66,11 +66,11 @@ test('there are five memos, each with a title, a line for the list, a text and i
   }
 });
 
-test('the template that is copied is the one on the page, with its five parts and blanks', () => {
+test('the template that is copied is the one on the page: one text of a chat with blanks, without headings', () => {
   const { copy, html } = memo('request');
-  const shown = html.match(/<pre[^>]*data-template[^>]*>([\s\S]*?)<\/pre>/)[1].split('</span>').join('').replace(/<span class="code__line">/g, '\n').replace(/<[^>]*>/g, '');
-  assert.equal(shown.trim().replace(/ +\n/g, '\n').replace(/\n +/g, '\n'), copy);
-  for (const name of ['Цель:', 'Критерии:', 'Примеры, записи вымышленные:', 'Файлы:', 'Доказательство:']) assert.ok(copy.split('\n').includes(name), name);
+  const shown = html.match(/<p[^>]*data-template[^>]*>([\s\S]*?)<\/p>/)[1].replace(/<[^>]*>/g, '');
+  assert.equal(shown, copy);
+  assert.doesNotMatch(copy, /^[А-Я][а-я]+:$/m);
   assert.ok(copy.match(/\[[^\]]+\]/g).length >= 10);
 });
 
@@ -87,10 +87,10 @@ const SAME = [
   ['git', 'ch09', 'покажет изменённые и новые файлы'],
   ['git', 'ch09', 'покажет строки, но о новых файлах промолчит'],
   ['request', 'ch06', 'Сообщай только об успешных установках NetPult.'],
-  ['request', 'ch06', 'Уязвимы версии ниже 5.2. Сравнивай их как числа: 5.10 новее 5.2.'],
+  ['request', 'ch06', 'Уязвимы версии ниже 5.2. Сравнивай версии по частям, как целые числа: 5.10 новее 5.2, потому что 10 больше 2.'],
   ['request', 'ch06', 'Если версии нет, выводи компьютер в раздел CHECK MANUALLY.'],
-  ['request', 'ch06', 'В версиях NetPult ниже 5.2 нашли уязвимость. По отчёту мы обновим программу.'],
-  ['request', 'ch06', 'Меняй только find_software.py. Ожидания и проверки не трогай.'],
+  ['request', 'ch06', 'В версиях NetPult ниже 5.2 нашли уязвимость. По отчёту мы обновим программу. Сейчас отчёт неверный: в нём есть лишние компьютеры.'],
+  ['request', 'ch06', 'Меняй только find_software.py. Ожидания и проверки не трогай. Если понадобится изменить другой файл, сначала спроси.'],
   ['request', 'ch06', 'Запусти скрипт на файле example.jsonl с вымышленными записями, другие логи не открывай. Покажи команду и её полный вывод.'],
   ['request', 'ch06', 'Не вставляйте реальные данные: строки логов, имена компьютеров и людей, адреса, пароли.'],
   ['request', 'ch06', 'Покажите запрос коллеге, который не знает задачи. Каждый вопрос укажет место, где агент стал бы гадать.'],
@@ -165,10 +165,15 @@ test('the memo about data says what the binding rules say', () => {
   for (const phrase of ['Можно', 'Нельзя', 'Сначала спросить', 'Кого спросить', 'Реальный лог, даже одну строку']) assert.ok(text.includes(phrase), phrase);
 });
 
-test('the template has the parts of the request in ch06, under the same names', () => {
-  const { request } = Course.chapters.find(({ id }) => id === 'ch06').steps.find(({ id }) => id === 'goal').scene.props;
-  assert.deepEqual(memo('request').copy.match(/^[А-Я][^:\n]*(?=:$)/gm).map(name => name.split(',')[0]), request.map(({ title }) => title));
-  for (const { title } of request) assert.ok(plain(memo('request').about).toLowerCase().includes(title.toLowerCase()), title);
+test('the template has the pieces of the request in ch06 in the same order', () => {
+  const { pieces } = Course.chapters.find(({ id }) => id === 'ch06').steps.find(({ id }) => id === 'whole').scene.props;
+  const { copy, about } = memo('request');
+  // What only this piece has: the reason, the rule, the answers, the border of the work, the output.
+  const signs = [/Результат нужен, чтобы/, /Сообщай только о/, /вымышленные записи и верные ответы/, /Меняй только/, /Покажи команду и её полный вывод/];
+  const places = signs.map(sign => copy.search(sign));
+  assert.ok(places.every((place, i) => place > (places[i - 1] ?? -1)), String(places));
+  assert.equal(pieces.length, signs.length);
+  for (const { title } of pieces) assert.ok(plain(about).toLowerCase().includes(title.toLowerCase()), title);
 });
 
 test('memos and general links are found by the search and lead to their pages', () => {

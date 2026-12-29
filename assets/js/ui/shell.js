@@ -23,6 +23,8 @@
     check: '<path d="m6 12.5 4 4 8-9"/>',
     back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
     next: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+    send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
+    agent: '<path d="m6 7 5 5-5 5m7.5 0H19"/>',
     info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.5v4.5M12 8v.01"/>',
     cross: '<path d="m7 7 10 10M17 7 7 17"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
@@ -88,6 +90,7 @@
       box.toggleAttribute('data-below', canScroll && box.scrollTop + box.clientHeight < box.scrollHeight - 1);
     };
     for (const event of ['scroll', 'animationend', 'transitionend']) box.addEventListener(event, update, { passive: true });
+    box.addEventListener('toggle', update, true); // a <details> inside; the event does not bubble
     const sizes = new ResizeObserver(() => {
       if (box.isConnected) update();
       else sizes.disconnect();

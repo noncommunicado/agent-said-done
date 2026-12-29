@@ -2,7 +2,7 @@
 (function (Course) {
   'use strict';
 
-  const STEPS = { min: 6, max: 9 };
+  const STEPS = { min: 6, max: 11 };
   const MAX_WORDS = 60; // of the prompt of a task
   const MAX_BODY = 200; // of the text of a step: it explains, the picture only shows
   const FINAL_CHAPTER = 'ch11'; // its task has one variant

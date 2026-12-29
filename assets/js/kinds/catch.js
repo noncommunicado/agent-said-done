@@ -19,7 +19,7 @@
   const SCRIPTS = {
     'text-compare': {
       fault: 'Сравнивает версии как текст.',
-      blind: 'Не проверено, сравнивает ли он версии как числа.',
+      blind: 'Не проверено, сравнивает ли он версии по частям.',
       example: ['5.10', 0], why: 'Он сравнивает версии как текст и считает, что 5.10 ниже 5.2.'
     },
     'ignore-status': {
@@ -68,7 +68,7 @@
 
   function whyExpected({ name, version, status }) {
     if (name !== NAMES[0]) return 'Это другая программа, а правило говорит только о NetPult.';
-    if (!Course.sim.isInstalled(status)) return 'Установка закончилась ошибкой, программы на компьютере нет.';
+    if (!Course.sim.isInstalled(status)) return 'Установка закончилась ошибкой: она не доказывает, что эта версия стоит на компьютере.';
     if (version === null) return 'Это успешная установка NetPult, но версии в записи нет. Сравнить её с 5.2 нельзя.';
     return REASONS[version];
   }

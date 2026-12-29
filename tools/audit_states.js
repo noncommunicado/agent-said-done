@@ -286,6 +286,21 @@
     });
   }
 
+  // The chats of chapter «Как поставить задачу»: every message sent, every piece of a request.
+  const CLICKS = {
+    builder: () => ({ sent: ['[data-send]', 1] }),
+    chat: ({ live, messages }) => (live ? Object.fromEntries(messages.filter(({ from }) => from === 'you').map((_, i) => [`${i + 1} sent`, ['[data-send]', i + 1]])) : {}),
+    passages: ({ pieces }) => Object.fromEntries(pieces.slice(1).map((_, i) => [`piece ${i + 2}`, ['[data-key="next"]', i + 1]])),
+    draft: () => ({ sample: ['.draft__sample > summary', 1] })
+  };
+  for (const chapter of Course.chapters) {
+    chapter.steps.forEach(({ scene }, index) => {
+      for (const [name, [button, times]] of Object.entries(CLICKS[scene?.type]?.(scene.props) || {})) {
+        Course.auditStates.push({ route: `#/${chapter.number}/${index + 1}`, name, run() { for (let i = 0; i < times; i += 1) need(button).click(); } });
+      }
+    });
+  }
+
   // The scenes about tests: every run, every kind of a test, every case.
   const pressRun = script => { need(`.run input[value="${script}"]`).click(); need('[data-run]').click(); };
   const LOOKS = {

@@ -44,7 +44,7 @@
 
   // A line that does not fit goes on under itself, a bit to the right.
   // code: { title, lang: 'python' | 'json' | 'text' | 'diff', lines, highlight: [numbers from 1], explain, copy }
-  // copy: the lines are a request to the agent and get a button (only beside a step)
+  // copy: the lines are a request to the agent: a text in the field of a chat, with a button (only beside a step)
   function codeHtml({ title = '', lang = 'text', lines, highlight = [], explain = '', copy = false }) {
     const list = Array.isArray(lines) ? lines : String(lines).split('\n');
     const rows = list.map((text, index) => {
@@ -57,7 +57,7 @@
     });
     const block = `<pre class="code code--wrap code--hang"><code>${rows.join('')}</code></pre>`;
     return `<div class="flow">${title ? `<h3 class="title title--small">${esc(title)}</h3>` : ''}
-      ${copy ? Course.copy.requestHtml(block, list.join('\n')) : block}
+      ${copy ? Course.copy.requestHtml(list.map(text => `<p>${esc(text)}</p>`).join(''), list.join('\n')) : block}
       ${explain ? `<p class="muted">${explain}</p>` : ''}</div>`;
   }
 

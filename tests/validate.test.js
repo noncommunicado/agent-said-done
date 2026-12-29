@@ -48,12 +48,12 @@ function finds(pattern, change, count) {
 test('a correct chapter has no errors', () => {
   assert.deepEqual(errors(), []);
   assert.deepEqual(errors(() => {}, 6), []);
-  assert.deepEqual(errors(() => {}, 9), []);
+  assert.deepEqual(errors(() => {}, 11), []);
 });
 
-test('from 6 to 9 steps, the takeaway included', () => {
-  finds(/6 to 9 steps/, () => {}, 5);
-  finds(/6 to 9 steps/, () => {}, 10);
+test('from 6 to 11 steps, the takeaway included', () => {
+  finds(/6 to 11 steps/, () => {}, 5);
+  finds(/6 to 11 steps/, () => {}, 12);
 });
 
 test('exactly one task, and it is not the last step', () => {

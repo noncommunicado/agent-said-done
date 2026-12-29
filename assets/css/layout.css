@@ -188,7 +188,7 @@ a.map__item:hover { background: var(--raised); }
   .brand { font-size: var(--size-sm); }
   .takeaway__thought { font-size: var(--size-xl); }
   .lesson__time { display: none; }
-  .lesson__stage:has(> .lesson__scroll > .scene > .panel) { padding: var(--space-8); } /* a frame in a frame: the text needs the room */
+  .lesson__stage:has(> .lesson__scroll > .scene > :is(.panel, .builder)) { padding: var(--space-8); } /* a frame in a frame: the text needs the room */
   /* Nine steps fit 320 px: the links share the width, and there is no room for the lines between them. */
   .rail__item, .rail__item:last-child { flex: 1 1 0; min-width: 0; }
   .rail__item:not(:last-child)::after { content: none; }
@@ -227,7 +227,7 @@ a.map__item:hover { background: var(--raised); }
     gap: var(--space-12) var(--space-16);
   }
   .lesson:has(.talk) { --side-width: 19rem; } /* a conversation needs the room more than its short text */
-  @media (max-width: 99.999em) { .lesson:has(.finder) { --side-width: 23rem; } } /* so does a list of records on a laptop: it has eight rows of four columns */
+  @media (max-width: 99.999em) { .lesson:has(.finder, .builder, .passages, .draft) { --side-width: 23rem; } } /* so does a list of records on a laptop: it has eight rows of four columns */
   .lesson__head { grid-area: head; }
   .lesson__stage { grid-area: stage; min-height: 0; }
   .lesson__scroll { width: calc(100% + var(--space-8)); height: 100%; min-height: 0; padding-inline: var(--space-4); overflow-y: auto; } /* room for the focus ring */

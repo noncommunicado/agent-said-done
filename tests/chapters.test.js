@@ -189,20 +189,44 @@ test('ch05: every line of Python is a line of the practice script', () => {
 
 const sceneOf = (id, step) => chapter(id).steps.find(item => item.id === step).scene;
 
+const textOfPieces = () => sceneOf('ch06', 'proof').props.pieces.join('').replace(/\u00a0/g, ' ');
+
 test('ch06: the whole request answers everything the earlier chapters showed was missing', () => {
-  const { text } = sceneOf('ch06', 'proof').props.messages[0];
-  for (const part of [/только об успешных/, /как числа: 5\.10 новее/, /версии нет.*CHECK MANUALLY/, /Меняй только <code>find_software\.py/, /на файле <code>example\.jsonl<\/code> с вымышленными записями, другие логи не открывай.*команду и её полный вывод/]) assert.match(text, part);
-  const rows = [...text.matchAll(/<tr[^>]*><td[^>]*><div>(.*?)<\/div><\/td><td[^>]*><div>(.*?)<\/div><\/td><\/tr>/g)].map(([, record, answer]) => [record.replace(/\u00a0/g, ' '), answer]);
-  assert.deepEqual(rows, [
-    ['NetPult 5.1, успешно', 'сообщить'], ['NetPult 5.1.3, успешно', 'сообщить'], ['NetPult 5.2, успешно', 'молчать'], ['NetPult 5.10, успешно', 'молчать'],
-    ['NetPult 4.9, ошибка 1603', 'молчать'], ['Zip 1.0, успешно', 'молчать'], ['NetPult без версии, успешно', 'проверить вручную']
+  const text = textOfPieces();
+  for (const part of [/только об успешных/, /как целые числа: 5\.10 новее 5\.2, потому что 10 больше 2/, /версии нет.*CHECK MANUALLY/, /Меняй только <code>find_software\.py/, /на файле <code>example\.jsonl<\/code> с вымышленными записями, другие логи не открывай.*команду и её полный вывод/]) assert.match(text, part);
+  assert.deepEqual([...text.matchAll(/<li>(.*?)<\/li>/g)].map(([, item]) => item.replace(/<[^>]*>/g, '')), [
+    'PC-011, NetPult 5.1, успешно — сообщить', 'PC-017, NetPult 5.1.3, успешно — сообщить', 'PC-012, NetPult 5.2, успешно — молчать', 'PC-014, NetPult 5.10, успешно — молчать',
+    'PC-019, NetPult 4.9, ошибка 1603 — молчать', 'PC-021, Zip 1.0, успешно — молчать', 'PC-023, NetPult без версии, успешно — проверить вручную'
   ]);
 });
 
-test('ch06: the agent has fewer things to guess with every part of the request', () => {
-  const open = ['gaps', 'goal', 'criteria', 'limits'].map(step => sceneOf('ch06', step).props.guesses.filter(({ closed }) => !closed).length);
-  assert.deepEqual(open, [8, 7, 4, 2]);
+test('ch06: the output at the end is what the examples of the request promise', () => {
+  const { reply } = sceneOf('ch06', 'proof').props;
+  assert.deepEqual(reply.code.lines.slice(1), ['REPORT', 'PC-011', 'PC-017', 'CHECK MANUALLY', 'PC-023']);
+});
+
+test('ch06: the same text grows from step to step, and every piece leaves the agent fewer things to guess', () => {
+  const steps = ['gaps', 'goal', 'criteria', 'examples', 'limits', 'proof'].map(step => sceneOf('ch06', step).props);
+  assert.deepEqual(steps.map(({ guesses }) => guesses.filter(({ state }) => state === 'open').length), [8, 7, 4, 3, 2, 0]);
+  steps.slice(2).forEach(({ pieces }, i) => assert.deepEqual(pieces.slice(0, -1), steps[i + 1].pieces));
+  assert.deepEqual(sceneOf('ch06', 'whole').props.pieces.map(({ text }) => text), steps.at(-1).pieces);
   assert.match(chapter('ch06').steps.find(({ id }) => id === 'proof').body, /каждый из восьми вопросов/);
+});
+
+test('ch06: a request is one text of a chat: it has no headings', () => {
+  for (const { pieces } of ['gaps', 'goal', 'criteria', 'examples', 'limits', 'proof'].map(step => sceneOf('ch06', step).props)) assert.doesNotMatch(pieces.join(''), /<h\d|<strong>|class="tag"/);
+});
+
+test('a live conversation starts with the reader, and everything is said when the last message is sent', () => {
+  const live = Course.chapters.flatMap(({ steps }) => steps).filter(({ scene }) => scene?.type === 'chat' && scene.props.live);
+  assert.ok(live.length);
+  for (const { scene } of live) {
+    const { messages } = scene.props;
+    const mine = messages.filter(({ from }) => from === 'you').length;
+    const said = sent => (Course.scene.draw(scene, false, { sent }).match(/chat__message chat__message--/g) || []).length;
+    assert.equal(messages[0].from, 'you');
+    assert.deepEqual([said(0), said(mine)], [0, messages.length]);
+  }
 });
 
 test('ch06: both variants need all seven parts, and the length of a phrase does not give it away', () => {
