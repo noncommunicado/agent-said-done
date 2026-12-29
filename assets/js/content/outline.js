@@ -1,18 +1,37 @@
 // The table of contents. It is complete even while some chapters have no content yet.
+// The number of a chapter is its place here and is written nowhere else. An id never changes: the saved progress is kept by it.
 (function (Course) {
   'use strict';
 
   Course.outline = [
-    { id: 'ch01', number: 1, title: 'Агент сказал «Готово»', question: 'Верить ли слову «Готово»?' },
-    { id: 'ch02', number: 2, title: 'Как агент видит мир', question: 'Что агент знает, а о чём догадывается?' },
-    { id: 'ch03', number: 3, title: 'Что нельзя показывать агенту', question: 'Что можно показать, а что нельзя?' },
-    { id: 'ch04', number: 4, title: 'Git: снимки и откат', question: 'Как вернуть то, что работало?' },
-    { id: 'ch05', number: 5, title: 'Как устроен скрипт', question: 'Как понять скрипт, не умея программировать?' },
-    { id: 'ch06', number: 6, title: 'Как поставить задачу', question: 'Что написать, чтобы агент не гадал?' },
-    { id: 'ch07', number: 7, title: 'Примеры с известным ответом', question: 'Как проверить скрипт, не читая код?' },
-    { id: 'ch08', number: 8, title: 'Разговор с агентом', question: 'Как направлять агента и не принять плохой ответ?' },
-    { id: 'ch09', number: 9, title: 'Принять работу или вернуть', question: 'Как принять решение и обосновать его?' },
-    { id: 'ch10', number: 10, title: 'MCP: что подключать к агенту', question: 'Что изменится, если дать агенту доступ к вашим системам?' },
-    { id: 'ch11', number: 11, title: 'Итоговое задание', question: 'Справитесь ли вы сами?' }
+    { id: 'ch01', title: 'Агент сказал «Готово»', question: 'Верить ли слову «Готово»?' },
+    { id: 'ch02', title: 'Как агент видит мир', question: 'Что агент знает, а о чём догадывается?' },
+    { id: 'ch03', title: 'Что нельзя показывать агенту', question: 'Что можно показать, а что нельзя?' },
+    { id: 'ch04', title: 'Git: снимки и откат', question: 'Как вернуть то, что работало?' },
+    { id: 'ch05', title: 'Как устроен скрипт', question: 'Как понять скрипт, не умея программировать?' },
+    { id: 'ch06', title: 'Как поставить задачу', question: 'Что написать, чтобы агент не гадал?' },
+    { id: 'ch07', title: 'Примеры с известным ответом', question: 'Как проверить скрипт, не читая код?' },
+    { id: 'tests', title: 'Тесты, которые пишет агент', question: 'Что попросить у агента и когда верить его тестам?' },
+    { id: 'ch08', title: 'Разговор с агентом', question: 'Как направлять агента и не принять плохой ответ?' },
+    { id: 'ch09', title: 'Принять работу или вернуть', question: 'Как принять решение и обосновать его?' },
+    { id: 'ch10', title: 'MCP: что подключать к агенту', question: 'Что изменится, если дать агенту доступ к вашим системам?' },
+    { id: 'ch11', title: 'Итоговое задание', question: 'Справитесь ли вы сами?' }
   ];
+  Course.outline.forEach((row, index) => { row.number = index + 1; });
+
+  Course.chapterNumber = function chapterNumber(id) {
+    const row = Course.outline.find(item => item.id === id);
+    if (!row) throw new Error(`no chapter "${id}" in Course.outline`);
+    return row.number;
+  };
+
+  // The address of a step by the ids of the chapter and the step; without a step, of the first one.
+  // A chapter can name steps only of the chapters that are loaded before it.
+  Course.stepHref = function stepHref(chapterId, stepId) {
+    const number = Course.chapterNumber(chapterId);
+    const { steps = [] } = Course.chapters.find(({ id }) => id === chapterId) || {};
+    const step = stepId === undefined ? 1 : steps.findIndex(({ id }) => id === stepId) + 1;
+    if (!step) throw new Error(`no step "${stepId}" in ${chapterId}, or the chapter is not loaded yet`);
+    return Course.router.href({ view: 'step', chapter: number, step });
+  };
 })(globalThis.Course = globalThis.Course || {});

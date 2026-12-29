@@ -1,4 +1,4 @@
-// Chapter 2. The agent knows only what is in its context; the rest it guesses.
+// ch02. The agent knows only what is in its context; the rest it guesses.
 (function (Course) {
   'use strict';
 
@@ -112,7 +112,6 @@
 
   Course.addChapter({
     id: 'ch02',
-    number: 2,
     title: 'Как агент видит мир',
     minutes: 12,
     steps: [

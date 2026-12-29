@@ -1,4 +1,4 @@
-// Chapter 10. MCP gives the agent new tools, and with them everything these tools can see and do.
+// ch10. MCP gives the agent new tools, and with them everything these tools can see and do.
 // The terms mcp, mcp-server and mcp-client are in content/glossary.js.
 (function (Course) {
   'use strict';
@@ -54,7 +54,6 @@
 
   Course.addChapter({
     id: 'ch10',
-    number: 10,
     title: 'MCP: что подключать к агенту',
     minutes: 12,
     steps: [

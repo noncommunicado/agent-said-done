@@ -1,4 +1,4 @@
-// Chapter 8. A session with the agent: plan, permissions, output, and when to start anew.
+// ch08. A session with the agent: plan, permissions, output, and when to start anew.
 (function (Course) {
   'use strict';
 
@@ -185,14 +185,13 @@
 
   Course.addChapter({
     id: 'ch08',
-    number: 8,
     title: 'Разговор с агентом',
     minutes: 15,
     steps: [
       {
         id: 'one-task', tag: 'Сессия', title: 'Одна задача — одна сессия',
         body: `<p>Запрос и вымышленные логи готовы, попросить о тестах вы тоже сумеете. Можно идти к агенту. Откройте новую <a data-term="session">сессию</a> (session): прежних разговоров в ней нет.</p>
-          <p>Вспомните стол из главы${NB}2. Когда на нём бумаги по нескольким задачам, нужный лист теряется среди чужих. Агент путается так же. Для новой задачи начните новую сессию.</p>`,
+          <p>Вспомните стол из главы${NB}${Course.chapterNumber('ch02')}. Когда на нём бумаги по нескольким задачам, нужный лист теряется среди чужих. Агент путается так же. Для новой задачи начните новую сессию.</p>`,
         facts: Course.agentSwitch.facts('new-session'),
         scene: {
           type: 'desk',

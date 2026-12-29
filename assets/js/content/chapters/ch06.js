@@ -1,4 +1,4 @@
-// Chapter 6. A request that leaves the agent nothing to guess: goal, criteria, examples, files, evidence.
+// ch06. A request that leaves the agent nothing to guess: goal, criteria, examples, files, evidence.
 (function (Course) {
   'use strict';
 
@@ -126,7 +126,6 @@
 
   Course.addChapter({
     id: 'ch06',
-    number: 6,
     title: 'Как поставить задачу',
     minutes: 15,
     steps: [

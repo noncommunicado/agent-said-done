@@ -1,6 +1,6 @@
 'use strict';
 
-// The output of the script as a reader can paste it into chapter 11.
+// The output of the script as a reader can paste it into ch11.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadCourse } = require('./helpers/load.js');

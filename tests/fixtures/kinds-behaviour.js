@@ -1,9 +1,10 @@
-// How the task kinds of chapters 8 and 9 behave in a real browser. Injected by kinds-page.test.js.
+// How the task kinds of ch08 and ch09 behave in a real browser. Injected by kinds-page.test.js.
 // Every check is a state for the layout audit: a check that throws is reported by the tool.
 (function (Course) {
   'use strict';
 
   const { frames, go } = window.auditWait;
+  const [TALK, VERDICT] = ['ch08', 'ch09'].map(id => Course.stepHref(id, 'task'));
   const find = selector => document.querySelector(selector);
   const ok = (value, what) => { if (!value) throw new Error(`expected: ${what}`); };
   const isPhone = () => window.innerWidth < 900; // there the page scrolls, not the task
@@ -40,7 +41,7 @@
 
   async function returns(count) {
     choose(count);
-    await reopen('#/8/8');
+    await reopen(TALK);
     atLastChoice(count);
   }
 
@@ -60,11 +61,11 @@
   }
 
   const CHECKS = {
-    '#/8/8': {
+    [TALK]: {
       'an unfinished conversation opens at the last choice': () => returns(2),
       'a finished conversation that is not sent opens at the last choice': () => returns(4),
       async 'an untouched conversation opens at its beginning'() {
-        await reopen('#/8/8');
+        await reopen(TALK);
         ok(box().scrollTop === 0, 'not scrolled');
         ok(!find('[data-jump]'), 'no way to an answer that is not there');
       },
@@ -88,12 +89,12 @@
       async 'a conversation with errors opens at the result'() {
         choose(4);
         find('.task [type=submit]').click();
-        await reopen('#/8/8');
+        await reopen(TALK);
         ok(find('[data-restart]') || find('.result--ok'), 'the errors are shown');
         ok(box().scrollTop === 0, 'not scrolled');
       }
     },
-    '#/9/8': {
+    [VERDICT]: {
       async 'the same line of the next solution stands at the same place'() {
         for (const line of ['PC-119', 'PC-123']) {
           find('[data-tab="A"]').click();

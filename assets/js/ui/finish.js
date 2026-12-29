@@ -32,7 +32,7 @@
     ['data', 'Что нельзя показывать агенту', 'Пригодится перед тем, как открыть агенту папку.']
   ];
 
-  // The whole flock is at home, the wolf of chapter 3 is outside.
+  // The whole flock is at home, the wolf of ch03 is outside.
   const FLOCK = {
     type: 'flock',
     props: {
@@ -65,9 +65,9 @@
       return;
     }
 
-    // The case of chapter 11 is the end of the course, even when an earlier chapter was skipped.
+    // The case of ch11 is the end of the course, even when an earlier chapter was skipped.
     const isEnd = !left.some(({ id }) => id === 'ch11');
-    const closed = left.some(({ id }) => id === 'ch09') ? 'Итоговое задание выполнено.' : 'Вы справились с обеими задачами.'; // chapter 9 closes the first case
+    const closed = left.some(({ id }) => id === 'ch09') ? 'Итоговое задание выполнено.' : 'Вы справились с обеими задачами.'; // ch09 closes the first case
     const skills = SKILLS.filter(([id]) => !left.some(row => row.id === id));
     const sections = [
       `<section class="card">

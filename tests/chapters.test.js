@@ -17,10 +17,7 @@ const taskOf = ({ steps }) => steps.find(step => step.task).task;
 test('the site has the chapters of the contents from the first one on, without gaps', () => {
   assert.ok(Course.chapters.length >= 10);
   assert.deepEqual(ids(Course.chapters), ids(Course.outline).slice(0, Course.chapters.length));
-  for (const { id, number, title } of Course.chapters) {
-    const row = Course.outline.find(item => item.id === id);
-    assert.deepEqual([number, title], [row.number, row.title]);
-  }
+  for (const { id, title } of Course.chapters) assert.equal(title, Course.outline.find(item => item.id === id).title);
 });
 
 test('every term is explained in the chapter that the glossary names', () => {
@@ -71,7 +68,7 @@ for (const item of Course.chapters) {
   });
 }
 
-// ---------- Chapter 1 ----------
+// ---------- ch01 ----------
 
 test('ch01: the task shows the report of the first script, and the answers come from the rule', () => {
   const extra = [['PC-014', 'PC-019'], ['PC-045', 'PC-053']];
@@ -98,7 +95,7 @@ test('ch01: the logs beside the report show all six records and the one that is 
   }
 });
 
-// ---------- Chapters 2 and 3 ----------
+// ---------- ch02 and ch03 ----------
 
 // { id: bucket } of the only part of every variant
 const bucketsOf = id => taskOf(chapter(id)).variants.map(({ parts: [part] }) => rightAnswer(part));
@@ -126,7 +123,7 @@ test('ch03: real data and secrets stay, disputed things are asked about', () => 
   }
 });
 
-// ---------- Chapter 4 ----------
+// ---------- ch04 ----------
 
 const textOf = html => html.replaceAll('<wbr>', '').replace(/<[^>]*>/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 
@@ -163,7 +160,7 @@ test('ch04: the snapshot to go back to is the latest one whose output is the exp
   }
 });
 
-// ---------- Chapter 5 ----------
+// ---------- ch05 ----------
 
 test('ch05: the answers are those of the correct script', () => {
   const parse = text => {
@@ -188,7 +185,7 @@ test('ch05: every line of Python is a line of the practice script', () => {
   for (const line of quoted) assert.ok(script.includes(line.replace(/ {2}#.*/, '').trim()), line);
 });
 
-// ---------- Chapters 6 and 7 ----------
+// ---------- ch06 and ch07 ----------
 
 const sceneOf = (id, step) => chapter(id).steps.find(item => item.id === step).scene;
 
@@ -229,7 +226,7 @@ test('ch07: on the step about failed installations only the old version gives th
   assert.deepEqual(sceneOf('ch07', 'failed').props.records, [{ text: '4.9' }, { text: '6.0', stop: 2 }]);
 });
 
-// ---------- Chapter 10 ----------
+// ---------- ch10 ----------
 
 test('ch10: real records are never connected, not even for reading', () => {
   for (const variant of bucketsOf('ch10')) {
@@ -249,7 +246,7 @@ test('ch10: the switches change what the agent sees and what leaves the computer
   assert.match(text([]), /Агент увидит только ваш запрос Агент сможет только ответить текстом/);
 });
 
-// ---------- Chapter 11 ----------
+// ---------- ch11 ----------
 
 test('ch11: the commands are those of the practice project, and the numbers in the answers are its numbers', () => {
   const read = name => fs.readFileSync(path.join(__dirname, '..', 'practice', name), 'utf8');
@@ -272,7 +269,7 @@ test('ch11: the commands are those of the practice project, and the numbers in t
 test('ch11: the order of the steps is the order of the addresses, and every item of the checklist leads to its step', () => {
   const { steps } = chapter('ch11');
   for (const { href, step } of taskOf(chapter('ch11')).variants[0].parts[0].checklist) {
-    assert.equal(href, `#/11/${step}`);
+    assert.equal(href, Course.stepHref('ch11', steps[step - 1].id));
     assert.equal(steps[step - 1].scene.type, 'guide');
   }
 });
