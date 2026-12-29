@@ -196,7 +196,7 @@
     beside: isRecord,
     label(part, id, answer) {
       const record = part.records.find(item => `record-${item.id}` === id);
-      return record ? `<span class="hit">${hitHtml(record, { withDay: true })}</span>` : `<code>${esc(kql(answer.conditions))}</code>`;
+      return record ? `<span class="hit">${hitHtml(record, { withDay: true })}</span>` : queryHtml(answer.conditions);
     },
     bind
   });

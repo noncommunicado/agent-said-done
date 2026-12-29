@@ -1,20 +1,22 @@
 'use strict';
 
-// Searching in the invented logs: core/search.js, the scene and the task «search». The expected numbers are those of the method.
+// Searching in the invented logs: core/search.js, the scene and the task «search». The records come from the chapter elk,
+// the expected numbers are written here; the texts of the chapter are tested in elk.test.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { loadCourse } = require('./helpers/load.js');
+const { loadCourse, taskHref } = require('./helpers/load.js');
 const { rightAnswer, carelessAnswers } = require('./helpers/answers.js');
 const { withChrome } = require('./helpers/chrome.js');
 
 const Course = loadCourse();
-require('./fixtures/search-data.js');
-require('./fixtures/search-chapter.js');
-
-const { search, searchData: { utc, NIGHT, now, PARTS, SCENES } } = Course;
+const { search } = Course;
+const steps = Object.fromEntries(Course.chapters.find(({ id }) => id === 'elk').steps.map(step => [step.id, step]));
+const [TIME, NARROW, EMPTY] = ['time', 'narrow', 'empty'].map(id => steps[id].scene.props);
+const { records: NIGHT, now } = TIME;
+const PARTS = steps.task.task.variants.map(({ parts: [part] }) => part);
 const { check, clean, submit } = Course.grading;
 const root = path.join(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
@@ -98,8 +100,8 @@ test('a time without a zone, an unknown period and a period that ends too early 
 test('times are those of the office and of UTC, whatever the clock of the computer', () => {
   const script = `
     const Course = require('./tests/helpers/load.js').loadCourse();
-    require('./tests/fixtures/search-data.js');
-    const { search, searchData: { NIGHT, now } } = Course;
+    const { search } = Course;
+    const { records: NIGHT, now } = Course.chapters.find(({ id }) => id === 'elk').steps.find(({ id }) => id === 'time').scene.props;
     const r12 = NIGHT.find(({ id }) => id === 'r12')['@timestamp'];
     console.log(JSON.stringify([r12, search.clockOf(r12), search.clockOf(r12, 0), search.rangeText(search.range('night', now)), search.run(NIGHT, { now, period: 'night' }).length]));`;
   for (const TZ of ['UTC', 'Asia/Tokyo', 'America/Los_Angeles']) {
@@ -111,6 +113,11 @@ test('times are those of the office and of UTC, whatever the clock of the comput
 
 test('periods in words', () => {
   const name = period => Course.finder.periodName(period, now);
+  // '10.03 00:00' in the office. The offset is written here once more, so that a wrong one in the course is noticed.
+  const utc = text => {
+    const [day, month, hour, minute] = text.split(/[. :]/).map(Number);
+    return new Date(Date.UTC(2026, month - 1, day, hour - 3, minute)).toISOString();
+  };
   assert.equal(name({ id: 'x', from: utc('10.03 00:00'), to: utc('10.03 01:00') }), '10\u00a0марта, 00:00–01:00');
   assert.equal(name({ id: 'x', from: utc('09.03 23:00'), to: utc('10.03 00:00') }), '9\u00a0марта, 23:00–00:00', 'midnight belongs to the evening');
   assert.equal(name({ id: 'x', from: utc('28.02 23:00'), to: utc('01.03 01:00') }), '28\u00a0февраля, 23:00\u00a0– 1\u00a0марта, 01:00');
@@ -136,12 +143,12 @@ const query = html => textOf(html.match(/data-kql>(.*?)<\/code>|data-kql>(.*?)<\
 
 test('scene «chart»: every period has its number, an empty one says so, and KQL is not shown', () => {
   for (const [period, words] of Object.entries({ '15m': 'Найдено: 0 3 марта, 09:45–10:00', night: 'Найдено: 9 3 марта, 02:00–04:00', '24h': 'Найдено: 11 2 марта, 10:00 – 3 марта, 10:00', '7d': 'Найдено: 12 24 февраля, 10:00 – 3 марта, 10:00' })) {
-    const html = draw(SCENES.time, { period });
+    const html = draw(TIME, { period });
     assert.equal(status(html), words);
     assert.equal((html.match(/ data-off/g) || []).length, 3, 'one view is visible');
     assert.doesNotMatch(html, /data-kql/);
   }
-  const text = textOf(draw(SCENES.time));
+  const text = textOf(draw(TIME));
   for (const words of ['Сервер: SRV-02', 'Ничего не найдено за последние 15 минут', 'Больше всего записей с 02:30 до 02:45', 'Больше всего записей: 3 марта, 01:00–04:00']) assert.ok(text.includes(words), words);
 });
 
@@ -149,9 +156,9 @@ test('scene «rows»: all eight sets of conditions, in any order of switching', 
   const expected = { '': 11, host: 9, backup: 9, login: 3, 'host backup': 8, 'host login': 2, 'backup login': 1, 'host backup login': 1 };
   for (const [set, count] of Object.entries(expected)) {
     for (const on of [set.split(' ').filter(Boolean), set.split(' ').filter(Boolean).reverse()]) {
-      const html = draw(SCENES.narrow, { on });
+      const html = draw(NARROW, { on });
       assert.equal(status(html), `Найдено: ${count} из 11`);
-      assert.equal(query(html), search.kql(SCENES.narrow.switches.filter(({ id }) => on.includes(id))) || 'Условий нет');
+      assert.equal(query(html), search.kql(NARROW.switches.filter(({ id }) => on.includes(id))) || 'Условий нет');
       assert.equal((html.match(/finder__accent">/g) || []).length >= Number(on.length > 0), true);
     }
   }
@@ -159,7 +166,7 @@ test('scene «rows»: all eight sets of conditions, in any order of switching', 
 
 test('scene «check»: four states, and the reply only after the query has found the known record', () => {
   for (const [query, isKnown, count, words, mark] of [['agent', false, 0, 'Пока неизвестно', 'note'], ['agent', true, 0, 'Ошибка в запросе', 'bad'], ['fixed', false, 4, 'Теперь проверьте', 'note'], ['fixed', true, 1, 'ещё не доказывает', 'ok']]) {
-    const html = draw(SCENES.empty, { query, isKnown });
+    const html = draw(EMPTY, { query, isKnown });
     const said = html.match(/data-words>(.*?)<\/div><\/div>/s)[1];
     assert.equal(textOf(html.match(/data-count>(.*?)<\/p>/s)[1]), `Найдено: ${count}`);
     assert.ok(textOf(said).includes(words), words);
@@ -170,7 +177,7 @@ test('scene «check»: four states, and the reply only after the query has found
 });
 
 test('the text of the scene «check» does not repeat the number that stands beside it', () => {
-  for (const words of Object.values(SCENES.empty.says).flat()) assert.doesNotMatch(words, /Найдено: *\d/);
+  for (const words of Object.values(EMPTY.says).flat()) assert.doesNotMatch(words, /Найдено: *\d/);
 });
 
 test('a record names its fields for a screen reader, the user or the program', () => {
@@ -182,8 +189,8 @@ test('a record names its fields for a screen reader, the user or the program', (
 });
 
 test('a scene with a mistake in its props says what is wrong', () => {
-  assert.throws(() => draw({ ...SCENES.time, show: 'bars' }), /show is "bars"/);
-  assert.throws(() => draw({ ...SCENES.time, period: '1h' }), /"1h" is not in the list/);
+  assert.throws(() => draw({ ...TIME, show: 'bars' }), /show is "bars"/);
+  assert.throws(() => draw({ ...TIME, period: '1h' }), /"1h" is not in the list/);
 });
 
 // ---------- The task ----------
@@ -302,54 +309,28 @@ test('the solution names the query of the reader when it is another one', () => 
 // ---------- In a browser ----------
 
 const TOOL = path.join(root, 'tools', 'layout_audit.mjs');
-const fixture = name => path.join(__dirname, 'fixtures', name);
 
 test('the scene and the task work in a browser', t => {
-  const run = spawnSync(process.execPath, [TOOL, ...['search-data.js', 'search-chapter.js', 'search-behaviour.js'].flatMap(name => ['--inject', fixture(name)]),
-    '--routes', '#/98/1,#/98/2,#/98/3,#/98/5', '--widths', '320,1366x640', '--themes', 'dark'], { encoding: 'utf8' });
+  const routes = ['time', 'narrow', 'empty', 'task'].map(id => Course.stepHref('elk', id));
+  const run = spawnSync(process.execPath, [TOOL, '--inject', path.join(__dirname, 'fixtures', 'search-behaviour.js'),
+    '--routes', routes.join(), '--widths', '320,1366x640', '--themes', 'dark'], { encoding: 'utf8' });
   if (run.status === 2) return t.skip(run.stderr.trim());
   assert.equal(run.status, 0, run.stdout + run.stderr);
   // 4 pages; 4 periods, all conditions, 4 states of the check, 2 variants with 11 states each; 18 checks; at two widths
   assert.match(run.stderr, /^0 violations, 106 views checked/);
 });
 
-test('a careless reader gets no credit, and a double click does one thing', async t => {
-  const scripts = [read('tools', 'audit_wait.js'), read('tools', 'audit_states.js'), read('tests', 'fixtures', 'walk.js')];
-  const before = `window.addEventListener('DOMContentLoaded', () => {}, { once: true });
-    new MutationObserver((list, watch) => {
-      if (!document.querySelector('script[src="assets/js/app.js"]') || !globalThis.Course?.addChapter || Course.searchData) return;
-      watch.disconnect();
-      ${read('tests', 'fixtures', 'search-data.js')}
-      ${read('tests', 'fixtures', 'search-chapter.js')}
-    }).observe(document, { childList: true, subtree: true });`;
+// Careful and careless readers of the whole course are in walk.test.js.
+test('a double click on «Убрать» removes one condition, and Enter in a list does not send the answer', async t => {
   const done = await withChrome(async open => {
-    const page = await open('#/98/5', { scripts, before, size: [1280, 800] });
-    assert.equal(await page.evaluate('Boolean(document.querySelector(".finder--task"))'), true, 'the chapter is on the site');
-
-    // «Убрать» twice in a row removes one condition.
+    const page = await open(taskHref('elk'), { scripts: [read('tools', 'audit_wait.js')], size: [1280, 800] });
     for (let i = 0; i < 3; i += 1) await page.click('[data-key=add]');
     await page.click('[data-remove="0"]', { times: 2 });
     assert.equal(await page.evaluate('document.querySelectorAll("[data-condition]").length'), 2);
 
-    // Enter in a list does not send the answer.
     await page.evaluate('document.querySelector("[data-key=period]").focus()');
     await page.key('Enter');
     assert.equal(await page.evaluate('document.querySelector("[data-pending]").textContent'), '');
-
-    // Half of the right answer is still there after the page is loaded again, and the rest earns the credit.
-    const draft = await page.evaluate('walk.begin("demo-search")');
-    await page.reload();
-    assert.equal(await page.evaluate('walk.draft("demo-search")'), draft);
-
-    for (const variant of [0, 1]) {
-      for (const manner of ['nothing', 'everything', 'first', 'last']) {
-        const result = await page.evaluate(`walk.careless('demo-search', ${variant}, '${manner}')`);
-        const where = `variant ${variant + 1}, ${manner}: ${JSON.stringify(result)}`;
-        assert.equal(result.done, false, where);
-        if (manner === 'nothing') assert.deepEqual([result.attempts, result.asksForMore], [0, true], where);
-        else assert.ok(result.isClosed && result.attempts === 3, where);
-      }
-    }
     return true;
   });
   if (!done) t.skip('Google Chrome not found');

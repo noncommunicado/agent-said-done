@@ -1,4 +1,4 @@
-// How the search screen and the task «search» behave in a real browser. Loaded by search.test.js after search-chapter.js.
+// How the search screen and the task «search» behave in a real browser. Loaded by search.test.js.
 // Every check is a state for the layout audit: a check that throws is reported by the tool.
 (function (Course) {
   'use strict';
@@ -8,16 +8,16 @@
   const find = selector => document.querySelector(selector);
   const all = selector => [...document.querySelectorAll(selector)];
   const text = selector => find(selector).textContent.replace(/[\s\u00a0]+/g, ' ').trim();
-  const saved = () => JSON.parse(localStorage.getItem(KEY)).chapters['demo-search'];
+  const saved = () => JSON.parse(localStorage.getItem(KEY)).chapters.elk;
   const equal = (actual, expected, what) => {
     if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
   };
 
   const check = (step, name, run) => (Course.auditStates ||= []).push({
-    route: `#/98/${step}`, name: `check: ${name}`,
+    route: Course.stepHref('elk', step), name: `check: ${name}`,
     async run() {
       await go('#/');
-      await go(`#/98/${step}`);
+      await go(Course.stepHref('elk', step));
       await Promise.all(document.getAnimations().map(({ finished }) => finished)); // the scene comes in from above
       await run();
     }
@@ -52,7 +52,7 @@
 
   // ---------- The scene ----------
 
-  check(1, 'a period changes the number and moves nothing', async () => {
+  check('time', 'a period changes the number and moves nothing', async () => {
     const line = find('[data-status]');
     const height = heightOf('.panel');
     for (const [period, words] of [['night', 'Найдено: 9'], ['24h', 'Найдено: 11'], ['7d', 'Найдено: 12'], ['15m', 'Найдено: 0']]) {
@@ -68,7 +68,7 @@
     equal([find('[data-status]') === line, document.activeElement.value], [true, '15m'], 'the line that is read aloud and the focus stay');
   });
 
-  check(2, 'conditions are switched in any order, and the last one has the accent', async () => {
+  check('narrow', 'conditions are switched in any order, and the last one has the accent', async () => {
     const height = heightOf('.panel');
     const { top } = find('.panel').getBoundingClientRect();
     const accent = () => find('[data-live] .finder__accent')?.textContent || '';
@@ -81,7 +81,7 @@
     }
   });
 
-  check(2, 'the server without the backups: all eight records are in sight', async () => {
+  check('narrow', 'the server without the backups: all eight records are in sight', async () => {
     if (!inWindow()) return;
     for (const id of ['host', 'backup']) find(`[name="finder-switch"][value="${id}"]`).click();
     await frames();
@@ -89,7 +89,7 @@
     equal([hits('[data-live]').length, box.scrollTop, box.hasAttribute('data-below')], [8, 0, false], 'nothing is left below');
   });
 
-  check(3, 'the known record stays in the query when the query changes', () => {
+  check('empty', 'the known record stays in the query when the query changes', () => {
     const status = find('[data-words]');
     const look = () => [text('[data-count]'), text('[data-kql] [data-live]'), hits()];
     press('known');
@@ -104,7 +104,7 @@
 
   // ---------- Read aloud ----------
 
-  check(1, 'the number and the period are read once after every choice', async () => {
+  check('time', 'the number and the period are read once after every choice', async () => {
     const status = listen('[data-status]');
     find('[name="finder-period"][value="night"]').click();
     equal([await status.read(), text('[data-status]')], [[true, 1], 'Найдено: 9 3 марта, 02:00–04:00'], 'the night');
@@ -112,7 +112,7 @@
     equal([find('fieldset legend').textContent, find('.finder__bars').closest('[aria-hidden="true"]') !== null], ['Период', true], 'the group, and the bars are silent');
   });
 
-  check(2, 'the number is read once after every switch, the same number is not', async () => {
+  check('narrow', 'the number is read once after every switch, the same number is not', async () => {
     const status = listen('[data-status]');
     const flip = id => find(`[name="finder-switch"][value="${id}"]`).click();
     flip('backup');
@@ -124,7 +124,7 @@
     equal([find('fieldset legend').textContent, ...all('[name="finder-switch"]').map(nameOf)], ['Условия', 'Только сервер SRV-02', 'Без svc-backup', 'Только успешные входы'], 'the names of the switches');
   });
 
-  check(3, 'the number and the words are read once, and only when they change', async () => {
+  check('empty', 'the number and the words are read once, and only when they change', async () => {
     const [count, words] = [listen('[data-count]'), listen('[data-words]')];
     press('known');
     equal([await count.read(), await words.read()], [[true, 0], [true, 1]], 'still nothing, but other words');
@@ -133,7 +133,7 @@
     equal(find('fieldset legend').textContent, 'Запрос', 'the group');
   });
 
-  check(5, 'every control of the task has a name, and the number is read aloud', async () => {
+  check('task', 'every control of the task has a name, and the number is read aloud', async () => {
     const status = listen('.finder__status');
     add(0, 'host.name', 'SRV-05');
     add(1, 'event.code', '4625');
@@ -150,7 +150,7 @@
 
   // ---------- The task ----------
 
-  check(5, 'the query is put together while the reader chooses', () => {
+  check('task', 'the query is put together while the reader chooses', () => {
     equal([text('[data-status]'), text('[data-kql]'), hits()], ['Найдено: 1', 'Условий нет', ['a16']], 'at the start');
     const [status, period] = [find('[data-status]'), find('[data-key="period"]')];
     choose('period', 'office');
@@ -166,7 +166,7 @@
     equal([find('[data-key="value-0"]').value, text('[data-kql]')], ['', 'Условий нет'], 'another field has other values');
   });
 
-  check(5, 'conditions come and go with the focus, and the draft is kept', async () => {
+  check('task', 'conditions come and go with the focus, and the draft is kept', async () => {
     add(0, 'host.name', 'SRV-05');
     add(1, 'event.code', '4625');
     add(2, 'user.name', 'admin', 'not');
@@ -175,14 +175,14 @@
     equal([document.activeElement.dataset.key, find('[data-key="value-1"]').value, find('[data-key="add"]').disabled], ['field-1', 'admin', false], 'after removing the middle one');
     const query = text('[data-kql]');
     await go('#/');
-    await go('#/98/5');
+    await go(Course.stepHref('elk', 'task'));
     equal([text('[data-kql]'), find('[data-key="not-1"]').value], [query, 'not'], 'the draft after coming back');
     press('remove-1');
     press('remove-0');
     equal([document.activeElement.dataset.key, all('[data-condition]').length, saved().draft[0].conditions], ['add', 0, []], 'after removing the last one');
   });
 
-  check(5, 'an unfinished answer is not an attempt', () => {
+  check('task', 'an unfinished answer is not an attempt', () => {
     send();
     equal(text('[data-pending]'), 'Добавьте хотя бы одно условие', 'no conditions');
     press('add');
@@ -194,7 +194,7 @@
     equal([text('[data-pending]'), saved().attempts || 0], ['Условие 1: выберите значение', 0], 'no value');
   });
 
-  check(5, 'one wrong record is named and marked until the query changes', () => {
+  check('task', 'one wrong record is named and marked until the query changes', () => {
     choose('period', 'office');
     add(0, 'event.code', '4625');
     send();
@@ -208,7 +208,7 @@
   });
 
   for (const [name, period, fields, record] of [['the first record', '24h', [['host.name', 'SRV-05']], 'a01'], ['a record further down', 'office', [['user.name', 'svc-backup', 'not']], 'a07']]) {
-    check(5, `after an error the reason and the number are in sight: ${name}`, async () => {
+    check('task', `after an error the reason and the number are in sight: ${name}`, async () => {
       if (!inWindow()) return;
       choose('period', period);
       fields.forEach(([field, value, not], index) => add(index, field, value, not));
@@ -222,7 +222,7 @@
     });
   }
 
-  check(5, 'nothing found: the query is marked', () => {
+  check('task', 'nothing found: the query is marked', () => {
     add(0, 'host.name', 'SRV-05');
     add(1, 'host.name', 'SRV-06');
     send();
@@ -231,7 +231,7 @@
     equal(document.querySelectorAll('.is-wrong').length, 0, 'the mark goes away');
   });
 
-  check(5, 'another query with the same records earns the credit', () => {
+  check('task', 'another query with the same records earns the credit', () => {
     choose('period', 'office');
     add(0, 'host.name', 'SRV-05');
     add(1, 'event.code', '4624', 'not');
@@ -240,7 +240,7 @@
     equal([saved().done, text('.review__item strong')], [true, 'Ваш запрос'], 'solved');
   });
 
-  check(5, 'the third error closes the variant, the next one is another task', () => {
+  check('task', 'the third error closes the variant, the next one is another task', () => {
     add(0, 'host.name', 'SRV-05');
     for (const period of ['24h', 'as-is', 'office']) { choose('period', period); send(); }
     equal([saved().attempts, find('[data-parts]').disabled, document.querySelectorAll('.mark').length, hits().length], [3, true, 0, 6], 'closed, with the last answer in sight');
@@ -250,7 +250,7 @@
     equal([text('.finder__goal p:last-child').startsWith('Успешные входы на сервер SRV-08'), text('[data-kql]')], [true, 'Условий нет'], 'the second variant');
   });
 
-  check(5, 'the conditions and what they find are in sight together', async () => {
+  check('task', 'the conditions and what they find are in sight together', async () => {
     if (!isWide()) return;
     choose('period', '24h');
     add(0, 'event.code', '1102', 'not');
