@@ -853,15 +853,15 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .run__scripts > legend { padding: 0; margin-bottom: var(--space-4); }
 .run__message { font-size: var(--size-sm); line-height: var(--leading-snug); }
 .run .run__test { white-space: nowrap; }
-.run__test { display: inline-flex; align-items: center; gap: var(--space-4); }
-.run__test .icon { flex: none; width: 1em; height: 1em; }
+.run__test { display: inline-flex; align-items: baseline; gap: var(--space-4); }
+.run__test .icon { flex: none; align-self: start; width: 1em; height: calc(1em * var(--leading-snug)); }
 .run__test--ok .icon { color: var(--ok); }
 .run__test--bad { color: var(--bad); }
 .run__output { display: grid; gap: var(--space-8); font-size: var(--size-sm); }
 .panel--table.run .table { font-size: var(--size-sm); }
-.panel--table.run .table :is(th, td) { padding-block: var(--space-8); }
 @container (min-width: 32rem) {
   .run__controls { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .panel--table.run .table :is(th, td) { padding-block: var(--space-8); }
   .run__message { grid-column: 1 / -1; min-height: calc(3 * var(--leading-snug) * var(--size-sm)); }
 }
 @container (max-width: 31.999rem) {
@@ -879,16 +879,16 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .signs__tab:hover { color: var(--text); }
 .signs__tab[aria-selected="true"] { border-color: var(--text); background: var(--raised); color: var(--text); }
 .signs__case { display: grid; gap: var(--space-16); padding: var(--space-16); }
-.signs__case[hidden] { display: none; }
 .signs__part { display: grid; gap: var(--space-8); align-content: start; min-width: 0; }
 .signs__steps { display: grid; gap: var(--space-4); padding-left: var(--space-24); list-style: decimal; }
 @container (min-width: 32rem) {
   .signs__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .signs__case { min-height: var(--signs-min); }
 }
 
 /* Scene «tests-levels»: the frame of «access», but the words are always beside the picture where there is room */
 @container (min-width: 32rem) {
-  .access--beside .access__grid { grid-template: "picture outcome" auto "switches switches" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
+  .access--beside .access__grid { grid-template: "switches switches" auto "picture outcome" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
   .access--beside .access__switches { grid-area: switches; }
   .access--beside .access__outcome { grid-area: outcome; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
   .access--beside .access__words { grid-template-columns: minmax(0, 1fr); }
@@ -973,6 +973,11 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .memo a { color: inherit; text-decoration: none; }
   .memo__part, .memo__pair, .memo li, .memo__template, .entry { break-inside: avoid; }
   .memo .title { break-after: avoid; }
+  /* Six requests on one sheet: two columns, and a request may go on in the second one. */
+  .memo__requests { display: block; columns: 2; column-gap: var(--space-16); font-size: var(--size-sm); }
+  .memo__requests > .memo__part { display: block; break-inside: auto; }
+  .memo__requests > .memo__part + .memo__part { margin-top: var(--space-8); }
+  .memo__request { padding: 0 0 0 var(--space-8); border-width: 0 0 0 1px; border-radius: 0; }
   .memo__pair { grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); padding: var(--space-4) 0; }
   .memo__pair--command { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
   .memo__pair--long { grid-template-columns: minmax(0, 1fr); justify-items: start; }
@@ -982,9 +987,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .memo__line { display: block; margin: var(--space-12) 0; border-bottom: 1px solid var(--control-line); }
   .memo .code, .memo .callout { padding: var(--space-4) var(--space-12); border: 1px solid var(--line); }
   .memo__copy { display: none; }
-  .memo__requests { display: block; columns: 2; column-gap: var(--space-16); } /* six requests on one sheet */
-  .memo__requests > .memo__part + .memo__part { margin-top: var(--space-8); }
-  .memo__request { padding: 0 0 0 var(--space-8); border-width: 0 0 0 1px; border-radius: 0; }
+
 }
 
 /* ---------- ch11 and the page «Итоги курса» ---------- */

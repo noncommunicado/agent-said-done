@@ -12,14 +12,15 @@ const ids = list => list.map(item => item.id);
 const ALL = ['agent', 'model', 'prompt', 'context', 'context-window', 'token', 'hallucination', 'tool', 'permission', 'sandbox',
   'plan-mode', 'session', 'agents-md', 'prompt-injection', 'secret', 'synthetic-data', 'anonymization', 'git', 'repository', 'commit',
   'branch', 'diff', 'restore', 'merge-request', 'script', 'input', 'output', 'condition', 'json', 'cli',
-  'terminal', 'criteria', 'edge-case', 'expected-result', 'test', 'regression', 'mcp', 'mcp-server', 'mcp-client', 'elk'];
+  'terminal', 'criteria', 'edge-case', 'expected-result', 'test', 'regression', 'mcp', 'mcp-server', 'mcp-client', 'elk',
+  'autotest', 'tdd', 'coverage', 'unit-test', 'integration-test', 'e2e-test'];
 
 // ---------- The list ----------
 
 const real = C.glossary;
 
-test('the glossary has all 40 terms', () => {
-  assert.equal(ALL.length, 40);
+test('the glossary has all 46 terms', () => {
+  assert.equal(ALL.length, 46);
   const missing = ALL.filter(id => !ids(real).includes(id));
   assert.equal(missing.length, 0, `missing terms: ${missing.join(', ')}`);
 });
@@ -65,6 +66,8 @@ const FORMS = {
   'plan-mode': ['режима', 'режиме', 'режимы', 'режимом', 'режимами', 'режимов'],
   commit: ['снимки', 'снимка', 'снимков', 'снимками'],
   test: ['проверки', 'проверок', 'проверкой', 'проверками'],
+  autotest: ['автотесты', 'автотестов', 'автотестами'],
+  coverage: ['покрытия', 'покрытием'],
   branch: ['ветки', 'веток', 'веткой'],
   'synthetic-data': ['вымышленных', 'вымышленными', 'вымышленного', 'данным', 'данными'],
   'edge-case': ['граничного случая', 'граничными случаями'],

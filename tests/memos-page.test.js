@@ -81,3 +81,41 @@ test('the template is copied from a file, with and without the new clipboard', a
   });
   if (!done) t.skip(NO_CHROME);
 });
+
+test('every request for tests is copied alone, from a file, with and without the new clipboard', async t => {
+  const { requests } = memos.find(({ id }) => id === 'tests');
+  assert.equal(requests.length, 6);
+  const press = index => `(async () => {
+    const box = document.querySelector('[data-request="${index}"]');
+    window.copied = undefined;
+    box.querySelector('[data-copy-request]').focus();
+    box.querySelector('[data-copy-request]').click();
+    const message = box.querySelector('[data-request-message]');
+    while (!message.textContent) await new Promise(resolve => { setTimeout(resolve, 10); });
+    return { copied: window.copied, text: message.textContent, shown: box.querySelector('[data-request-text]').textContent,
+      messages: [...document.querySelectorAll('[data-request-message]')].filter(el => el.textContent).length,
+      selected: String(getSelection()).trim(), focus: document.activeElement.closest('[data-request]') === box };
+  })()`;
+  const OLD = `navigator.clipboard.writeText = async () => { throw new Error("not allowed"); };
+    window.addEventListener('copy', ({ target }) => { window.copied = target.matches('textarea') ? target.value.slice(target.selectionStart, target.selectionEnd) : ''; }); 0`;
+  const done = await withChrome(async open => {
+    const fresh = await open('#/memos/tests');
+    await fresh.evaluate('navigator.clipboard.writeText = async text => { window.copied = text; }');
+    const old = await open('#/memos/tests');
+    await old.evaluate(OLD);
+    for (const page of [fresh, old]) {
+      for (const [index, { text }] of requests.entries()) {
+        const { copied, text: said, shown, messages, focus } = await page.evaluate(press(index));
+        assert.deepEqual([copied, shown, messages, focus], [text, text, 1, true]);
+        assert.match(said, /^Запрос скопирован/);
+      }
+    }
+    const closed = await open('#/memos/tests');
+    await closed.evaluate('navigator.clipboard.writeText = async () => { throw new Error("not allowed"); }; document.execCommand = () => false; 0');
+    const { text: said, selected } = await closed.evaluate(press(2));
+    assert.match(said, /запретил копирование/);
+    assert.equal(selected, requests[2].text);
+    return true;
+  });
+  if (!done) t.skip(NO_CHROME);
+});

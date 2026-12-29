@@ -7,7 +7,7 @@
 // }
 //
 // «tests-cycle»: the agent repeats three things until the tests pass or the limit stops it. props: {
-//   limit:    ['Не больше', 'трёх раз']     the words on the sign
+//   limit:    ['Предел:', '3 раза']          the words on the sign, on a narrow stage only the last line
 //   captions: { run, read, fix, stop }
 // }
 //
@@ -47,14 +47,12 @@
         const laptop = props.laptop(iso, [1.2, 1.3, 0], { axis: 'x', width: screen });
         const [right, front] = [1.2 + screen * 0.66, 1.3 + screen];
         const notes = props.notebook(iso, [0.9, front + 0.9, 0], { axis: 'x', rows: narrow ? rows.map(row => row.split(' ')[0]) : rows, accent: true });
-        const you = props.person(iso, [0.95, notes.max[1] + (narrow ? 0.75 : 0.62), 0], { pose: 'show', size: iso.least(2.95, narrow ? 92 : 130) });
+        const you = props.person(iso, [0.95, notes.max[1] + iso.least(0.8, narrow ? 30 : 34), 0], { pose: 'show', size: iso.least(2.95, narrow ? 92 : 130) });
         const robot = props.robot(iso, [right + 1.05, 1.1, 0], { state: 'work', facing: 'left', size: iso.least(2.2, narrow ? 76 : 104) });
-        const report = props.clipboard(iso, [right + (narrow ? 1.5 : 1.9), front - 0.1, 0], { axis: 'x', title: 'Тесты', rows: [result], mark: 'ok' });
-        const lane = front - 0.35;
+        const report = props.clipboard(iso, [right + iso.least(1.5, narrow ? 50 : 74), front + 0.1, 0], { axis: 'x', title: 'Тесты', rows: [result], mark: 'ok' });
         return [
           iso.box({ size: [Math.max(report.max[0], robot.max[0]) + 0.5, you.max[1] + 0.35, 0], tone: 'floor' }),
           laptop, notes, you, robot, report,
-          iso.path([[right + 0.2, lane, 0], [report.min[0] + 0.1, lane, 0], [report.min[0] + 0.1, report.min[1] - 0.08, 0]]),
           iso.path([[1.7, notes.min[1] - 0.05, 0], [1.7, front + 0.12, 0]], { accent: true }),
           iso.callout({ to: [you.min[0] + 0.3, you.min[1] + 0.3, you.max[2]], text: captions.you, side: 'top', accent: true }),
           iso.callout({ to: [robot.min[0] + 0.3, robot.min[1] + 0.3, robot.max[2] - 0.2], text: captions.agent, side: 'top' }),
@@ -74,20 +72,22 @@
       desc: `Робот повторяет цикл: запускает тесты, читает ошибку, исправляет скрипт. На табличке у выхода написано: «${limit.join(' ')}». После трёх неудачных исправлений он останавливается и рассказывает вам`,
       art: narrow ? 300 : 0,
       items() {
-        const side = iso.least(4.2, narrow ? 150 : 235); // of the square the way goes along
-        const laptop = props.laptop(iso, [0.1, 0.1, 0], { axis: 'x', width: iso.least(1.5, narrow ? 56 : 90) });
-        const report = props.clipboard(iso, [side - 0.3, 0.1, 0], { axis: 'x', title: 'Тест', rows: ['упал'], mark: 'bad' });
-        const code = props.page(iso, [side - 0.3, side - 0.5, 0], { axis: 'x', lines: narrow ? 5 : 7, size: [iso.least(1.15, narrow ? 44 : 66), iso.least(1.45, narrow ? 54 : 84)] });
-        const robot = props.robot(iso, [side * 0.56, side * 0.56, 0], { state: 'work', size: iso.least(2.2, narrow ? 78 : 112) });
-        const board = props.signSize(iso, limit);
-        const sign = props.sign(iso, [0.1, side + 0.55, 0], { lines: limit, axis: 'x', under: iso.least(0.6, 18), accent: true });
-        const you = props.person(iso, [0.9, side + 0.55 + board.width + (narrow ? 0.7 : 0.75), 0], { size: iso.least(2.95, narrow ? 88 : 128) });
+        const side = iso.least(4.2, narrow ? 120 : 235); // of the square the way goes along
+        const laptop = props.laptop(iso, [0.1, 0.1, 0], { axis: 'x', width: iso.least(1.5, narrow ? 50 : 90) });
+        const report = props.clipboard(iso, [side - 0.3, 0.1, 0], { axis: 'x', ...(narrow ? { lines: 3, size: [iso.least(1.3, 42), iso.least(1.6, 52)] } : { title: 'Тест', rows: ['упал'] }), mark: 'bad' });
+        const code = props.page(iso, [side - 0.3, side - 0.5, 0], { axis: 'x', lines: narrow ? 5 : 7, size: [iso.least(1.15, narrow ? 40 : 66), iso.least(1.45, narrow ? 50 : 84)] });
+        const robot = props.robot(iso, [side * 0.56, side * 0.56, 0], { state: 'work', size: iso.least(2.2, narrow ? 74 : 112) });
+        const words = narrow ? limit.slice(-1) : limit;
+        const board = props.signSize(iso, words);
+        const sign = props.sign(iso, [0.1, side + 0.3, 0], { lines: words, axis: 'x', under: iso.least(0.6, 18), accent: true });
+        const you = props.person(iso, [0.9, side + 0.3 + board.width + iso.least(1.1, narrow ? 34 : 44), 0], { size: iso.least(2.95, narrow ? 84 : 128) });
         const lane = 0.95;
         const back = code.min[1] + 0.35;
         return [
-          iso.box({ size: [report.max[0] + 0.5, you.max[1] + 0.3, 0], tone: 'floor' }),
+          iso.box({ size: [report.max[0] + 0.5, side + 0.3, 0], tone: 'floor' }),
+          iso.box({ at: [0, side + 0.3, 0], size: [2.1, you.max[1] - side, 0], tone: 'floor' }),
           laptop, report, code, robot, sign, you,
-          iso.path([[laptop.max[0] + 0.2, lane, 0], [report.min[0] - 0.15, lane, 0]]),
+          iso.path([[laptop.max[0] + 0.2, lane, 0], [report.min[0] - (narrow ? 0.3 : 0.8), lane, 0]]),
           iso.path([[side - 0.05, report.max[1] + 0.2, 0], [side - 0.05, code.min[1] - 0.12, 0]]),
           iso.path([[code.min[0] - 0.12, back, 0], [lane, back, 0], [lane, laptop.max[1] + 0.25, 0]]),
           iso.path([[lane, back + 0.15, 0], [lane, you.min[1] - 0.1, 0]], { accent: true }),
@@ -125,7 +125,7 @@
   function testHtml({ passed, failedBefore }, { shown, ran }) {
     if (!shown) return '<span class="run__test muted">не запускали</span>';
     if (!passed) return `<span class="run__test run__test--bad">${icon('cross')}<strong>упал</strong></span>`;
-    const past = ran.length > 1 ? `, ${failedBefore ? 'раньше падал' : 'ещё не падал'}` : '';
+    const past = ran.length > 1 ? `,<br>${failedBefore ? 'раньше падал' : 'ещё не падал'}` : '';
     return `<span class="run__test run__test--ok">${icon('check')}<span>прошёл${past}</span></span>`;
   }
 
@@ -195,28 +195,39 @@
     return iso.drawing({
       title: `${name} тест: ${caption}`,
       desc: `Путь записи: ELK, файл с записями, скрипт, отчёт. В тесте участвуют: ${parts.map(part => ({ function: 'одна функция внутри скрипта', elk: 'ELK', file: 'файл', script: 'скрипт', report: 'отчёт' })[part]).join(', ')}`,
-      art: 250,
+      art: 330,
       items() {
-        const shelf = { title: 'ELK', drawers: ['', ''], deep: 1.1, real: false };
-        const chest = props.cabinetSize(iso, shelf).size;
-        const gap = iso.least(0.7, 24);
-        // Around a square, clockwise: ELK on the left, the file behind, the script on the right, the report in front.
-        const cabinet = props.cabinet(iso, [0.3, 0.3 + iso.least(1.2, 34), 0], shelf);
-        const far = 0.3 + chest[0] + gap;
-        const file = props.page(iso, [far, 0.3, 0], { axis: 'x', title: 'Записи', lines: 3 });
-        const machine = props.machine(iso, [file.max[0] + gap + 0.5, 0.5, 0], { label: 'Скрипт', on: has('script') });
-        const report = props.clipboard(iso, [machine.min[0] + 0.4, Math.max(cabinet.max[1], machine.max[1] + gap + 0.3), 0], { axis: 'x', title: 'Отчёт', lines: 3 });
+        const shelf = { title: 'ELK', drawers: ['', ''], deep: 1, real: false };
+        const sheet = { axis: 'x', title: 'Записи', lines: 3 };
+        const plan = { axis: 'x', title: 'Отчёт', lines: 2 };
+        const engine = { label: 'Скрипт', on: has('script'), size: [iso.onFace(iso.measure('Скрипт', { strong: true }) + 24), 1.3, Math.max(1.3, iso.onFace(iso.lineHeight() + 30))] };
+        const sizeOf = item => item.max.map((value, axis) => value - item.min[axis]);
+        // Two rows, one in front of the other. A thing is placed by its left edge on the paper and by its depth.
+        const at = ([w, d], left, depth) => [(depth + left + d) / 2, (depth - left - d) / 2, 0];
+        const [chest, page, box, list] = [props.cabinetSize(iso, shelf).size, sizeOf(props.page(iso, [0, 0, 0], sheet)), engine.size, sizeOf(props.clipboard(iso, [0, 0, 0], plan))];
+        const gap = iso.least(1.2, 34);
+        const left = Math.max(chest[0] + chest[1], list[0] + list[1]); // the width of the left column
+        const right = Math.max(page[0] + page[1], box[0] + box[1]);
+        const middle = (wide, size) => (wide - size[0] - size[1]) / 2;
+        const front = iso.least(4.6, 150);
+        const cabinet = props.cabinet(iso, at(chest, middle(left, chest), 0), shelf);
+        const file = props.page(iso, at(page, left + gap + middle(right, page), 0.4), sheet);
+        const machine = props.machine(iso, at(box, left + gap + middle(right, box), front), engine);
+        const report = props.clipboard(iso, at(list, middle(left, list), front + 0.3), plan);
         const things = { elk: cabinet, file, script: machine, report };
-        const under = ({ min, max }) => iso.box({ at: [min[0] - 0.22, min[1] - 0.22, 0], size: [max[0] - min[0] + 0.44, max[1] - min[1] + 0.44, 0], tone: 'accent' });
-        const cog = iso.prism({ at: [machine.max[0] + 0.35, machine.min[1] + 0.3, 0], size: [0.7, 0.7, 0.4], radius: 0.35, tone: 'accent' });
+        // Its own piece of the floor under every thing: an accent one when it takes part in the test.
+        const under = ([part, { min, max }]) => iso.box({ at: [min[0] - 0.25, min[1] - 0.25, -0.06], size: [max[0] - min[0] + 0.5, max[1] - min[1] + 0.5, has(part) ? 0.06 : 0], tone: has(part) ? 'accent' : 'floor', hatch: false });
+        // One function: a small part on the roof of the script, away from its name.
+        const roof = box[2];
+        const lamp = [(machine.min[0] + machine.max[0]) / 2, machine.min[1] + box[1] / 2];
+        const piece = iso.prism({ at: [machine.max[0] - 0.95, machine.min[1] + 0.12, roof], size: [0.76, 0.76, 0.34], radius: 0.38, tone: 'accent', hatch: false });
+        const way = (from, to, part, rise = 0) => iso.hop(from, to, { rise, accent: has(part), dashed: !has(part) });
         return [
-          iso.box({ size: [cog.max[0] + 0.35, report.max[1] + 0.4, 0], tone: 'floor' }),
-          Object.entries(things).filter(([part]) => has(part)).map(([, thing]) => under(thing)),
-          cabinet, file, machine, report, has('function') ? cog : null,
-          iso.path([[1, cabinet.min[1] - 0.25, 0], [1, 0.8, 0], [file.min[0] - 0.12, 0.8, 0]], { dashed: !has('elk'), accent: has('elk') }),
-          iso.path([[file.max[0] + 0.25, 1, 0], [machine.min[0] - 0.12, 1, 0]], { dashed: !has('file'), accent: has('file') }),
-          iso.path([[machine.min[0] + 0.45, machine.max[1] + 0.25, 0], [machine.min[0] + 0.45, report.min[1] - 0.12, 0]], { dashed: !has('report'), accent: has('report') }),
-          iso.callout({ to: has('function') ? cog : has('elk') ? [cabinet.min[0] + 0.1, cabinet.max[1] - 0.1, 0.3] : report, text: caption, side: 'bottom', accent: true })
+          Object.entries(things).map(under), cabinet, file, machine, report, has('function') ? piece : null,
+          way([cabinet.max[0] + 0.15, cabinet.min[1] - 0.15, 0.9], [file.min[0] - 0.15, file.max[1] + 0.15, 0.9], 'elk'),
+          way([file.max[0] + 0.05, file.max[1] + 0.2, 0.75], [lamp[0] - 0.3, lamp[1] + 0.25, roof + 0.05], 'file', -0.15),
+          way([machine.min[0] - 0.1, machine.max[1] + 0.1, 0.6], [report.max[0] + 0.1, report.min[1] - 0.1, 0.8], 'report'),
+          iso.callout({ to: has('function') ? [piece.max[0] - 0.05, piece.min[1] + 0.35, roof + 0.2] : [report.min[0], report.max[1] - 0.2, 0.2], text: caption, side: 'bottom', accent: true })
         ];
       }
     });
@@ -225,16 +236,16 @@
   const wordsHtml = ({ what, example, who }) => `<dl class="access__words">${[['Что проверяет', what], ['Пример', example], ['Кому поручить', who]]
     .map(([name, value]) => `<div><dt class="tag">${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 
-  // The frame is that of the scene «access»: a picture, a choice under it, words beside or below.
+  // The frame is that of the scene «access»: a choice, under it the picture and the words beside or below.
   function drawLevels({ legend, levels, start }, { state }) {
     state.level ||= start;
     const level = levels.find(({ id }) => id === state.level);
     if (!level) throw new Error(`tests-levels: no level "${state.level}"`);
     return `<div class="access access--beside"><div class="access__grid">
-      <div data-level-picture>${levelPicture(level)}</div>
       <fieldset class="access__switches"><legend class="tag">${esc(legend)}</legend>
         ${levels.map(({ id, name }) => `<label class="choice choice__label"><input class="check" type="radio" name="tests-level" value="${esc(id)}" data-key="level-${esc(id)}"${id === state.level ? ' checked' : ''}><span>${esc(name)}</span></label>`).join('')}
       </fieldset>
+      <div data-level-picture>${levelPicture(level)}</div>
       <div class="access__outcome" role="status" data-level-words>${wordsHtml(level)}</div>
     </div></div>`;
   }
@@ -244,9 +255,7 @@
       state.level = target.value;
       const level = levels.find(({ id }) => id === state.level);
       el.querySelector('[data-level-picture]').innerHTML = levelPicture(level);
-      const words = el.querySelector('[data-level-words]');
-      words.innerHTML = wordsHtml(level);
-      words.scrollIntoView({ block: 'nearest' }); // where not everything fits; otherwise nothing moves
+      el.querySelector('[data-level-words]').innerHTML = wordsHtml(level);
     });
   }
 
@@ -254,18 +263,17 @@
 
   const seenHtml = ({ note = '', ...code }) => `${note ? `<p>${note}</p>` : ''}${Course.lesson.codeHtml(code)}`;
 
-  const caseHtml = ({ id, steps, seen, cause, action }, isOpen) => `<div class="signs__case" role="tabpanel" id="signs-panel-${id}" aria-labelledby="signs-tab-${id}" data-case="${id}"${isOpen ? '' : ' hidden'}>
-      ${steps ? `<section class="signs__part"><h3 class="tag">Опыт</h3><ol class="signs__steps">${steps.map(text => `<li>${text}</li>`).join('')}</ol></section>` : ''}
+  const caseHtml = ({ steps, seen, cause, action }) => `${steps ? `<section class="signs__part"><h3 class="tag">Опыт</h3><ol class="signs__steps">${steps.map(text => `<li>${text}</li>`).join('')}</ol></section>` : ''}
       <section class="signs__part"><h3 class="tag">Что видно</h3>${seen.map(seenHtml).join('')}</section>
       <section class="signs__part"><h3 class="tag">Что случилось</h3><p>${cause}</p></section>
-      <section class="signs__part"><h3 class="tag">Что сделать</h3><p>${action}</p></section>
-    </div>`;
+      <section class="signs__part"><h3 class="tag">Что сделать</h3><p>${action}</p></section>`;
 
+  // One panel for all tabs: its contents are replaced, so the scrolling box around it learns about the new height.
   function drawSigns({ title, cases }, { state }) {
     state.open ||= cases[0].id;
     return panel({ title, pill: 'Имитация', look: 'signs' }, `<div class="signs__tabs" role="tablist" aria-label="Четыре случая">${cases.map(({ id, name }) => `<button class="signs__tab" type="button" role="tab" id="signs-tab-${id}"
-        aria-controls="signs-panel-${id}" aria-selected="${id === state.open}" tabindex="${id === state.open ? 0 : -1}" data-tab="${id}" data-key="tab-${id}">${esc(name)}</button>`).join('')}</div>
-      ${cases.map(item => caseHtml(item, item.id === state.open)).join('')}`);
+        aria-controls="signs-panel" aria-selected="${id === state.open}" tabindex="${id === state.open ? 0 : -1}" data-tab="${id}" data-key="tab-${id}">${esc(name)}</button>`).join('')}</div>
+      <div class="signs__case" role="tabpanel" id="signs-panel" aria-labelledby="signs-tab-${state.open}" data-case>${caseHtml(cases.find(({ id }) => id === state.open))}</div>`);
   }
 
   function mountSigns(el, { cases }, { state }) {
@@ -278,7 +286,9 @@
         tab.tabIndex = isOpen ? 0 : -1;
         if (isOpen) tab.focus({ preventScroll: true });
       }
-      for (const item of el.querySelectorAll('[data-case]')) item.hidden = item.dataset.case !== id;
+      const place = el.querySelector('[data-case]');
+      place.setAttribute('aria-labelledby', `signs-tab-${id}`);
+      place.innerHTML = caseHtml(cases.find(item => item.id === id));
     }
     const list = el.querySelector('[role=tablist]');
     list.addEventListener('click', ({ target }) => {

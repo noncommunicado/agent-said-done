@@ -39,7 +39,7 @@ function limit(promise, what, ms = TIMEOUT) {
 //   click(selector, { times, pause, after })   real clicks of a mouse at the middle of the element, or taps of a finger. The place
 //                               and the pause between them stay the same, whatever the page draws there meanwhile. after: how
 //                               long after the click before; Chrome is told these times (ms), nobody waits
-//   key(name)                   a real key: 'Enter', 'Space'
+//   key(name)                   a real key: 'Enter', 'Space', 'ArrowLeft', 'ArrowRight'
 //   choose(selector, file)      gives a file to a file field
 //   media(name)                 'print' or 'screen'
 //   print({ paper, margin })    the PDF; the margin is in inches, without it Chrome takes its own
@@ -158,8 +158,8 @@ async function withChrome(work) {
           await evaluate('new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())); })');
         },
         async key(name) {
-          const [key, text, windowsVirtualKeyCode] = { Enter: ['Enter', '\r', 13], Space: [' ', ' ', 32] }[name];
-          for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code: name, windowsVirtualKeyCode, ...(type === 'keyDown' ? { text } : {}) }, sessionId);
+          const [key, text, windowsVirtualKeyCode] = { Enter: ['Enter', '\r', 13], Space: [' ', ' ', 32], ArrowLeft: ['ArrowLeft', '', 37], ArrowRight: ['ArrowRight', '', 39] }[name];
+          for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code: name, windowsVirtualKeyCode, ...(type === 'keyDown' && text ? { text } : {}) }, sessionId);
         },
         async choose(selector, file) {
           const { root } = await send('DOM.getDocument', {}, sessionId);

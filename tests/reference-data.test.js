@@ -58,8 +58,8 @@ test('the date of the last check is a date', () => {
 
 const memo = id => Course.memos.find(item => item.id === id);
 
-test('there are four memos, each with a title, a line for the list, a text and its chapters', () => {
-  assert.deepEqual(ids(Course.memos), ['git', 'request', 'check', 'data']);
+test('there are five memos, each with a title, a line for the list, a text and its chapters', () => {
+  assert.deepEqual(ids(Course.memos), ['git', 'request', 'tests', 'check', 'data']);
   for (const { id, title, about, html, chapters } of Course.memos) {
     for (const value of [title, about, html]) assert.ok(value.trim(), id);
     assert.ok(chapters.length && chapters.every(chapter => ids(Course.outline).includes(chapter)), id);
@@ -94,6 +94,12 @@ const SAME = [
   ['request', 'ch06', 'Запусти скрипт на файле example.jsonl с вымышленными записями, другие логи не открывай. Покажи команду и её полный вывод.'],
   ['request', 'ch06', 'Не вставляйте реальные данные: строки логов, имена компьютеров и людей, адреса, пароли.'],
   ['request', 'ch06', 'Покажите запрос коллеге, который не знает задачи. Каждый вопрос укажет место, где агент стал бы гадать.'],
+  ['tests', 'tests', 'отдельный тест, без subTest'],
+  ['tests', 'tests', 'другие логи не открывай'],
+  ['tests', 'tests', 'тесты не проходят, остановись и расскажи, что пробовал.'],
+  ['tests', 'tests', 'пусть назовёт компьютер, ожидание и факт'],
+  ['tests', 'tests', 'при каждом запуске'],
+  ['tests', 'tests', 'так тест запускает скрипт'],
   ['check', 'ch07', 'ожидания определяете вы'],
   ['check', 'ch07', 'по числам она новее 5.2'],
   ['check', 'ch09', 'Рядом поставьте ожидание и факт.'],
@@ -171,6 +177,7 @@ test('memos and general links are found by the search and lead to their pages', 
   assert.ok(found('шаблон запроса').includes('#/memos/request'));
   for (const query of ['чеклист', 'чек-лист', 'чек-лист проверки', 'чеклиста']) assert.equal(found(query)[0], '#/memos/check', query);
   for (const query of ['ссылки', 'ссылка']) assert.equal(found(query)[0], '#/links', query);
-  assert.deepEqual(found('памятка').slice(0, 5), ['#/memos', '#/memos/git', '#/memos/request', '#/memos/check', '#/memos/data']);
+  assert.deepEqual(found('памятка').slice(0, 6), ['#/memos', '#/memos/git', '#/memos/request', '#/memos/tests', '#/memos/check', '#/memos/data']);
+  assert.ok(found('запросы на тесты').includes('#/memos/tests'));
   assert.ok(found('Pro Git').includes('#/links/pro-git'));
 });
