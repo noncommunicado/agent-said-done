@@ -68,8 +68,8 @@
       scene: {
         type: 'sorter',
         props: {
-          frames: [{ lines: ['Ниже', '5.2?'] }, { lines: ['Есть', 'в списке?'], accent: true, falls: 'да' }],
-          records: [{ name: 'PC-014', version: '5.1' }, { name: 'ADM-01', version: '5.1', stop: 2 }],
+          frames: [{ lines: ['Есть', 'в списке?'], accent: true, falls: 'да' }],
+          records: [{ name: 'PC-014', version: '5.1' }, { name: 'ADM-01', version: '5.1', stop: 1 }],
           list: { title: 'Список', rows: ['ADM-01'] }
         }
       }

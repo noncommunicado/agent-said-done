@@ -2,12 +2,12 @@
 // that nobody has pressed, and an empty tray for the report.
 // props: {
 //   expected: ['PC-011', 'PC-017']   the answer on the envelope
-//   captions: { records, expected, run, fact }
+//   captions: { expected, run, fact }
 // }
 (function (Course) {
   'use strict';
 
-  const DEFAULTS = { records: 'Записи', expected: 'Ожидание записано', run: 'Скрипт не запущен', fact: 'Отчёта нет' };
+  const DEFAULTS = { expected: 'Ожидание записано', run: 'Скрипт не запущен', fact: 'Отчёта нет' };
 
   function draw({ expected, captions = {} }, { iso, narrow }) {
     if (!expected?.length) throw new Error('expect: no expected answer');
@@ -29,28 +29,35 @@
         items: [
           stack, machine, props.tray(iso, at, { size, label: 'Отчёт', labelOn: 'x' }),
           iso.callout({ to: [from + 0.5, 0.75, machine.max[2] - 0.36], text: text.run, side: 'top' }),
-          narrow ? null : iso.callout({ to: [0.6, 0.7, 0.6], text: text.records, side: 'top' }),
           iso.callout({ to: [at[0] + size[0] / 2, at[1] + size[1], wall / 2], text: text.fact, side: 'bottom' })
         ]
       };
     }
 
-    // On a narrow stage the person stands behind the envelope and takes no room at its side.
-    function letter(at) {
-      const envelope = props.envelope(iso, at, { title: narrow ? '' : 'Жду в отчёте', rows: expected });
-      const [, deep] = envelope.max;
-      const size = iso.least(2.95, narrow ? 146 : 118);
-      const person = narrow ? props.person(iso, [at[0] - size * 0.12, (at[1] + deep) / 2 - size * 0.08, 0], { size })
-        : props.person(iso, [at[0] - 0.15, deep + size * 0.33, 0], { pose: 'show', size });
-      return { front: narrow ? deep + 0.2 : person.max[1] + 0.3, items: [person, envelope, iso.callout({ to: [envelope.max[0], deep - 0.15, 0.1], text: text.expected, accent: true, side: 'bottom' })] };
+    // The envelope stands on the ground and reaches the waist of the person who has sealed it. On a narrow stage it lies along
+    // the machine, under it on the paper; on a wide one it stands at the side.
+    function letter(front) {
+      const axis = narrow ? 'y' : 'x';
+      const rows = [expected.join(', ')];
+      const [long, , high] = props.envelope(iso, [0, 0, 0], { axis: 'y', rows }).max;
+      const at = narrow ? [iso.grid(34), front + high * 0.95, 0] : [0.7, front + 0.55, 0];
+      const envelope = props.envelope(iso, at, { axis, rows });
+      const size = Math.max(2.95, high / 0.44);
+      const person = narrow ? [at[0] - size * 0.165, at[1] + size * 0.165, 0] : [at[0] - size * 0.1, at[1] + long + size * 0.2, 0];
+      return {
+        envelope,
+        left: Math.min(person[0] - size * 0.15, -0.35),
+        front: Math.max(envelope.max[1], person[1] + size * 0.15) + 0.2,
+        items: [props.person(iso, person, { pose: 'work', size }), envelope, iso.callout({ to: narrow ? [at[0] + iso.grid(5), envelope.max[1], 0] : [envelope.max[0], at[1] + long - iso.grid(5), 0], text: text.expected, accent: true, side: 'bottom' })]
+      };
     }
 
     function items() {
       const script = run();
-      const [from, till] = narrow ? [-0.3, 0.9] : [-0.2, 1.6];
-      const paper = letter([narrow ? 0.4 : 0.7, script.front + (narrow ? 0.05 : 0.6), 0]);
+      const paper = letter(script.front);
+      const till = paper.envelope.max[0] + (narrow ? 0.2 : 0.5);
       return [
-        iso.sheet([[-0.35, -0.4], [script.right, -0.4], [script.right, script.front], [till, script.front], [till, paper.front], [from, paper.front], [from, script.front], [-0.35, script.front]].map(([x, y]) => [x, y, 0]), 'iso__ground'),
+        iso.sheet([[-0.35, -0.4], [script.right, -0.4], [script.right, script.front], [till, script.front], [till, paper.front], [paper.left, paper.front], [paper.left, script.front], [-0.35, script.front]].map(([x, y]) => [x, y, 0]), 'iso__ground'),
         script.items, paper.items
       ];
     }

@@ -66,7 +66,7 @@
   // ---------- A board on two legs with a sheet: a plan to agree with, a list of checks ----------
 
   // rows: [{ text, done }]: a box with the number of the row, or with a tick; text '' is plain writing.
-  // foot: a line under them, { text } with a ticked box on the right, or { text, lost: true }: only a dashed place for a stamp.
+  // foot: a line under them, { text, done } with a box on the right, ticked or still empty, or { text, lost: true }: only a dashed place for a stamp.
   // boardSize gives { width, height } of the board without its legs.
   const LEG = 0.62; // from the ground to the board
   const boardRow = iso => iso.lineHeight() * (iso.narrow ? 1.05 : 1.15);
@@ -107,7 +107,7 @@
             }).join(''),
             !foot ? '' : foot.lost ? pen.rect('gap', 16, last - row / 2 - 3, w - 32, row + 6, 5) + words(foot.text, w / 2, last, { strong: true })
               : pen.rect('accent', 14, last - row / 2 - 3, w - 28, row + 6, 5) + words(foot.text, iso.narrow ? 18 : 21, last, { strong: true, centred: false })
-                + pen.rect('paper', w - 38, last - half, 18, 2 * half, 3) + tick(pen, w - 38, last)
+                + pen.rect('paper', w - 38, last - half, 18, 2 * half, 3) + (foot.done ? tick(pen, w - 38, last) : '')
           ].join('');
         }
       })

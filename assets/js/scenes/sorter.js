@@ -5,7 +5,7 @@
 //   records: [{ name, version, outcome, stop, state, mark, lost, note }]
 //            name ('NetPult' by default), version (null: there is none), outcome: ok, failed;
 //            stop: the number of the frame that stops the record; none: it gets into the report;
-//            state 'struck': it must not be there; mark: ok, bad: a sign of the check;
+//            state 'struck': it must not be there, 'quiet': paler than the others; mark: ok, bad: a sign of the check;
 //            lost: { text, accent } it had to get into the report, its dashed outline stays there with this caption;
 //            note: { text, accent }: a caption of the record
 //   frames:  [{ lines, accent, off, wide, falls, note }]   lines: the question in one or two lines; off: nobody has put the frame there;
@@ -13,14 +13,14 @@
 //            falls: the answer that takes a record out of the report, 'нет' by default; note: a caption of the frame
 //   report, aside, asideMark                  words on the tray and on the box, aside is a list: lines for a box too short for one line on a narrow stage;
 //                                             asideMark 'ask': the box waits for a person
-//   list:    { title, rows }                  the list that the last frame looks into, stands on it
-//   expected: { title, rows }                 a notebook with the answer written before the run, a person stands by it
+//   list:    { title, rows }                  the list that the last frame looks into, screwed to its board
+//   expected: { title, rows }                 the answer written before the run: a notebook on a table, a person writes in it
 // }
 (function (Course) {
   'use strict';
 
   const MAX_FRAMES = 3;
-  const HEIGHT = { narrow: 380, wide: 540 }; // units: words keep their size, so the picture grows upwards
+  const HEIGHT = { narrow: 420, wide: 540 }; // units: words keep their size, so the picture grows upwards
 
   function check(records, frames) {
     const { length } = frames;
@@ -123,28 +123,40 @@
         return { at: [Math.min(left, free), depth + reach, 0], size: [long, inside, boxWall] };
       })() : null;
 
-      // An arrow with the answer on it.
-      const way = (begin, end, rise, word) => {
-        const arrow = iso.hop(begin, end, { rise, strong: true });
-        const [x, y, z] = arrow.middle;
-        return [arrow, props.nameplate(iso, [x, y, z + px(iso.lineHeight() / 2 + 2)], { text: word })];
+      // An arrow with the answer beside it. right and down: from the beginning of the arrow to the middle of the word's left edge, in units.
+      const way = (begin, end, rise, word, [right, down]) => {
+        const along = px(right + iso.measure(word, { strong: true }) / 2 + 7) / 1.732;
+        const tag = [begin[0] + along, begin[1] - along, begin[2] - px(down - iso.lineHeight() / 2 - 2)];
+        return [iso.hop(begin, end, { rise, strong: true }), props.nameplate(iso, tag, { text: word })];
       };
       const ways = [
-        ...inBox.map(({ stop, middle: x, y }) => way([middle(stop), depth, height + px(4)], [x, y, boxRest + tall + px(3)], 0, frames[stop].falls || 'нет')),
-        kept.some(({ state }) => state !== 'lost') && way([last + px(3), lane, height + page[1] * 0.55], [inTray[0].middle, depth * 0.45, rest + tall + px(4)], px(narrow ? 8 : 12), other(frames.at(-1).falls || 'нет'))
+        ...inBox.map(({ stop, middle: x, y }) => way([middle(stop), depth, height + px(4)], [x, y, boxRest + tall + px(3)], 0, frames[stop].falls || 'нет', narrow ? [5, 42] : [7, 54])),
+        kept.some(({ state }) => state !== 'lost') && way([last + px(3), lane, height + page[1] * 0.55], [inTray[0].middle, depth * 0.45, rest + tall + px(4)], px(narrow ? 8 : 12), other(frames.at(-1).falls || 'нет'), narrow ? [22, 14] : [46, 14])
       ];
 
-      // A list on the last frame, and the notebook with the answer in front of the beginning of the belt.
+      // The list hangs over the question on two bars that are screwed to the board.
       const sheet = list && (() => {
-        const board = props.notebook(iso, [0, 0, 0], { axis: 'y', ...list });
-        return props.notebook(iso, [middle(frames.length - 1) - board.max[0] / 2, depth - px(narrow ? 1 : 3), under + boards.at(-1).height], { axis: 'y', ...list });
+        const { max: [wide] } = props.notebook(iso, [0, 0, 0], { axis: 'y', ...list });
+        const [left, face, top] = [middle(frames.length - 1) - wide / 2, depth + px(narrow ? 1 : 3), under + boards.at(-1).height];
+        const [bar, over] = [px(narrow ? 5 : 7), px(narrow ? 5 : 7)];
+        const paper = props.notebook(iso, [left, face, top + px(2)], { axis: 'y', ...list });
+        return [paper, [0.05, 0.95].map(share => iso.prism({ at: [left + wide * share - bar / 2, paper.max[1] + px(1), top - over], size: [bar, px(3), 2 * over + px(2)], tone: 'dark', hatch: false }))];
       })();
-      const paper = expected && props.notebook(iso, [0, depth + reach, 0], { axis: 'y', ...expected });
-      const person = paper && !narrow && props.person(iso, [paper.min[0] - 0.75, depth + reach + 0.9, 0], { holds: 'pencil' });
+      // The answer is written before the run: a person with a pencil at a notebook on a table, in front of the belt.
+      const TALL = narrow ? 2.3 : 2.95;
+      const desk = expected && (() => {
+        const { max: [wide, , high] } = props.notebook(iso, [0, 0, 0], { axis: 'y', ...expected });
+        const top = TALL * 0.51 - high * 0.6;
+        const [left, near] = [px(narrow ? 44 : 30), depth + reach + px(narrow ? 6 : 14)];
+        const table = props.desk(iso, [left - px(8), near - px(8), 0], { size: [wide + px(16), px(narrow ? 24 : 36)], height: top });
+        // The tip of the pencil is half the height of the person to the right and up: it touches the left edge of the notebook.
+        const [u, v] = [left - near + (px(-1) - TALL * 0.5) / 0.866, left + near + 2 * (TALL * 0.536 - top - high * 0.5) + px(6)];
+        return { paper: props.notebook(iso, [left, near, top], { axis: 'y', ...expected }), table, person: props.person(iso, [(u + v) / 2, (v - u) / 2, 0], { pose: 'write', size: TALL }) };
+      })();
 
       const E = px(narrow ? 4 : 18); // the edge of the ground
       const right = tray.at[0] + tray.size[0] + E;
-      const besides = [box && [box.at[0], box.at[0] + box.size[0], box.at[1] + box.size[1]], paper && [paper.min[0] - (person ? 1.4 : 0), paper.max[0], paper.max[1] + (person ? 0.9 : 0)]].filter(Boolean).sort((a, b) => b[0] - a[0]);
+      const besides = [box && [box.at[0], box.at[0] + box.size[0], box.at[1] + box.size[1]], desk && [desk.person.min[0], desk.table.max[0], desk.person.max[1]]].filter(Boolean).sort((a, b) => b[0] - a[0]);
       const front = depth + E;
       const ground = [[-E, -E], [right, -E], [right, front], ...besides.flatMap(([a, b, deep]) => [[b + E, front], [b + E, deep + E], [a - E, deep + E], [a - E, front]]), [Math.min(-E, ...besides.map(([a]) => a - E)), front]];
 
@@ -155,7 +167,7 @@
         built.map(({ items: parts }) => parts), frames.map((_, i) => plain(i)),
         props.tray(iso, tray.at, { size: tray.size, label: report }), inTray.map(({ card }) => card),
         box && props.tray(iso, box.at, { size: box.size, label: asideLines, tone: 'paper', mark: asideMark }), inBox.map(({ card }) => card), ways,
-        sheet, paper, person,
+        sheet, desk && [desk.table, desk.paper, desk.person],
         frames.map(({ note }, i) => label(note, [middle(i), depth + px(4), under + boards[i].height], 'top')),
         inTray.map(({ note, middle: x }) => label(note, [x, depth, 0], 'bottom')),
         inBox.map(({ note, middle: x }) => label(note, [x, box.at[1] + inside, 0], 'bottom'))
