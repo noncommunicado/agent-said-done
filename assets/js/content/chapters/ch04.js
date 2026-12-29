@@ -126,13 +126,6 @@
 
   // ---------- The chapter ----------
 
-  // The project folder and its copy in the snapshot: the same three files.
-  const FILES = ['.py', '.md', '.txt'];
-  const folder = (id, x, tone, text, accent) => [
-    { id, at: [x, 0, 0], size: [1.6, 4.1, 0.2], tone: 'dark', text, side: accent ? 'bottom' : 'top', accent },
-    ...FILES.map((label, i) => ({ id: `${id}${label}`, at: [x + 0.2, 0.2 + i * 1.25, 0.2], size: [1.2, 1.2, 0.35], tone, label }))
-  ];
-
   Course.addChapter({
     id: 'ch04',
     number: 4,
@@ -144,12 +137,8 @@
         body: `<p>Что показывать агенту, вы решили. Теперь вернём скрипт, который он испортил. Для этого есть <a data-term="git">Git</a>, программа, которая хранит историю папки.</p>
           <p>По вашей команде Git запоминает файлы проекта такими, какие они сейчас. Это <a data-term="commit">снимок</a> (commit). Папка вместе с историей называется <a data-term="repository">репозиторием</a> (repository).</p>`,
         scene: {
-          type: 'blocks',
-          props: {
-            title: 'Снимок хранит все файлы папки',
-            blocks: [...folder('now', 0, 'paper', 'Папка сейчас', false), ...folder('commit', 3.6, 'accent', 'Снимок: те же файлы', true)],
-            links: [{ from: 'now.md', to: 'commit.md', accent: true }]
-          }
+          type: 'snapshot',
+          props: { files: ['.py', '.md', '.txt'], now: 'Папка сейчас', photo: 'Снимок: те же файлы' }
         }
       },
       {
@@ -166,10 +155,13 @@
         body: `<p>Правку можно попробовать в стороне. Для этого от снимка отводят <a data-term="branch">ветку</a> (branch), отдельную дорожку со своими снимками.</p>
           <p>Основная лента при этом не меняется. Если проба удалась, ветку вливают в основную ленту. Если нет, ветку удаляют. Агенту удобно давать задачу именно на ветке.</p>`,
         scene: {
-          type: 'timeline',
+          type: 'branches',
           props: {
-            snapshots: [{ id: '4a79', text: 'Основная лента' }, { id: 'b310' }, { id: '0e52' }],
-            branch: { from: 1, snapshots: [{ id: '91fb', accent: true }, { id: '2c07', accent: true }], text: 'Ветка для пробы' }
+            title: 'От основной ветки отходит ветка для пробы, на ней работает агент',
+            main: [{ caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok', wide: true }],
+            branch: { after: 1, photos: [{ caption: 'проба 1', mark: 'ask', accent: true }, { caption: 'проба 2', mark: 'ask', accent: true, wide: true }] },
+            worker: true,
+            notes: { main: 'Основная ветка не меняется', branch: 'Ветка для пробы' }
           }
         }
       },
@@ -220,11 +212,11 @@
           explain: 'Первая возвращает файл к последнему снимку, если после правки вы не делали <code class="keep">git add</code>. Вторая берёт файл из снимка 0e52. Номера покажет <code class="keep">git log --oneline</code>.'
         },
         scene: {
-          type: 'timeline',
+          type: 'restore',
           props: {
-            snapshots: [{ id: 'b310' }, { id: '0e52', text: 'Работает', accent: true }, { id: '534a', text: 'После агента', dim: true }],
-            back: 2,
-            backText: 'git restore'
+            photos: [{ caption: 'до агента', mark: 'ok' }, { caption: 'после агента', broken: true }],
+            files: ['.py', '.md', '.txt'],
+            notes: { photo: 'Прежний снимок', file: 'Файл вернули в папку' }
           }
         }
       },
@@ -234,10 +226,13 @@
           <p>Коллега читает тот же diff и пишет замечания. Свежий взгляд замечает то, что вы пропустили.</p>`,
         note: 'Что можно отправлять на сервер и кто проверяет, решают правила вашей компании.',
         scene: {
-          type: 'timeline',
+          type: 'branches',
           props: {
-            snapshots: [{ id: 'b310', text: 'Основная лента' }, { id: '0e52' }, { id: '8e35', text: 'Правка принята' }],
-            branch: { from: 1, snapshots: [{ id: '6d18' }], text: 'Ваша ветка', merge: 'Проверка коллеги' }
+            title: 'Коллега проверяет правку на вашей ветке, и она попадает в основную ветку',
+            main: [{ caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok' }, { caption: 'правка принята', mark: 'ok' }],
+            branch: { after: 1, photos: [{ caption: 'ваша правка', accent: true }] },
+            review: true,
+            notes: { main: 'Основная ветка', branch: 'Ваша ветка', review: 'Проверка коллеги' }
           }
         }
       },

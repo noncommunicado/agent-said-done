@@ -71,7 +71,14 @@
     ['Снимок папки', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'работает', id: '4a79' })],
     ['Снимок сломанной папки, под акцентом', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'после агента', id: '0e52', broken: true, accent: true })],
     ['Снимка ещё нет', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'новый', empty: true })],
-    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items]
+    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items],
+
+    ['Папка с тремя файлами, один под акцентом', (iso, p) => p.project(iso, [1.6, 0.6, 0], { files: [{ name: '.py', accent: true }, { name: '.md' }, { name: '.txt' }] })],
+    ['Папка с файлами смотрит влево', (iso, p) => p.project(iso, [0.6, 1.6, 0], { axis: 'y', files: [{ name: '.py' }, { name: '.md' }, { name: '.txt' }] })],
+    ['Большой снимок папки', (iso, p) => p.print(iso, [1.8, 0.6, 0], { files: [{ name: '.py' }, { name: '.md' }, { name: '.txt' }] })],
+    ['Фотоаппарат сзади', (iso, p) => p.cameraBack(iso, [1.6, 1, 0], { size: 1.5, height: 0.9 })],
+    ['Турникет: открыт и закрыт', (iso, p) => [p.turnstile(iso, [0.4, 1.8, 0], { open: true }), p.turnstile(iso, [2.2, 0.4, 0])]],
+    ['Стопки монет: 5 и 10', (iso, p) => [p.coins(iso, [0.6, 2, 0]), p.coins(iso, [2, 0.6, 0], { count: 10, accent: true })]]
   ];
 
   if (typeof document === 'undefined') return;

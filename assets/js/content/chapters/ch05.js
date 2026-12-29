@@ -108,14 +108,8 @@
         body: `<p>Скрипт снова работает. Чтобы понять, что он делает, не нужно знать каждое слово в коде. Вспомните проходную: вы показываете пропуск, охранник сверяет его со списком, турникет открывается или нет.</p>
           <p>В скрипте ищите те же три места: <a data-term="input">вход</a> (input), <a data-term="condition">условие</a> (condition) и <a data-term="output">выход</a> (output).</p>`,
         scene: {
-          type: 'gate',
-          props: {
-            input: 'Вход',
-            conditions: [{ text: 'Условие', accent: true }],
-            records: [{ text: 'Да' }, { text: 'Нет', stop: 1 }],
-            report: 'Выход',
-            aside: 'Запись не прошла'
-          }
+          type: 'checkpoint',
+          props: { records: [{ version: '5.1' }, { version: '5.1' }], question: ['Ниже', '5.2?'], report: 'Отчёт', places: ['Вход', 'Условие', 'Выход'] }
         }
       },
       {
@@ -172,16 +166,8 @@
           explain: 'Вторая строка превращает части версии в числа: из <code>5.10</code> получается <code>(5, 10)</code>.'
         },
         scene: {
-          type: 'blocks',
-          props: {
-            title: 'Версии\u00a05.10 и 5.2 по частям: высота столбика равна числу',
-            blocks: [
-              { id: 'new-1', at: [0, 0, 0], size: [1.1, 1.1, 1.25], label: '5', text: `Версия${NB}5.10`, side: 'top' },
-              { id: 'new-2', at: [2, 0, 0], size: [1.1, 1.1, 2.5], tone: 'accent', label: '10', text: `10 больше${NB}2`, side: 'top', accent: true },
-              { id: 'old-1', at: [0, 2.4, 0], size: [1.1, 1.1, 1.25], label: '5', text: `Версия${NB}5.2`, side: 'bottom' },
-              { id: 'old-2', at: [2, 2.4, 0], size: [1.1, 1.1, 0.5], label: '2' }
-            ]
-          }
+          type: 'version-parts',
+          props: { left: [5, 10], right: [5, 2], notes: { left: `Версия${NB}5.10`, right: `Версия${NB}5.2`, larger: `10 больше${NB}2` } }
         }
       },
       {
@@ -225,16 +211,8 @@
           <p>Поэтому первым делом попросите агента добавить чтение из файла. Условия останутся прежними, а проверите вы их на вымышленных записях, без доступа к ELK.</p>`,
         note: 'До этого спросите ответственного за защиту данных, можно ли показать агенту код: в нём бывают адреса серверов и ключи.',
         scene: {
-          type: 'blocks',
-          props: {
-            title: 'Скрипт читает записи из файла, а не из ELK',
-            blocks: [
-              { id: 'elk', at: [0, 0, 0], size: [1.4, 1.4, 1.1], tone: 'dark', label: 'ELK', text: 'Реальные логи', side: 'top' },
-              { id: 'file', at: [0, 2.8, 0], size: [1.5, 1.5, 0.4], tone: 'accent', label: 'Файл', text: 'Вымышленные записи', side: 'bottom', accent: true },
-              { id: 'script', at: [3.3, 0, 0], size: [1.8, 4.3, 0.6], label: 'Скрипт', text: 'Условия те же', side: 'top' }
-            ],
-            links: [{ path: [[1.5, 0.7], [2.6, 0.7]], dashed: true }, { path: [[1.6, 3.55], [2.6, 3.55]], accent: true }]
-          }
+          type: 'source',
+          props: { file: 'Файл', notes: { elk: 'Реальные логи', file: 'Вымышленные записи', plug: 'ELK отключён' } }
         }
       },
       {
