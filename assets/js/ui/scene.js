@@ -23,7 +23,7 @@
   const LEADER = 26; // the shortest distance between the picture and a row of plates
   const ROW = 50; // what a picture gets of the room for a row of plates that it does not have
   const LINE = 1.3;
-  const DOT = 13; // radius of a numbered point
+  const DOT = 14; // radius of a numbered point
   // From the middle of a line of letters down to the line they stand on. dominant-baseline would do it in one word,
   // but Safari does not pass it on to the lines of a text, and on an iPhone every label stood above its place.
   const TO_BASELINE = '0.35em';

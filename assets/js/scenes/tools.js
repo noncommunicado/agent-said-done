@@ -39,7 +39,7 @@
           return thing === 'start' ? startKey(iso, at, part) : paperWith(iso, at, part, thing);
         }),
         tools.map(({ missing }, i) => missing && noSheet(iso, [(i + 0.5) * place, 0.1, top], missing, part)),
-        tools.map(({ result, accent = false }, i) => result && iso.callout({ to: [(i + 0.5) * place, deep, top - board], text: result, accent, side: 'bottom' }))
+        tools.map(({ result, accent = false }, i) => result && iso.callout({ to: [(i + 0.5) * place, deep, top - board - (narrow ? px(18) : 0)], text: result, accent, side: 'bottom' }))
       ];
     }
 

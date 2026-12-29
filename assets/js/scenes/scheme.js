@@ -7,7 +7,8 @@
 //          at: the place on a wide stage, from 1; small: the place on a phone, one under another by default (false: not there)
 //          tone: paper, dark, accent, ghost (something that is not there), plain (only words); icon: agent, person, file, base, lock, tool
 //   zones: [{ around: [ids], text, accent, dashed }]   a frame around blocks with its name on the upper edge
-//   links: [{ from, to, text, accent, dashed, both, side, small }]   side: -1 or 1 moves one of two parallel arrows aside; small: false: not on a phone
+//   links: [{ from, to, text, accent, dashed, both, side, small }]   side: -1 or 1 moves one of two parallel arrows aside;
+//          small: false: not on a phone; 'around': on a phone it goes round the blocks, as every arrow does that has a block in its way
 //   every: all links that this place will ever show, for a scheme that changes: the blocks stay where they are
 // }
 (function (Course) {
@@ -18,7 +19,9 @@
   const EDGE = 8;
   const DEPTH = 5; // of a block: it stands out of the paper a little, like the solids of the other drawings
   const PAD = { x: 14, y: 11 };
+  const TIGHT = 9; // the padding at the sides where a wide font leaves no room
   const AIR = 11; // between the words on an arrow and what stands beside them
+  const GUTTER = 24; // on a phone: the way at the right edge for the arrows that go round the blocks
 
   // Signs in a square of 26 around (0, 0).
   const ICONS = {
@@ -55,9 +58,12 @@
     const byId = new Map(placed.map(node => [node.id, node]));
     const isBetween = (from, to) => narrow && placed.some(({ id, place }) => id !== from.id && id !== to.id && place[0] === from.place[0]
       && place[1] > Math.min(from.place[1], to.place[1]) && place[1] < Math.max(from.place[1], to.place[1]));
-    const here = list => list.filter(({ from, to, small: isSmall }) => byId.has(from) && byId.has(to) && !(narrow && isSmall === false) && !isBetween(byId.get(from), byId.get(to)));
+    const here = list => list.filter(({ from, to, small: isSmall }) => byId.has(from) && byId.has(to) && !(narrow && isSmall === false));
+    const goesAround = ({ from, to, small: way }) => narrow && (way === 'around' || isBetween(byId.get(from), byId.get(to)));
     const linksHere = here(links);
-    const linksEver = here(every);
+    const aroundEver = here(every).filter(goesAround);
+    const linksEver = here(every).filter(item => !goesAround(item));
+    const gutter = aroundEver.length ? GUTTER : 0;
 
     const span = ([c, r, w = 1, h = 1]) => ({ c, r, w, h, right: c + w - 1, bottom: r + h - 1 });
     const columns = Math.max(...placed.map(({ place }) => span(place).right));
@@ -96,10 +102,13 @@
     const [atLeft, atRight] = [frames.some(({ c }) => c === 1), frames.some(({ right }) => right === columns)];
     const left = EDGE + (atLeft || (narrow && atRight) ? RIM : 0);
     const sumOf = list => list.reduce((sum, value) => sum + value, 0);
-    const wideAll = width - left - EDGE - (atRight || (narrow && atLeft) ? RIM : 0) - DEPTH;
-    const asideOf = ({ icon }) => (icon ? 36 : 0);
-    const words = Array.from({ length: columns }, (_, i) => Math.max(0, ...placed.filter(({ place }) => span(place).c === i + 1 && span(place).w === 1)
-      .map(node => 2 * PAD.x + Math.max(longest(node.title || '', STRONG) + asideOf(node), ...(node.lines || []).map(text => longest(text))))));
+    const wideAll = width - left - EDGE - gutter - (atRight || (narrow && atLeft) ? RIM : 0) - DEPTH;
+    const needOf = (pad, sign) => Array.from({ length: columns }, (_, i) => Math.max(0, ...placed.filter(({ place }) => span(place).c === i + 1 && span(place).w === 1)
+      .map(node => 2 * pad + Math.max(longest(node.title || '', STRONG) + (node.icon ? sign : 0), ...(node.lines || []).map(text => longest(text))))));
+    // A wide font may need more than there is: then the padding shrinks, and after it the signs go, but never the words.
+    const looks = [[PAD.x, 36], [TIGHT, 34], [TIGHT, 0]].map(([pad, sign]) => ({ pad, sign, words: needOf(pad, sign) }));
+    const { pad: padX, sign, words } = looks.find(look => sumOf(look.words) + sumOf(needsX) <= wideAll) || looks.at(-1);
+    const iconOf = ({ icon }) => (sign ? icon : '');
     // The name of a frame around one column stands in one line when there is room for that.
     const names = words.map((value, i) => Math.max(value, ...frames.filter(({ c, right }) => c === i + 1 && right === c).map(({ text }) => iso.measure(text, STRONG) - DEPTH)));
     const least = sumOf(names) + sumOf(needsX) <= wideAll ? names : words;
@@ -112,15 +121,15 @@
     const startOf = column => left + shares.slice(0, column - 1).reduce((sum, share, i) => sum + share + gapsX[i], 0);
 
     // Titles of one row stand on one line: a sign beside one of them makes all of them as high.
-    const hasSign = r => placed.some(({ place, icon }) => icon && span(place).r === r && span(place).h === 1);
+    const hasSign = r => placed.some(node => iconOf(node) && span(node.place).r === r && span(node.place).h === 1);
     const lay = node => {
       const { c, r, h, right } = span(node.place);
       const wide = startOf(right) + shares[right - 1] - startOf(c);
-      const room = wide - 2 * PAD.x;
-      const aside = asideOf(node);
+      const room = wide - 2 * padX;
+      const aside = iconOf(node) ? sign : 0;
       const head = node.title ? iso.wrap(node.title, room - aside, STRONG) : [];
       const body = (node.lines || []).flatMap(text => iso.wrap(text, room));
-      const headTall = Math.max(head.length * row, node.icon || (h === 1 && hasSign(r)) ? 28 : 0);
+      const headTall = Math.max(head.length * row, iconOf(node) || (h === 1 && hasSign(r)) ? 28 : 0);
       return { wide, head, body, aside, headTall, tall: headTall + (body.length ? body.length * small + 5 : 0) + 2 * PAD.y };
     };
     const sizes = new Map(placed.map(node => [node.id, lay(node)]));
@@ -136,6 +145,7 @@
     // Heights of the rows; a frame that begins or ends at a row adds room for its edge and its name.
     const isTop = r => frames.some(frame => frame.r === r);
     const isBottom = r => frames.some(({ bottom }) => bottom === r);
+    const wordsAround = aroundEver.filter(({ text }) => text).map(item => ({ ...item, gap: Math.min(...[item.from, item.to].map(id => span(byId.get(id).place).bottom)) - 1 }));
     const gapsY = Array.from({ length: rows - 1 }, (_, i) => {
       const through = linksEver.filter(({ from, to }) => {
         const [a, b] = [span(byId.get(from).place), span(byId.get(to).place)].sort((one, other) => one.r - other.r);
@@ -143,7 +153,8 @@
       });
       const words = Math.max(0, ...through.filter(({ from, to, text }) => text && Math.min(span(byId.get(from).place).bottom, span(byId.get(to).place).bottom) < Math.max(span(byId.get(from).place).r, span(byId.get(to).place).r))
         .map(({ text }) => uprightWords(text).length));
-      const need = words ? Math.max(words * small + 2 * AIR, 44) : !through.length ? 18 : linksEver.some(({ both }) => both) ? 40 : 30;
+      const beside = wordsAround.filter(({ gap: at }) => at === i).length ? small + 2 * AIR : 0; // the words of an arrow that goes round
+      const need = words ? Math.max(words * small + 2 * AIR, 44) : Math.max(beside, !through.length ? 18 : linksEver.some(({ both }) => both) ? 40 : 30);
       return (narrow ? need : Math.max(gap[1], words ? need : 0)) + (isBottom(i + 1) || isTop(i + 2) ? DEPTH : 0);
     });
     const heights = Array.from({ length: rows }, (_, i) => Math.max(0, ...placed.filter(({ place }) => span(place).r === i + 1 && span(place).h === 1).map(({ id }) => sizes.get(id).tall)));
@@ -177,7 +188,8 @@
     const say = (lines, x, top, name, height = row) => `<text class="${name}">${lines.map((text, i) => `<tspan x="${num(x)}" y="${num(top + (i + 0.5) * height)}" dy="${iso.TO_BASELINE}">${esc(text)}</tspan>`).join('')}</text>`;
 
     const block = node => {
-      const { id, tone = 'paper', icon, place } = node;
+      const { id, tone = 'paper', place } = node;
+      const icon = iconOf(node);
       const { x, y: top, width: wide, height } = boxes.get(id);
       const { head, body, aside, headTall, tall } = sizes.get(id);
       // Blocks beside each other begin at one height; a tall one and one with nothing but a sign and a name have their words in the middle.
@@ -186,9 +198,9 @@
       return `<g class="scheme__block scheme__block--${tone}">
         ${isSolid(node) ? `<rect class="scheme__side" x="${num(x + DEPTH)}" y="${num(top + DEPTH)}" width="${num(wide)}" height="${num(height)}" rx="9"/>` : ''}
         <rect class="scheme__face" data-plate x="${num(x)}" y="${num(top)}" width="${num(wide)}" height="${num(height)}" rx="9"/>
-        ${icon ? `<g transform="translate(${num(x + PAD.x + 13)} ${num(start + headTall / 2)})">${ICONS[icon]}</g>` : ''}
-        ${head.length ? say(head, x + PAD.x + aside, start + (headTall - head.length * row) / 2, 'scheme__title') : ''}
-        ${body.length ? say(body, x + PAD.x, start + headTall + 5, 'scheme__line', small) : ''}
+        ${icon ? `<g transform="translate(${num(x + padX + 13)} ${num(start + headTall / 2)})">${ICONS[icon]}</g>` : ''}
+        ${head.length ? say(head, x + padX + aside, start + (headTall - head.length * row) / 2, 'scheme__title') : ''}
+        ${body.length ? say(body, x + padX, start + headTall + 5, 'scheme__line', small) : ''}
       </g>`;
     };
 
@@ -213,7 +225,25 @@
       return [reach(a, outer(from, to)), reach(b, outer(to, from))];
     };
 
-    const link = ({ from, to, text = '', accent = false, dashed = false, both = false, side = 0 }) => {
+    // Round the blocks that stand between two others: out at the right, along the edge of the drawing and back in.
+    // Arrows with a common end share the way there.
+    const around = ({ from, to, text = '', accent = false, dashed = false, both = false }) => {
+      const [a, b] = [boxes.get(from), boxes.get(to)];
+      const lane = width - EDGE;
+      const [start, finish] = [a, b].map(box => [box.x + box.width + DEPTH, box.y + box.height / 2]);
+      const points = [[start[0] + (both ? 4 : 2), start[1]], [lane, start[1]], [lane, finish[1]], [finish[0] + 4, finish[1]]];
+      const upper = a.y < b.y ? from : to;
+      const { r, h } = span(byId.get(upper).place);
+      const wide = iso.measure(text);
+      const top = tops[r + h - 2] + heights[r + h - 2] + DEPTH;
+      return `<g class="scheme__link${accent ? ' scheme__link--accent' : ''}${dashed ? ' scheme__link--dashed' : ''}">
+        <path d="M${points.map(([px, py]) => `${num(px)} ${num(py)}`).join('L')}"/><path class="scheme__head" d="${arrow(points[2], points[3], false)}${both ? arrow(points[1], points[0], false) : ''}"/>
+        ${text ? say([text], lane - AIR - wide / 2, (top + tops[r + h - 1] - small) / 2, 'scheme__word', small) : ''}</g>`;
+    };
+
+    const link = item => {
+      if (goesAround(item)) return around(item);
+      const { from, to, text = '', accent = false, dashed = false, both = false, side = 0 } = item;
       const [a, b] = [boxes.get(from), boxes.get(to)];
       const [away, near] = edgesOf(from, to);
       const common = (start, long) => [Math.max(a[start], b[start]), Math.min(a[start] + a[long], b[start] + b[long])];
@@ -229,7 +259,7 @@
         middle = right ? (away.right + near.x) / 2 : (near.right + away.x) / 2;
       } else if (last - first > 10) {
         // On a phone the names of the frames stand at the left, so an arrow with words goes right of the middle, and never through a name.
-        const wished = narrow && (side || text) ? first + (last - first) * (side < 0 ? 0.66 : side > 0 ? 0.77 : 0.7) : (first + last) / 2 + side * Math.min(60, (last - first) / 4);
+        const wished = narrow && wordsAround.length && !text ? first + (last - first) * 0.3 : narrow && (side || text) ? first + (last - first) * (side < 0 ? 0.66 : side > 0 ? 0.77 : 0.7) : (first + last) / 2 + side * Math.min(60, (last - first) / 4);
         const [upper, lower] = down ? [from, to] : [to, from];
         const names = frames.filter(frame => holds(frame, lower) && !holds(frame, upper)).map(({ nameEnd }) => nameEnd + 12 + (side > 0 ? 28 : 0));
         // The words stay inside the drawing: an arrow with words on its left does not come closer to the edge than they need.
@@ -258,7 +288,7 @@
     const said = [desc, ...placed.map(({ title: name = '', lines = [] }) => [name, ...lines].filter(Boolean).join(': ')), ...linksHere.filter(({ text }) => text).map(({ from, to, text }) => `${byId.get(from).title || from} → ${byId.get(to).title || to}: ${text}`)].filter(Boolean).join('; ');
     return `<svg class="art scheme${narrow ? ' art--narrow' : ''}" viewBox="0 0 ${width} ${Math.ceil(total)}" role="img" aria-labelledby="${id}-title" aria-describedby="${id}-desc">
       <title id="${id}-title">${esc(title)}</title><desc id="${id}-desc">${esc(said)}</desc>
-      ${frames.map(frameSvg).join('')}${linksHere.map(link).join('')}${placed.map(block).join('')}</svg>`;
+      ${frames.map(frameSvg).join('')}${[...linksHere].sort((one, other) => Number(!!one.accent) - Number(!!other.accent)).map(link).join('')}${placed.map(block).join('')}</svg>`;
   }
 
   Course.scene.register('scheme', draw);

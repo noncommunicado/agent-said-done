@@ -119,7 +119,7 @@
               { id: 'ask', at: [2, 2], small: [1, 3], tone: 'dark', title: 'Спросить', lines: ['Список полей', 'Рабочий скрипт'] },
               { id: 'no', at: [3, 2], small: [1, 4], tone: 'accent', icon: 'lock', title: 'Нельзя', lines: ['Реальные логи', 'Пароли и ключи'] }
             ],
-            links: [{ from: 'what', to: 'yes', small: false }, { from: 'what', to: 'ask' }, { from: 'what', to: 'no', accent: true }]
+            links: [{ from: 'what', to: 'yes', small: 'around' }, { from: 'what', to: 'ask' }, { from: 'what', to: 'no', accent: true }]
           }
         }
       },

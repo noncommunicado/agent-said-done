@@ -315,14 +315,15 @@ kbd { padding: 0 var(--space-4); border: 1px solid var(--control-line); border-r
 
 /* The guide to the site */
 .tour { width: min(var(--tour-width), calc(100vw - var(--space-32))); }
-.tour > .dialog__body { grid-template-rows: auto minmax(var(--tour-words-narrow), auto) auto; }
-@media (min-width: 45em) { .tour > .dialog__body { grid-template-rows: auto minmax(var(--tour-words), auto) auto; } }
+.tour > .dialog__body { grid-template-rows: repeat(3, max-content); } /* large text scrolls, the rows do not shrink onto each other */
 .tour__picture { display: grid; align-items: center; min-height: var(--tour-picture); }
 .tour__map { display: block; width: 100%; max-width: var(--tour-map); margin-inline: auto; }
-.tour__words { display: grid; gap: var(--space-8); align-content: start; }
+.tour__words { display: grid; gap: var(--space-8); align-content: start; min-height: var(--tour-words-narrow); }
+@media (min-width: 45em) { .tour__words { min-height: var(--tour-words); } }
 .tour__words h2 { outline: none; }
 .tour__list { display: grid; gap: var(--space-4); padding-left: var(--space-24); list-style: decimal; }
-.tour__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.tour__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); }
+@media (min-width: 20em) { .tour__foot > .actions { flex-wrap: nowrap; margin-left: auto; } } /* «Назад» and «Дальше» stay together */
 .tour__box { fill: var(--raised); stroke: var(--line); }
 .tour__box--page { fill: var(--bg); }
 .tour__box--on { fill: var(--card); stroke: var(--accent-text); stroke-width: var(--art-stroke-path); }
@@ -340,7 +341,7 @@ path.tour__line:not([class*="--"]) { stroke-width: var(--art-stroke-path); }
 .tour__check { fill: none; stroke: var(--control-line); }
 .tour__check--on { fill: var(--accent); stroke: none; }
 .tour__dot { fill: var(--accent-text); }
-.tour__number { fill: var(--bg); font-size: var(--size-md); font-weight: var(--weight-strong); text-anchor: middle; }
+.tour__number { fill: var(--bg); font-size: var(--art-text); font-weight: var(--weight-strong); text-anchor: middle; }
 .tour__agent { display: grid; gap: var(--space-12); }
 .tour__agent .agent-switch { grid-auto-columns: minmax(0, 1fr); }
 .tour__sample { display: grid; gap: var(--space-4); padding: var(--space-12) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); min-height: var(--tour-sample); align-content: start; }
@@ -426,6 +427,7 @@ path.tour__line:not([class*="--"]) { stroke-width: var(--art-stroke-path); }
 .check:checked::before { content: ""; width: 70%; height: 70%; background: var(--on-accent); clip-path: polygon(12% 48%, 0 62%, 38% 98%, 100% 20%, 86% 8%, 36% 70%); }
 
 .sorting__row { display: grid; gap: var(--space-8); padding: var(--space-12); }
+@media (max-width: 22em) { .sorting__row { padding-inline: var(--space-8); } .sorting .segment span:last-child { padding-inline: 0; } } /* «Догадывается» in a third of a small phone */
 .sorting__text { line-height: var(--leading-snug); }
 .segments { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--space-4); }
 .segment { position: relative; display: grid; cursor: pointer; } /* relative: the hidden radio must not stretch the page */
@@ -719,6 +721,7 @@ path.tour__line:not([class*="--"]) { stroke-width: var(--art-stroke-path); }
 .agent-switch { grid-auto-columns: auto; }
 .agent-switch .segment span:last-child { padding-inline: var(--space-12); white-space: nowrap; }
 .facts .agent-switch .segment span:last-child { padding-inline: var(--space-8); }
+@media (max-width: 22em) { .facts .agent-switch { grid-auto-flow: row; } } /* the name «Claude Code» is wider than half of the card */
 @media (min-width: 56.25em) { .facts .agent-switch .segment span:last-child { min-height: var(--space-32); } }
 .agent-pick { display: grid; gap: var(--space-8); }
 .agent-pick__label { color: var(--muted); font-size: var(--size-sm); white-space: nowrap; }
@@ -764,7 +767,7 @@ path.tour__line:not([class*="--"]) { stroke-width: var(--art-stroke-path); }
   .talk > :not(.talk__reply) { grid-column: 1; }
   .talk > .talk__steps, .talk > .task__shortcut, .talk > .talk__jump { grid-column: 1 / -1; }
   .talk > .talk__reply { grid-column: 2; grid-row: 2 / span 3; }
-  .talk > .talk__reply--now { position: sticky; top: 0; }
+  @media (min-width: 56.25em) and (min-height: 30em) { .talk > .talk__reply--now { position: sticky; top: 0; } } /* only where the stage scrolls: on a page it would slide under the header */
   .talk__option { font-size: var(--size-sm); }
 }
 @container (min-width: 50rem) {
@@ -967,7 +970,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 }
 @container (min-width: 38rem) {
   /* One record is one line; the names of the fields stand above the first one. */
-  .catch__row { grid-template-columns: var(--space-16) minmax(0, 9fr) minmax(0, 11fr) minmax(0, 9fr) minmax(0, 16fr) auto; gap: var(--space-8); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); }
+  .catch__row { grid-template-columns: var(--space-16) minmax(0, 9fr) minmax(0, 11fr) minmax(0, 9fr) minmax(0, 16fr) auto; gap: var(--space-8) var(--space-4); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); }
   .catch__number { grid-row: auto; align-self: end; padding-bottom: var(--space-12); }
   .catch__number span { display: none; }
   .catch__remove { grid-row: auto; grid-column: auto; }
@@ -981,13 +984,18 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 /* Scene «access»: the tools of the agent under a picture, and what they give */
 .access { container-type: inline-size; }
 .access__grid { display: grid; gap: var(--space-12); }
-.access .art { max-width: var(--scene-narrow-width); margin-inline: auto; }
+.access .art { margin-inline: auto; }
+.access .art--narrow { max-width: var(--scene-narrow-width); }
+.access__tall { display: none; }
 @media (min-width: 56.25em) and (min-height: 30em) { .access .art { max-height: var(--outcome-art); } }
 .access__switches { display: grid; gap: var(--space-8); min-width: 0; padding: 0; border: 0; }
 .access__switches > legend { padding: 0; margin-bottom: var(--space-4); }
 .access__list { display: grid; gap: var(--space-4); }
 .access__outcome { padding-top: var(--space-12); border-top: 1px solid var(--line); font-size: var(--size-sm); line-height: var(--leading-snug); }
 .access__words { display: grid; gap: var(--space-12); }
+@container (min-width: 28rem) {
+  .access:not(.access--beside) .access__switches { grid-template-columns: repeat(3, auto); gap: var(--space-4); font-size: var(--size-sm); } /* as wide as their words */
+}
 @container (min-width: 32rem) {
   .access__switches, .access__words { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .access__switches { font-size: var(--size-sm); }
@@ -998,7 +1006,9 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
      Below 30em the page has one column and scrolls: there the words stay right under the switches. */
   @media (min-height: 30em) and (max-height: 47.499em) {
     .access__grid { grid-template: "picture outcome" minmax(var(--outcome-beside-min), auto) "switches switches" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
-    .access .art { max-height: none; }
+    .access .art { max-height: var(--outcome-beside-art); }
+    .access__wide { display: none; }
+    .access__tall { display: block; }
     .access__switches { grid-area: switches; }
     .access__outcome { grid-area: outcome; align-self: stretch; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
     .access__words { grid-template-columns: minmax(0, 1fr); }
@@ -1012,7 +1022,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .run__scripts { display: grid; min-width: 0; padding: 0; border: 0; }
 .run__scripts > legend { padding: 0; margin-bottom: var(--space-4); }
 .run__message { font-size: var(--size-sm); line-height: var(--leading-snug); }
-.run .run__test { white-space: nowrap; }
+@container (min-width: 32rem) { .run .run__test { white-space: nowrap; } }
 .run__test { display: inline-flex; align-items: baseline; gap: var(--space-4); }
 .run__test .icon { flex: none; align-self: start; width: 1em; height: calc(1em * var(--leading-snug)); }
 .run__test--ok .icon { color: var(--ok); }
@@ -1028,7 +1038,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .panel--table.run .table :is(th, td) { padding-block: var(--space-8); }
   /* The columns keep their places whatever stands in them. */
   .run .table { table-layout: fixed; }
-  .run .table th:first-child { width: 36%; }
+  .run .table th:first-child { width: 28%; }
   .run .table th:last-child { width: 27%; }
 }
 @container (max-width: 27rem) {
@@ -1055,6 +1065,9 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 
 /* Scene «tests-levels»: the frame of «access», but the words stand beside the picture where there is room for both, and under it elsewhere */
 .access--beside .art { max-width: none; }
+@container (min-width: 32rem) {
+  .access--beside .access__switches { grid-template-columns: repeat(3, auto); } /* as wide as its word */
+}
 @container (min-width: 32rem) and (max-width: 43.999rem) {
   .access--beside .access__grid { grid-template: none; }
   .access--beside :is(.access__switches, .access__outcome) { grid-area: auto; }
@@ -1063,7 +1076,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 }
 @container (min-width: 44rem) {
   .access--beside .access__grid { grid-template: "switches switches" auto "picture outcome" auto / minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-12) var(--space-24); align-items: center; }
-  .access--beside .access__switches { grid-area: switches; grid-template-columns: repeat(3, auto); } /* as wide as its word */
+  .access--beside .access__switches { grid-area: switches; }
   .access--beside .access__outcome { grid-area: outcome; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
   .access--beside .access__words { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1238,7 +1251,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .finder__bars { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--space-4); height: var(--chart-height); border-bottom: 1px solid var(--control-line); }
 .finder__part { display: grid; align-content: end; min-height: 0; }
 .finder__bar { height: calc((var(--chart-height) - var(--size-xs) * var(--leading-snug) - 1px) * var(--share)); /* under the number and over the line */ border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--control-line); }
-.finder__number { font-size: var(--size-xs); line-height: var(--leading-snug); text-align: center; }
+.finder__number { font-size: var(--size-xs); line-height: var(--leading-snug); text-align: center; display: grid; justify-content: center; white-space: nowrap; }
 .finder__axis { margin-top: var(--space-4); color: var(--muted); font-size: var(--size-xs); }
 .finder__peak { font-size: var(--size-sm); }
 .finder__ends .facts__row { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--space-4) 0; }

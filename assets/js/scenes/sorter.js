@@ -45,14 +45,14 @@
     const STRONG = { strong: true };
     const isOne = frames.length === 1;
     const PAD = narrow ? 6 : frames.length > 2 ? 9 : 11;
+    const TIGHT = 6; // the same where a wide font leaves no room
     const widest = (lines, options = STRONG) => Math.max(0, ...lines.map(text => iso.measure(text, options)));
-    const wordsOf = ({ name = 'NetPult', version, outcome }) => {
+    const wordsIn = (short, inThree) => ({ name = 'NetPult', version, outcome }) => {
+      if (inThree && version === null) return [name, 'без', 'версии'];
       const said = version === null ? 'без версии' : version;
-      if (outcome) return [name, `${said}, ${narrow ? (outcome === 'ok' ? 'ок' : 'сбой') : OUTCOMES[outcome]}`];
+      if (outcome) return [name, `${said}, ${short ? (outcome === 'ok' ? 'ок' : 'сбой') : OUTCOMES[outcome]}`];
       return narrow || iso.measure(`${name} ${said}`, STRONG) > 130 ? [name, said] : [`${name} ${said}`];
     };
-    const chip = Math.max(narrow ? 76 : 116, widest(records.flatMap(wordsOf)) + 2 * PAD);
-    const from = EDGE + chip;
     const ends = [records.some(({ stop }) => stop === undefined) && report, records.some(({ stop }) => stop !== undefined) && aside.join(' ')].filter(Boolean);
     const FREE = 8; // between two questions
     const textOf = ({ lines, off, note }, i) => (narrow && !isOne ? `${i + 1}. ` : '') + lines.join(' ') + (off && !note ? ' (забыли)' : '');
@@ -60,27 +60,32 @@
     // The answers on the lines, and on a phone the equal gaps between them and the plates.
     const other = answer => (answer === 'нет' ? 'да' : 'нет');
     const answerOf = ({ stop }, i) => { const { falls = 'нет' } = frames[i]; return i === stop - 1 ? falls : other(falls); };
-    const wideOf = answer => iso.measure(answer, STRONG) + (narrow ? 13 : 16);
+    const wideOf = answer => iso.measure(answer, STRONG) + (narrow ? 11 : 16);
     const answers = frames.map((_, i) => Math.max(...records.filter(({ stop }) => stop === undefined || i < stop).map(record => wideOf(answerOf(record, i))), 0));
     const airOf = length => (length - answers.reduce((sum, value) => sum + value, 0)) / (frames.length + 1);
 
     // The words at the end stand in one line when the conditions leave them the room, and in two when they do not.
     // The questions stand over their conditions; on a phone they are a numbered list above.
-    const plan = max => {
-      const end = Math.max(narrow ? (isOne ? 84 : 62) : 84, widest(ends.flatMap(text => iso.wrap(text, max, STRONG))) + 2 * PAD);
+    // short: the outcome of a record in fewer letters, and less air in the plates.
+    const plan = ([max, short]) => {
+      const [wordsOf, pad] = [wordsIn(narrow || short, narrow && short), short ? TIGHT : PAD];
+      const chip = Math.max(narrow ? (short ? 60 : 76) : short ? 90 : 116, widest(records.flatMap(wordsOf)) + 2 * PAD + (narrow && !short ? 2 : 0));
+      const from = EDGE + chip;
+      const end = Math.max(narrow ? (isOne ? 84 : 62) : short ? 70 : 84, widest(ends.flatMap(text => iso.wrap(text, max, STRONG))) + 2 * PAD);
       const length = width - EDGE - end - from;
       const ask = room => frames.map((frame, i) => iso.wrap(textOf(frame, i), room, STRONG));
-      if (narrow) return { end, max, length, questions: ask(width - 2 * EDGE - 16), fits: airOf(length) >= 4 };
-      for (const room of [260, length / frames.length - 2 * PAD - FREE]) {
+      const base = { wordsOf, chip, from, pad, end, max, length };
+      if (narrow) return { ...base, questions: ask(width - 2 * EDGE - 16), fits: airOf(length) >= 4 };
+      for (const room of [260, length / frames.length - 2 * pad - FREE]) {
         const questions = ask(room);
-        const needs = questions.map(lines => widest(lines) + 2 * PAD);
+        const needs = questions.map(lines => widest(lines) + 2 * pad);
         const rest = length - needs.reduce((sum, value) => sum + value, 0);
-        if (rest >= FREE * frames.length) return { end, max, length, questions, lanes: needs.map(value => value + rest / frames.length), fits: true };
+        if (rest >= FREE * frames.length) return { ...base, questions, lanes: needs.map(value => value + rest / frames.length), fits: true };
       }
-      return { end, max, length, questions: ask(length / frames.length - 2 * PAD), lanes: frames.map(() => length / frames.length), fits: false };
+      return { ...base, questions: ask(length / frames.length - 2 * pad), lanes: frames.map(() => length / frames.length), fits: false };
     };
-    const plans = [narrow ? 100 : 130, narrow ? 84 : 100, narrow ? 56 : 76].map(plan);
-    const { end, max: endMax, length, questions, lanes } = plans.find(({ fits }) => fits) || plans.at(-1);
+    const plans = (narrow ? [[100], [84], [56], [56, true]] : [[130], [100], [76], [76, true]]).map(plan);
+    const { wordsOf, chip, from, pad: padOf, end, max: endMax, length, questions, lanes } = plans.find(({ fits }) => fits) || plans.at(-1);
     const till = width - EDGE - end;
     const gates = !narrow ? lanes.map((lane, i) => from + lanes.slice(0, i).reduce((sum, value) => sum + value, 0) + lane / 2)
       : answers.map((value, i) => from + airOf(length) * (i + 1) + answers.slice(0, i).reduce((sum, one) => sum + one, 0) + value / 2);
@@ -100,7 +105,7 @@
     } else {
       const high = Math.max(...questions.map(lines => lines.length)) * row + 12;
       frames.forEach(({ accent, off }, i) => {
-        const wide = widest(questions[i]) + 2 * PAD;
+        const wide = widest(questions[i]) + 2 * padOf;
         if (notes[i].length) head += say(notes[i], gates[i], y + above - 3 - notes[i].length * small, 'way__note', small);
         head += `<g class="way__gate${accent ? ' way__gate--accent' : ''}${off ? ' way__gate--off' : ''}">${plate('way__question', gates[i] - wide / 2, y + above + 4, wide, high)}${say(questions[i], gates[i], y + above + 4 + (high - questions[i].length * row) / 2, 'way__ask')}</g>`;
       });
@@ -138,7 +143,7 @@
         const isStop = i === stop - 1;
         const answer = answerOf(record, i);
         const wide = wideOf(answer);
-        body += `<g class="way__answer${isStop ? ' way__answer--stop' : ''}">${plate('', gates[i] - wide / 2, middle - row / 2 - 2, wide, row + 4, 12)}${say([answer], gates[i], middle - row / 2, 'way__word')}</g>`;
+        body += `<g class="way__answer${isStop ? ' way__answer--stop' : ''}">${plate('', gates[i] - wide / 2, middle - row / 2 - 2, wide, row + 4, narrow ? 8 : 12)}${say([answer], gates[i], middle - row / 2, 'way__word')}</g>`;
       });
       body += plate(inReport ? 'way__end' : 'way__end way__end--out', till, y, end, high) + say(goal, till + end / 2, middle - goal.length * row / 2, inReport ? 'way__goal' : 'way__goal way__goal--out');
       if (mark) body += `<g class="way__mark way__mark--${mark}"><circle cx="${num(width - EDGE - 4)}" cy="${num(y + 4)}" r="9"/><path d="${mark === 'ok' ? `M${num(width - EDGE - 8)} ${num(y + 4)}l3 3l5-6` : `M${num(width - EDGE - 7.5)} ${num(y + 0.5)}l7 7m0-7l-7 7`}"/></g>`;

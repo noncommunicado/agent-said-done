@@ -23,37 +23,20 @@ test('every thing of the sheet is drawn on a wide and on a narrow stage', () => 
 });
 
 test('the sheet shows every thing', () => {
-  const helpers = ['signs', 'scribble', 'sheet', 'windowBar', 'held', 'crumpled', 'cardSize', 'frameSize', 'signSize', 'cabinetSize', 'smallCabinetSize', 'monitorSize', 'photoSize', 'projectSize', 'boardSize', 'boardLeg', 'cloudHalf', 'plugEnd', 'socket', 'trayFloor', 'deskTop',
-    'towerSize', 'searchScreenSize', 'journalSize', 'collectorSize', 'archiveSize', 'recordSize', 'putter'];
+  const helpers = ['signs', 'held', 'signSize'];
   const text = Course.propSheet.map(([, items]) => String(items)).join('');
   for (const name of Object.keys(Course.props)) {
-    if (!helpers.includes(name)) assert.match(text, new RegExp(`p\\.${name}\\(|p\\.${name},|row\\(`), name);
+    if (!helpers.includes(name)) assert.match(text, new RegExp(`p\\.${name}\\(`), name);
   }
 });
 
 test('an unknown state is an error that names it', () => {
   const [iso] = kits;
-  const { robot, person, card, laptop, cabinet, door } = Course.props;
+  const { robot, person } = Course.props;
   const at = [0, 0, 0];
   assert.throws(() => robot(iso, at, { state: 'sleep' }), /robot: no state "sleep"/);
   assert.throws(() => robot(iso, at, { holds: 'cup' }), /robot: cannot hold "cup"/);
   assert.throws(() => person(iso, at, { pose: 'sit' }), /person: no pose "sit"/);
-  assert.throws(() => card(iso, at, { version: '5.1', state: 'new' }), /card: no state "new"/);
-  assert.throws(() => laptop(iso, at, { screen: 'film' }), /laptop: no screen "film"/);
-  assert.throws(() => cabinet(iso, at, { state: 'broken' }), /cabinet: no state "broken"/);
-  assert.throws(() => cabinet(iso, at, { state: 'drawer', out: 4 }), /cabinet: drawer 4, 1 to 3 are possible/);
-  assert.throws(() => door(iso, at, { state: 'ajar' }), /door: no state "ajar"/);
-  assert.throws(() => Course.props.toolBox(iso, at, { tool: 'saw' }), /toolBox: no tool "saw"/);
-  assert.throws(() => Course.props.arrived(iso, at, { kind: 'mail' }), /arrived: no kind "mail"/);
-});
-
-test('a record says the program, the version and the outcome, or one short text', () => {
-  const [iso] = kits;
-  const words = options => [...drawn(iso, () => [Course.props.card(iso, [0, 0, 0], options)]).matchAll(/<tspan[^>]*>([^<]*)/g)].map(([, text]) => text);
-  assert.deepEqual(words({ version: '5.1' }), ['NetPult', '5.1']);
-  assert.deepEqual(words({ version: '4.9', outcome: 'failed' }), ['NetPult', '4.9', 'сбой']);
-  assert.deepEqual(words({ version: null }), ['NetPult', '?']);
-  assert.deepEqual(words({ text: '4625' }), ['4625']);
 });
 
 test('a drawing with things as wide as their words finds a scale at which everything fits', () => {
@@ -61,7 +44,7 @@ test('a drawing with things as wide as their words finds a scale at which everyt
     let steps = 0;
     const svg = drawn(iso, () => {
       steps += 1;
-      return [Course.props.card(iso, [0, 0, 0], { version: '5.1' }), Course.props.card(iso, [3, 0, 0], { version: '5.10' })];
+      return [Course.props.page(iso, [0, 0, 0], { axis: 'x', title: 'Скрипт' }), Course.props.page(iso, [3, 0, 0], { axis: 'x', title: 'Отчёт' })];
     });
     const width = Number(svg.match(/viewBox="0 0 (\d+)/)[1]);
     const lefts = [...svg.matchAll(/matrix\([^)]* (-?[\d.]+) -?[\d.]+\)/g)].map(([, x]) => Number(x));
@@ -86,26 +69,5 @@ test('a body shows three sides, a round one too, and the front keeps the size of
     const [a, b, c, d] = svg.match(/matrix\(([^)]*)\)/)[1].split(' ').map(Number);
     assert.ok(Math.abs(a * d - b * c - (axis === 'z' ? 2 * 0.259 : 1)) < 0.02, `${axis}: ${a * d - b * c}`);
     assert.ok(Math.abs(Math.abs(a) / SLOPE - 1 / Math.sqrt(SLOPE)) < 0.01);
-  }
-});
-
-test('the words of a sheet are whole above the sheet in front of it', () => {
-  const sheets = ['Неудачный вход', 'Вход'].map(text => ({ text }));
-  for (const [i, iso] of kits.entries()) {
-    const size = [18, 16][i]; // of the letters
-    const low = html => { // from the upper edge of a sheet to the lower ends of its letters
-      const [, y] = html.match(/<text[^>]* y="([\d.]+)"/);
-      return Number(y) + (0.35 + 0.22) * size;
-    };
-    const unit = iso.onFace(1);
-    const edge = iso.grid(3); // the thickness of the sheet in front, its upper side is seen too
-    const { rise } = Course.props.journalSize(iso, { sheets });
-    const { deep } = Course.props.journalSize(iso, { sheets });
-    const step = deep - Course.props.journalSize(iso, { sheets, room: 1 }).deep;
-    const { pace } = Course.props.archiveSize(iso, { records: sheets });
-    const lowest = low(drawn(iso, () => [Course.props.journal(iso, [0, 0, 0], { sheets })]));
-    for (const [name, room] of [['journal', rise + step], ['archive', pace]]) {
-      assert.ok(lowest <= (room - edge) / unit + 0.6, `${name}: letters down to ${lowest.toFixed(1)}, ${((room - edge) / unit).toFixed(1)} are free`);
-    }
   }
 });

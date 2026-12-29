@@ -56,12 +56,9 @@
   const [WIDE, TALL] = [120, 84];
   const CURL = 9; // units: how far the curls reach out
   const cloudSize = (iso, lines) => {
-    const inner = [widest(iso, lines) + (iso.narrow ? 6 : 14), lines.length * iso.lineHeight() + 6];
+    const inner = [widest(iso, lines) + (iso.narrow ? 11 : 14), lines.length * iso.lineHeight() + 6];
     return { inner, rx: inner[0] / 2 + 12, ry: inner[1] / 2 + 10 };
   };
-  // Half of the width of a cloud with words, in units: to keep it inside of a narrow picture.
-  props.cloudHalf = (iso, lines) => cloudSize(iso, lines).rx + CURL;
-
   props.cloud = function cloud(iso, at, { lines = null, draw = null, shift = 34, lift = 30, size = 3, side = 'right', rise = 0, mark = '' } = {}) {
     if (!lines === !draw) throw new Error('cloud: words or a picture, one of them');
     const unit = 1 / iso.grid(1);
@@ -91,13 +88,5 @@
       mark ? props.signs[mark](pen, cx + rx - 2, cy - ry + 2, 10) : ''
     ].join(''));
     return { ...picture, tip };
-  };
-
-  // ---------- A name plate in front of what stands at a point: for a phone, where a slanting name does not fit ----------
-
-  props.nameplate = function nameplate(iso, at, { text, accent = false } = {}) {
-    const width = iso.measure(text, { strong: true }) + 14;
-    const height = iso.lineHeight() + 5;
-    return overlay(iso, at, [-width / 2, 0, width / 2, height], pen => pen.plate(accent ? 'accent' : 'paper', -width / 2, 0, width, height, 5) + pen.text(text, 0, height / 2, { strong: true }));
   };
 })(globalThis.Course = globalThis.Course || {});

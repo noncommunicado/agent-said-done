@@ -59,3 +59,16 @@ test('the blocks of a changing scheme stay in their places', () => {
     }
   }
 });
+
+test('a phone shows every arrow of a scheme: one that has a block in its way goes round it', () => {
+  let around = 0;
+  for (const { name, scene } of scenes.filter(({ scene: { type } }) => type === 'scheme')) {
+    const { nodes, links = [] } = scene.props;
+    const isPlaced = id => nodes.find(node => node.id === id).small !== false;
+    const expected = links.filter(({ from, to, small }) => small !== false && isPlaced(from) && isPlaced(to));
+    const drawn = Course.scene.draw(scene, true).match(/class="scheme__link[ "]/g) || [];
+    assert.equal(drawn.length, expected.length, name);
+    around += links.filter(({ small }) => small === 'around').length;
+  }
+  assert.ok(around, 'no scheme asks for it');
+});

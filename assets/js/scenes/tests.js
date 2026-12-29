@@ -1,15 +1,4 @@
-// Scenes of the chapter about tests. Two are pictures, three answer to the reader.
-//
-// «tests-authors»: who writes what. props: {
-//   rows:     ['PC-011 сообщить', …]        two lines of the notebook with the expectations
-//   result:   '7 из 7'                      what the tests say
-//   captions: { you, agent, run }
-// }
-//
-// «tests-cycle»: the agent repeats three things until the tests pass or the limit stops it. props: {
-//   limit:    ['Предел:', '3 раза']          the words on the sign, on a narrow stage only the last line
-//   captions: { run, read, fix, stop }
-// }
+// Scenes of the chapter about tests that answer to the reader.
 //
 // «tests-run»: the reader runs the tests on a script before and after the change. props: {
 //   title, command, legend
@@ -33,104 +22,6 @@
   const { esc, icon, panel } = Course.ui;
 
   const need = (scene, props, names) => { for (const name of names) if (!props[name]) throw new Error(`${scene}: no ${name}`); };
-
-  // ---------- Who writes what ----------
-
-  function authors({ rows, result, captions }, { iso, narrow }) {
-    need('tests-authors', captions, ['you', 'agent', 'run']);
-    const { props } = Course;
-    return iso.drawing({
-      title: 'Вы пишете ожидания, агент пишет код тестов',
-      desc: `Человек стоит у блокнота с ожиданиями: ${rows.join(', ')}. Робот с карандашом пишет код на ноутбуке. Тесты сравнили вывод скрипта с ожиданиями: ${result}`,
-      items() {
-        const screen = iso.least(1.9, narrow ? 74 : 124);
-        const laptop = props.laptop(iso, [1.2, 1.3, 0], { axis: 'x', width: screen });
-        const [right, front] = [1.2 + screen * 0.66, 1.3 + screen + (narrow ? iso.least(0.4, 12) : 0)];
-        const notes = props.notebook(iso, [0.9, front + 0.9, 0], { axis: 'x', rows: narrow ? rows.map(row => row.split(' ')[0]) : rows, accent: true });
-        const you = props.person(iso, [0.95, notes.max[1] + iso.least(0.8, narrow ? 30 : 34), 0], { pose: 'show', size: iso.least(2.95, narrow ? 92 : 130) });
-        const robot = props.robot(iso, [right + 1.05, 1.1, 0], { state: 'work', facing: 'left', size: iso.least(2.2, narrow ? 76 : 104) });
-        const report = props.clipboard(iso, [right + iso.least(1.5, narrow ? 50 : 74), front + (narrow ? iso.least(0.9, 26) : 0.1), 0], { axis: 'x', title: 'Тесты', rows: [result], mark: 'ok' });
-        return [
-          iso.box({ size: [Math.max(report.max[0], robot.max[0]) + 0.5, you.max[1] + 0.35, 0], tone: 'floor' }),
-          laptop, notes, you, robot, report,
-          iso.path([[1.7, notes.min[1] - 0.05, 0], [1.7, front + 0.12, 0]], { accent: true }),
-          iso.callout({ to: [you.min[0] + 0.3, you.min[1] + 0.3, you.max[2]], text: captions.you, side: 'top', accent: true }),
-          iso.callout({ to: [robot.min[0] + 0.3, robot.min[1] + 0.3, robot.max[2] - 0.2], text: captions.agent, side: 'top' }),
-          iso.callout({ to: report, text: captions.run, side: 'bottom' })
-        ];
-      }
-    });
-  }
-
-  // ---------- The cycle with a limit ----------
-
-  function cycle({ limit, captions }, { iso, narrow }) {
-    need('tests-cycle', captions, ['run', 'read', 'fix', 'stop']);
-    const { props } = Course;
-
-    const callouts = (laptop, report, code, you) => [
-      iso.callout({ to: laptop, text: captions.run, side: 'top' }),
-      iso.callout({ to: [report.max[0], report.max[1] - 0.25, report.max[2]], text: captions.read, side: 'top' }),
-      iso.callout({ to: code, text: captions.fix, side: 'bottom' }),
-      iso.callout({ to: [you.max[0] - 0.3, you.max[1] - 0.3, 0.3], text: captions.stop, side: 'bottom', accent: true })
-    ];
-
-    // Along the sides of a square, the sign and the reader beyond its corner.
-    function wide() {
-      const side = iso.least(4.2, 235);
-      const laptop = props.laptop(iso, [0.1, 0.1, 0], { axis: 'x', width: iso.least(1.5, 90) });
-      const report = props.clipboard(iso, [side - 0.3, 0.1, 0], { axis: 'x', title: 'Тест', rows: ['упал'], mark: 'bad' });
-      const code = props.page(iso, [side - 0.3, side - 0.5, 0], { axis: 'x', lines: 7, size: [iso.least(1.15, 66), iso.least(1.45, 84)] });
-      const robot = props.robot(iso, [side * 0.56, side * 0.56, 0], { state: 'work', size: iso.least(2.2, 112) });
-      const sign = props.sign(iso, [0.1, side + 0.3, 0], { lines: limit, axis: 'x', under: iso.least(0.6, 18), accent: true });
-      const you = props.person(iso, [0.9, side + 0.3 + props.signSize(iso, limit).width + iso.least(1.1, 44), 0], { size: iso.least(2.95, 128) });
-      const lane = 0.95;
-      const back = code.min[1] + 0.35;
-      return [
-        iso.box({ size: [code.max[0] + 0.5, side + 0.3, 0], tone: 'floor' }),
-        iso.box({ at: [0, side + 0.3, 0], size: [2.1, you.max[1] - side, 0], tone: 'floor' }),
-        laptop, report, code, robot, sign, you,
-        iso.path([[laptop.max[0] + 0.2, lane, 0], [report.min[0] - 0.8, lane, 0]]),
-        iso.path([[side - 0.05, report.max[1] + 0.2, 0], [side - 0.05, code.min[1] - 0.12, 0]]),
-        iso.path([[code.min[0] - 0.12, back, 0], [lane, back, 0], [lane, laptop.max[1] + 0.25, 0]]),
-        iso.path([[lane, back + 0.15, 0], [lane, you.min[1] - 0.1, 0]], { accent: true }),
-        callouts(laptop, report, code, you)
-      ];
-    }
-
-    // The same way in units of the drawing: the height of a phone picture is free, so the agent and the reader stay as large as elsewhere.
-    function small() {
-      const px = iso.grid;
-      const ground = (...place) => iso.spot(...place);
-      // The middle of a sheet or of a laptop with this size stands at a place.
-      const put = ([deep, wide], x, y) => { const [a, b] = ground(x, y); return [a - deep / 2, b - wide / 2, 0]; };
-      const screen = px(62);
-      const laptop = props.laptop(iso, put([screen * 0.66, screen], 52, 0), { axis: 'x', width: screen });
-      const sheet = [px(46), px(58)];
-      const report = props.clipboard(iso, put([0, sheet[0]], 112, 104), { axis: 'x', lines: 4, size: sheet, mark: 'bad' });
-      const code = props.page(iso, put([0, sheet[0]], 52, 196), { axis: 'x', lines: 5, size: sheet });
-      const robot = props.robot(iso, ground(40, 126), { state: 'work', size: px(82) });
-      const words = limit.slice(-1);
-      const sign = props.sign(iso, put([0, props.signSize(iso, words).width], -92, 62), { lines: words, axis: 'x', under: px(16), accent: true });
-      const you = props.person(iso, ground(-92, 196), { size: px(92) });
-      const way = (points, options) => iso.path(points.map(point => ground(...point)), options);
-      return [
-        iso.sheet([ground(20, -42), ground(142, 92), ground(20, 246), ground(-138, 178), ground(-138, 66)], 'iso__ground'),
-        laptop, report, code, robot, sign, you,
-        way([[92, 6], [116, 38]]), way([[106, 136], [84, 172]]),
-        way([[26, 184], [-24, 112], [18, 26]]),
-        way([[-36, 120], [-68, 168]], { accent: true }),
-        callouts(laptop, report, code, you)
-      ];
-    }
-
-    return iso.drawing({
-      title: 'Агент повторяет цикл, пока тесты не пройдут или не сработает предел',
-      desc: `Робот повторяет цикл: запускает тесты, читает ошибку, исправляет скрипт. На табличке у выхода написано: «${limit.join(' ')}». После трёх неудачных исправлений он останавливается и рассказывает вам`,
-      art: narrow ? 340 : 0,
-      items: narrow ? small : wide
-    });
-  }
 
   // ---------- The tests before and after the change ----------
 
@@ -312,8 +203,6 @@
     });
   }
 
-  Course.scene.register('tests-authors', authors);
-  Course.scene.register('tests-cycle', cycle);
   Course.scene.register('tests-run', drawRun, { mount: mountRun });
   Course.scene.register('tests-levels', drawLevels, { mount: mountLevels });
   Course.scene.register('tests-signs', drawSigns, { mount: mountSigns });

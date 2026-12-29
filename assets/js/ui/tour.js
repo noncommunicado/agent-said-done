@@ -3,7 +3,7 @@
 (function (Course) {
   'use strict';
 
-  const { esc, icon } = Course.ui;
+  const { esc, showEdges } = Course.ui;
 
   // ---------- Maps of the page: 320 × 150 units, colours in components.css ----------
 
@@ -24,7 +24,7 @@
     box(198, 12, 110, 96), line(210, 30, 56, 'strong'), line(210, 46, 84), line(210, 58, 76), line(210, 70, 84), line(210, 82, 50),
     ...[0, 1, 2, 3, 4].map(i => `<circle class="tour__step${i === 1 ? ' tour__step--now' : ''}" cx="${36 + i * 32}" cy="127" r="6"/>`),
     box(198, 117, 34, 20), box(238, 117, 70, 20, 'accent'),
-    number(174, 26, 1), number(294, 26, 2), number(296, 127, 3)
+    number(174, 26, 1), number(294, 26, 2), number(288, 127, 3)
   ].join(''));
 
   const taskMap = () => map('Задание: варианты ответа, один отмечен, под ними кнопка «Проверить»', [
@@ -91,8 +91,11 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'dialog tour';
     dialog.setAttribute('aria-labelledby', 'tour-title');
+    dialog.innerHTML = '<div class="dialog__body"></div>';
+    const body = dialog.firstElementChild;
     const show = index => {
-      dialog.innerHTML = `<div class="dialog__body">${cardHtml(index)}</div>`;
+      body.innerHTML = cardHtml(index);
+      body.scrollTop = 0;
       dialog.querySelector('h2').focus();
     };
     dialog.addEventListener('click', event => {
@@ -106,6 +109,7 @@
     root.append(dialog);
     dialog.showModal();
     show(0);
+    showEdges(body); // with large text the card is higher than the window
   }
 
   // The first visit: nothing is done yet and the guide was not closed before.

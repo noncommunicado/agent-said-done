@@ -227,6 +227,7 @@ a.map__item:hover { background: var(--raised); }
     gap: var(--space-12) var(--space-16);
   }
   .lesson:has(.talk) { --side-width: 19rem; } /* a conversation needs the room more than its short text */
+  @media (max-width: 99.999em) { .lesson:has(.finder) { --side-width: 23rem; } } /* so does a list of records on a laptop: it has eight rows of four columns */
   .lesson__head { grid-area: head; }
   .lesson__stage { grid-area: stage; min-height: 0; }
   .lesson__scroll { width: calc(100% + var(--space-8)); height: 100%; min-height: 0; padding-inline: var(--space-4); overflow-y: auto; } /* room for the focus ring */
@@ -313,6 +314,11 @@ a.map__item:hover { background: var(--raised); }
   .verdict__tabs, .panel--asked > .panel__head { position: static; }
   .actions--grid, .facts__row, .record, .sorting .record, .catch__row, .command, .drawer__nav .nav, .table td:not(:first-child) { grid-template-columns: minmax(0, 1fr); }
   .facts__row { gap: var(--space-4); }
+  .run .table tr { grid-template-columns: minmax(0, 1fr); }
+  .run .table td:last-child { grid-area: auto; }
+  .tour__picture { min-height: 0; }
+  .tour__list { padding-left: var(--space-48); } /* the numbers grow with the text */
+  .tour__kit > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .catch__remove { grid-column: auto; }
   .catch__row { padding: var(--space-8); }
   .catch__choice .field, .panel--asked .field { padding-inline: var(--space-4); font-size: var(--size-xs); } /* a list cannot break its longest words */
