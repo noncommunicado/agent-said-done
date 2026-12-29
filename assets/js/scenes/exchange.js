@@ -34,7 +34,7 @@
       const [there, home] = [middle(lane.there), middle(lane.home)];
       const person = props.person(iso, [0.35, near, 0], { size: 3.1, pose: 'think' });
       const cloud = props.cloud(iso, [0.35, near, 3.1], { lines: mind, shift: 0, lift: 16 });
-      const reply = xs[0] + 0.5;
+      const reply = xs[0] + 0.05; // a bit to the left of the first sheet, so that they do not touch
       const chain = [...xs.flatMap(x => [x - hidden, x + 0.1]).slice(1), rack.at[0] - (rack.size[1] - there) - 0.12];
       const keys = [1.6, laptop[1] + 1, props.deskTop + 0.12]; // the edge of the computer next to the reader
       return [
@@ -61,7 +61,7 @@
       const HIGH = 38;
       const sheet = [iso.onFace(widest + 12), px(HIGH)];
       const half = sheet[0] / px(1) * 0.433; // of a sheet, as the reader sees it
-      const [there, home] = [WING - 3 * half - 10, WING - half - 2]; // the middles of the ways
+      const [there, home] = [WING - 3 * half - 18, WING - half - 2]; // the middles of the ways
       const page = (title, right, down) => { const [x, y] = at(right, down); return props.page(iso, [x, y - sheet[0] / 2, 0], { axis: 'x', title, lines: 1, size: sheet, thick: px(2) }); };
       const between = (there + home) / 2;
       const rack = at(between, 4);
