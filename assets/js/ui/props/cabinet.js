@@ -12,7 +12,7 @@
   // drawers: words on the drawers from the top, '' for one without words. title: a plate on the roof line, for example «ELK».
   // state: closed, open (every drawer is pulled a little, the lock is off), drawer (one is out and shows its records).
   // out: which one is out, from 1. contents: records for the drawer that is out ({ name, version } or { text });
-  // without them there are plain pages. real: the lock of real records.
+  // without them there are plain pages. real: the lock of real records, beside the title; lockOn: on this drawer instead, from 1.
   // The front is as wide as its words: props.cabinetSize gives the size before the cabinet is drawn.
   const KNOB = 14; // units under the words of a drawer: the handle
 
@@ -24,7 +24,7 @@
     return { step, head, breadth, size: axis === 'x' ? [deep, breadth, head + drawers.length * step + 0.08] : [breadth, deep, head + drawers.length * step + 0.08] };
   };
 
-  props.cabinet = function cabinet(iso, at, { axis = 'x', state = 'closed', title = 'ELK', drawers = ['', '', ''], out = 1, contents = [], real = true, deep = 1.4 } = {}) {
+  props.cabinet = function cabinet(iso, at, { axis = 'x', state = 'closed', title = 'ELK', drawers = ['', '', ''], out = 1, contents = [], real = true, lockOn = 0, deep = 1.4 } = {}) {
     if (!['closed', 'open', 'drawer'].includes(state)) throw new Error(`cabinet: no state "${state}"`);
     if (state === 'drawer' && !(Number.isInteger(out) && out >= 1 && out <= drawers.length)) throw new Error(`cabinet: drawer ${out}, 1 to ${drawers.length} are possible`);
     const [x, y, z] = at;
@@ -56,7 +56,7 @@
       const tall = step - 0.06;
       const front = iso.prism({
         ...put(from, FRONT, 0.07, breadth - 0.14, low, tall), axis, radius: 0.05, front: 'left', hatch: false,
-        face: (pen, w, h) => (text ? pen.text(text, w / 2, 4 + iso.lineHeight() / 2) : pen.rect('paper', w / 2 - 14, h * 0.2, 28, 9, 1)) + pen.limb('dark', [w / 2 - 12, h - 9], [w / 2 + 12, h - 9], 2.4)
+        face: (pen, w, h) => (i === lockOn - 1 ? signs.lock(pen, w / 2, h * 0.4 - 1, 0.95) : text ? pen.text(text, w / 2, 4 + iso.lineHeight() / 2) : pen.rect('paper', w / 2 - 14, h * 0.2, 28, 9, 1)) + pen.limb('dark', [w / 2 - 12, h - 9], [w / 2 + 12, h - 9], 2.4)
       });
       if (!from) return [front];
       const box = iso.prism({ ...put(0, from, 0.15, breadth - 0.3, low + 0.05, tall * 0.62) });
@@ -81,14 +81,8 @@
 
   // ---------- ELK for a narrow place ----------
 
-  // A cabinet with its name on the upper drawer and the lock of real records on its side: a third narrower than props.cabinet.
-  const SMALL = { title: '', drawers: ['ELK', ''] };
+  // A cabinet with its name on the upper drawer and the lock of real records on the lower one: a third narrower than props.cabinet.
+  const SMALL = { title: '', drawers: ['ELK', ''], lockOn: 2 };
   props.smallCabinetSize = iso => props.cabinetSize(iso, SMALL).size;
-  props.smallCabinet = function smallCabinet(iso, [x, y, z], { open = false } = {}) {
-    const [w, d, h] = props.smallCabinetSize(iso);
-    return iso.group(
-      props.cabinet(iso, [x, y, z], { ...SMALL, state: open ? 'open' : 'closed' }),
-      iso.prism({ at: [x + w * 0.2, y + d, z + h * 0.34], size: [w * 0.6, 0, h * 0.5], axis: 'y', tone: 'none', hatch: false, face: (pen, a, b) => signs.lock(pen, a / 2, b * 0.6, 1.5) })
-    );
-  };
+  props.smallCabinet = (iso, at, { open = false } = {}) => props.cabinet(iso, at, { ...SMALL, state: open ? 'open' : 'closed' });
 })(globalThis.Course = globalThis.Course || {});
