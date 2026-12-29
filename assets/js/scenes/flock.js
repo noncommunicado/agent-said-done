@@ -85,5 +85,7 @@
     });
   }
 
+  Course.pasture = { shepherd, fence, ratio: SHEPHERD.height / SHEPHERD.width, PEN }; // for other scenes with the same flock
+
   Course.scene.register('flock', draw);
 })(globalThis.Course = globalThis.Course || {});
