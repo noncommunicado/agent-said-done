@@ -31,8 +31,8 @@
       const high = iso.onFace(sides[0].length * row + 22);
       const deep = px(narrow ? 20 : 38);
       const long = most * cell + 2 * pad;
-      const drop = high + card.height + px(narrow ? 46 : 84); // how far the second ruler is in front of the first one
-      const slide = narrow ? drop : drop * 0.4; // on a phone it stands right under the first one, there is no room at the side
+      const drop = high + card.height + px(narrow ? 46 : 64); // how far the second ruler is in front of the first one
+      const slide = narrow ? drop : drop * 0.05; // on a phone it stands right under the first one, there is no room at the side
 
       return rulers.map(({ versions, split, name, mark }, index) => {
         const [x, y] = [index * slide, index * drop];
@@ -73,7 +73,7 @@
       title,
       desc: rulers.map(({ versions, split, name: board }) => `${board ? `${board.join(' ')}: ` : ''}${name(0)}: ${versions.slice(0, split).join(', ')}; ${name(1)}: ${versions.slice(split).join(', ')}`).join('. '),
       items,
-      art: rulers.length > 1 ? (narrow ? 365 : 480) : 0
+      art: rulers.length > 1 ? (narrow ? 365 : 440) : 0
     });
   }
 

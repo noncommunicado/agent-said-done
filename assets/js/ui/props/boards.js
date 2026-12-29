@@ -80,9 +80,9 @@
     const row = boardRow(iso);
     const post = iso.least(0.13, 5);
     const put = (deep, thick, side, wide, up, tall) => (axis === 'x' ? { at: [x + deep, y + side, z + up], size: [thick, wide, tall] } : { at: [x + side, y + deep, z + up], size: [wide, thick, tall] });
-    const half = iso.narrow ? 8 : 9; // of the box for a tick
+    const half = iso.lineHeight() * 0.44; // of the box for a number or a tick: letters of Windows take more height than those of a Mac
     const tick = (pen, left, middle) => pen.path('tick', `M${left + 3} ${middle}L${left + 8} ${middle + 5}L${left + 19} ${middle - 10}`);
-    const box = (pen, left, middle, words, done) => pen.rect(done ? 'ok' : 'paper', left, middle - half, 18, 2 * half, 3) + (done ? pen.path('sign', `M${left + 4} ${middle}L${left + 8} ${middle + 4}L${left + 14} ${middle - 5}`) : pen.text(words, left + 9, middle));
+    const box = (pen, left, middle, words, done) => pen.rect(done ? 'ok' : 'paper', left - 1, middle - half, 20, 2 * half, 3) + (done ? pen.path('sign', `M${left + 4} ${middle}L${left + 8} ${middle + 4}L${left + 14} ${middle - 5}`) : pen.text(words, left + 9, middle));
     return iso.group(
       iso.shadow(axis === 'x' ? [x - 0.05, y + 0.05, z] : [x + 0.05, y - 0.05, z], axis === 'x' ? [0.55, width] : [width, 0.55], 0.1),
       [0.16, 0.84].map(share => iso.prism({ ...put(0, post, width * share - post / 2, post, 0, LEG + 0.1), tone: 'dark', hatch: false })),
