@@ -26,6 +26,11 @@
   const { report: YES, manual: UNKNOWN } = Course.sim.run('correct', CASES);
   const NO = CASES.map(({ host }) => host).filter(host => ![...YES, ...UNKNOWN].includes(host));
 
+  // Records of the picture in step «Примеры». wide: versions that are shown only where there is room, notes: captions by version.
+  const recordsIn = (hosts, { wide = [], notes = {} } = {}) => CASES.filter(({ host }) => hosts.includes(host)).map(({ name, version, status }) => ({
+    name, version, outcome: Course.sim.isInstalled(status) ? '' : 'failed', wide: wide.includes(version), note: notes[version] || ''
+  }));
+
   const answerTo = ({ host }) => (YES.includes(host) ? 'сообщить' : UNKNOWN.includes(host) ? 'проверить вручную' : 'молчать');
   const nameOf = ({ name, version, status }) => `${name}${version ? `${NB}${version}` : ' без версии'}, ${Course.sim.isInstalled(status) ? 'успешно' : `ошибка${NB}${status}`}`;
   const EXAMPLES = Course.lesson.tableHtml({ columns: ['Запись', 'Ожидание'], rows: CASES.map(item => ({ cells: [nameOf(item), answerTo(item)] })) });
@@ -153,10 +158,14 @@
         body: `<p>Правило можно понять по-разному. Пример с готовым ответом оставляет меньше сомнений. Возьмите вымышленные записи трёх видов: «да», «нет» и «спорно».</p>
           <p>Полезнее всего <a data-term="edge-case">граничные случаи</a> (edge case), в которых чаще ошибаются. Здесь это версия ровно${NB}5.2 и запись без версии.</p>`,
         scene: {
-          type: 'trays',
+          type: 'examples',
           props: {
-            title: 'Вымышленные записи и ответы на них',
-            trays: [{ text: 'Да: сообщить', records: YES }, { text: 'Нет: молчать', records: NO }, { text: 'Спорно: проверить вручную', records: UNKNOWN, accent: true }]
+            title: 'Вымышленные записи и верные ответы на них',
+            trays: [
+              { label: 'Сообщить', records: recordsIn(YES) },
+              { label: 'Молчать', records: recordsIn(NO, { wide: ['4.9', '1.0'], notes: { 5.2: `Ровно${NB}5.2` } }) },
+              { label: 'Проверить', records: recordsIn(UNKNOWN, { notes: { null: 'Версии нет' } }), accent: true }
+            ]
           }
         }
       },
