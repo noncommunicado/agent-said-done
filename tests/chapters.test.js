@@ -215,15 +215,39 @@ test('ch06: both variants need all seven parts, and the length of a phrase does 
 });
 
 test('ch07: the expectation before the run is the answer of the correct script', () => {
-  const { records, expected, fact } = sceneOf('ch07', 'before').props;
-  assert.deepEqual([records, expected, fact], [7, ['011', '017'], undefined]);
-  for (const host of expected) assert.match(chapter('ch07').steps.find(({ id }) => id === 'before').body, new RegExp(`PC-${host}`));
+  const { expected } = sceneOf('ch07', 'before').props;
+  assert.deepEqual(expected, ['PC-011', 'PC-017']);
+  for (const host of expected) assert.match(chapter('ch07').steps.find(({ id }) => id === 'before').body, new RegExp(host));
   assert.equal(sceneOf('ch07', 'flock').props.sheep.length, 7);
   assert.equal(sceneOf('ch07', 'flock').props.sheep.filter(({ mark }) => mark).length, 2);
 });
 
 test('ch07: on the step about failed installations only the old version gives the script away', () => {
-  assert.deepEqual(sceneOf('ch07', 'failed').props.records, [{ text: '4.9' }, { text: '6.0', stop: 2 }]);
+  const [old, safe] = sceneOf('ch07', 'failed').props.records;
+  assert.deepEqual([old.version, old.stop, old.mark], ['4.9', undefined, 'bad']);
+  assert.deepEqual(safe, { version: '6.0', outcome: 'failed', stop: 2 });
+});
+
+test('ch07: the rulers show the order of numbers and of text, and the scripts split them there', () => {
+  const report = (script, versions) => versions.filter(version => Course.sim.run(script, [{ host: 'PC-1', name: 'NetPult', version, status: 0 }]).report.length);
+  const check = ({ versions, split }, script) => assert.deepEqual(report(script, versions), versions.slice(0, split), script);
+  const [border] = sceneOf('ch07', 'border').props.rulers;
+  check(border, 'correct');
+  assert.equal(border.versions[border.split], '5.2');
+  const [numbers, text] = sceneOf('ch07', 'trap').props.rulers;
+  check(numbers, 'correct');
+  check(text, 'text-compare');
+  assert.deepEqual([...numbers.versions].sort(), text.versions);
+  assert.deepEqual([numbers.mark, text.mark], [{ at: '5.10', sign: 'ok' }, { at: '5.10', sign: 'bad' }]);
+});
+
+test('gatekeeper, ruler and sessions: wrong numbers are errors that name the problem', () => {
+  const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
+  assert.throws(draw('gatekeeper', { sheep: [{}] }), /gatekeeper: 1 sheep, the fold is for 7/);
+  assert.throws(draw('gatekeeper', { sheep: Array(7).fill({}) }), /gatekeeper: no sheep with a mark/);
+  assert.throws(draw('ruler', { sides: [['a'], ['b']], rulers: [{ versions: ['5.1', '5.2'], split: 2 }] }), /ruler: split 2 of 2 versions/);
+  assert.throws(draw('sessions', { desks: [] }), /sessions: 0 desks instead of 2/);
+  assert.throws(draw('sessions', { desks: [{ text: 'А', sheets: [], litter: 9 }, { text: 'Б', sheets: [] }] }), /sessions: at most 4 crumpled drafts/);
 });
 
 // ---------- ch10 ----------
@@ -246,7 +270,31 @@ test('ch10: the switches change what the agent sees and what leaves the computer
   assert.match(text([]), /Агент увидит только ваш запрос Агент сможет только ответить текстом/);
 });
 
+test('ch10: whatever is switched on, the picture keeps its size, and a page comes only from a tool that is plugged in', () => {
+  const { scene } = chapter('ch10').steps.find(({ id }) => id === 'try');
+  const ids = scene.props.tools.map(({ id }) => id);
+  const sizes = new Set();
+  for (let mask = 0; mask < 2 ** ids.length; mask += 1) {
+    const on = ids.filter((_, i) => mask & 2 ** i);
+    const html = Course.scene.draw(scene, true, { on });
+    sizes.add(html.match(/viewBox="([^"]*)"/)[1]);
+    for (const { id, name } of scene.props.tools) assert.ok(html.includes(`${name}: ${on.includes(id) ? '' : 'не '}подключено`), `${name}: ${on}`);
+    assert.equal(html.includes('iso__cable--accent'), on.includes('elk'), `real records: ${on}`);
+  }
+  assert.equal(sizes.size, 1, [...sizes].join(', '));
+});
+
+test('ch10: MCP is a protocol in the pictures, not a socket', () => {
+  for (const { id, scene } of chapter('ch10').steps.filter(step => step.scene)) assert.doesNotMatch(JSON.stringify(scene.props), /разъ[её]м|гнезд|гнёзд/i, id);
+});
+
 // ---------- ch11 ----------
+
+test('journey: a wrong number of parts is an error that names the problem', () => {
+  const journey = parts => () => Course.scene.draw({ type: 'journey', props: { parts, answers: 'Ответы', script: 'Скрипт' } }, true);
+  assert.doesNotThrow(journey(['1', '2', '3', '4']));
+  assert.throws(journey(['1', '2', '3']), /journey: 3 parts, 4 are needed/);
+});
 
 test('ch11: the commands are those of the practice project, and the numbers in the answers are its numbers', () => {
   const read = name => fs.readFileSync(path.join(__dirname, '..', 'practice', name), 'utf8');
@@ -285,53 +333,48 @@ test('guide: a missing part is an error that names the problem', () => {
   assert.throws(guide({ rows: [{ title: 'Шаг', text: 'Текст' }, { title: 'Шаг' }] }), /guide: row 2 has no text/);
 });
 
-test('mcp: a wrong number of servers is an error that names the problem', () => {
-  const mcp = count => () => Course.scene.draw({ type: 'mcp', props: { host: { text: 'Агент' }, servers: Array.from({ length: count }, (_, i) => ({ text: `${i}` })) } }, true);
-  for (const count of [2, 3]) assert.doesNotThrow(mcp(count));
-  for (const count of [1, 4]) assert.throws(mcp(count), new RegExp(`mcp: ${count} servers, 2 or 3 are possible`));
+test('sorter: a wrong number of frames or a wrong stop is an error that names the problem', () => {
+  const sorter = (count, records) => () => Course.scene.draw({ type: 'sorter', props: { frames: Array.from({ length: count }, (_, i) => ({ lines: [`№ ${i + 1}`] })), records } }, true);
+  assert.doesNotThrow(sorter(2, [{ version: '5.1' }, { name: 'Zip', version: '1.0', stop: 2 }]));
+  for (const count of [0, 4]) assert.throws(sorter(count, [{ version: '5.1' }]), new RegExp(`sorter: ${count} frames, 1 to 3 are possible`));
+  for (const stop of [0, 3, 1.5, '1']) assert.throws(sorter(2, [{ version: '5.1', stop }]), /sorter: record "NetPult 5\.1" has stop .*, 1 to 2 are possible/);
+  assert.throws(sorter(1, []), /sorter: no records/);
 });
 
-test('timeline: wrong numbers of snapshots are errors that name the problem', () => {
-  const timeline = props => () => Course.scene.draw({ type: 'timeline', props: { snapshots: [{ id: 'a' }, { id: 'b' }], ...props } }, true);
-  assert.doesNotThrow(timeline({ back: 1, branch: { from: 2, snapshots: [{ id: 'c' }] } }));
-  assert.throws(timeline({ snapshots: [{ id: 'a' }] }), /timeline: 1 snapshots, 2 to 4 are possible/);
-  assert.throws(timeline({ back: 2 }), /timeline: back is 2, 1 to 1 are possible/);
-  assert.throws(timeline({ branch: { from: 3, snapshots: [{ id: 'c' }] } }), /timeline: the branch starts from 3, 1 to 2 are possible/);
+test('sorter: the answers at the arrows lead where the record goes', () => {
+  const answers = (id, step) => [...Course.scene.draw(sceneOf(id, step), false).matchAll(/<text[^>]*>(да|нет)</g)].map(([, word]) => word);
+  assert.deepEqual(answers('ch01', 'case'), ['нет', 'да']);
+  assert.deepEqual(answers('ch01', 'rule'), ['нет', 'нет', 'нет', 'да']);
+  assert.deepEqual(answers('ch01', 'proof'), ['да']);
+  assert.deepEqual(answers('ch11', 'case'), ['да', 'нет']); // those in the list do not get into the report
 });
 
-test('blocks: a link to a block that is not there names it', () => {
-  const props = { title: 'x', blocks: [{ id: 'a', at: [0, 0, 0], size: [1, 1, 1] }], links: [{ from: 'a', to: 'b' }] };
-  assert.throws(() => Course.scene.draw({ type: 'blocks', props }, true), /blocks: no block "b"/);
+test('sorter: a narrow stage leaves out the frames marked wide with their records, the rest keep their places', () => {
+  const { props } = sceneOf('ch01', 'rule');
+  const words = narrow => [...Course.scene.draw({ type: 'sorter', props }, narrow).matchAll(/<tspan[^>]*>([^<]*)/g)].map(([, text]) => text);
+  assert.ok(words(false).includes('Zip') && words(false).includes('Успешно?'));
+  assert.ok(!words(true).includes('Zip') && words(true).includes('Успешно?') && words(true).includes('4.9') && words(true).includes('6.0'));
 });
 
-test('gate: a wrong number of conditions or a wrong stop is an error that names the problem', () => {
-  const gate = (count, records) => () => Course.scene.draw({ type: 'gate', props: { conditions: Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` })), records } }, true);
-  assert.doesNotThrow(gate(3, [{ text: '5.1' }, { text: 'Zip', stop: 3 }]));
-  for (const count of [0, 4]) assert.throws(gate(count, [{ text: '5.1' }]), new RegExp(`gate: ${count} conditions, 1 to 3 are possible`));
-  for (const stop of [0, 3, 1.5, '1']) assert.throws(gate(2, [{ text: '5.1', stop }]), /gate: record "5\.1" has stop .*, 1 to 2 are possible/);
-  assert.throws(gate(1, []), /gate: no records/);
+test('rope: two to four photos', () => {
+  const rope = count => () => Course.scene.draw({ type: 'rope', props: { photos: Array.from({ length: count }, (_, i) => ({ caption: `${i}` })) } }, false);
+  assert.doesNotThrow(rope(2));
+  for (const count of [1, 5]) assert.throws(rope(count), new RegExp(`rope: ${count} photos, 2 to 4 are possible`));
 });
 
-test('loop, context and tools: a wrong number of parts is an error that names the problem', () => {
+test('tools: a wrong number of parts is an error that names the problem', () => {
   const draw = (type, props) => () => Course.scene.draw({ type, props }, false);
-  const named = count => Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}` }));
-  assert.throws(draw('loop', { steps: named(3) }), /loop: 3 steps, 4 are needed/);
-  assert.throws(draw('context', { sheets: named(5) }), /context: 5 sheets and 0 beside, at most 4 and 2 are possible/);
-  assert.throws(draw('context', { sheets: named(1), outside: named(3) }), /context: 1 sheets and 3 beside/);
+  const named = count => Array.from({ length: count }, (_, i) => ({ text: `№ ${i + 1}`, thing: 'lens' }));
   for (const count of [1, 4]) assert.throws(draw('tools', { tools: named(count) }), new RegExp(`tools: ${count} tools, 2 or 3 are possible`));
 });
 
-test('route, zones and cards: a missing part is an error that names the problem', () => {
+test('limits, entry, rooms and cards: a missing part is an error that names the problem', () => {
   const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
-  assert.doesNotThrow(draw('route', { sent: 'Запрос' }));
-  assert.throws(draw('route', { sent: 'Запрос', accent: 'back' }), /route: accent "back"/);
-  assert.throws(draw('route', { sent: 'Запрос', accent: 'copy' }), /route: accent "copy" needs a file/);
-  assert.throws(draw('route', { file: 'Лог' }), /route: accent "sent" needs the caption sent/);
-
-  const zones = { inside: { text: 'А', caption: 'Здесь' }, sign: 'Просьба', wall: 'Стена', outside: { text: 'Б', caption: 'Там' } };
-  assert.doesNotThrow(draw('zones', zones));
-  for (const name of ['sign', 'wall']) assert.throws(draw('zones', { ...zones, [name]: undefined }), new RegExp(`zones: no ${name}`));
-  assert.throws(draw('zones', { ...zones, outside: { text: 'Б' } }), /zones: no outside\.caption/);
+  const needs = { limits: { sign: ['Нельзя'], request: 'Просьба', ban: 'Стена' }, entry: { input: 'А', condition: 'Б', output: 'В' }, rooms: { write: 'А', carry: 'Б', run: 'В' } };
+  for (const [type, props] of Object.entries(needs)) {
+    assert.doesNotThrow(draw(type, props));
+    for (const name of Object.keys(props)) assert.throws(draw(type, { ...props, [name]: undefined }), new RegExp(`${type}: no ${name}`));
+  }
 
   const card = { tag: 'host.name', code: 'PC-014' };
   assert.doesNotThrow(draw('cards', { title: 'Запись', cards: [card] }));
@@ -340,9 +383,18 @@ test('route, zones and cards: a missing part is an error that names the problem'
   assert.throws(draw('cards', { title: 'Запись', cards: [card, { tag: 'host.ip' }] }), /cards: card 2 has no code/);
 });
 
-test('trays: a wrong number of trays or records is an error that names the problem', () => {
-  const trays = (count, records) => () => Course.scene.draw({ type: 'trays', props: { title: 'x', trays: Array.from({ length: count }, () => ({ text: 'x', records })) } }, true);
-  assert.doesNotThrow(trays(3, ['5.1']));
-  assert.throws(trays(4, ['5.1']), /trays: 4 trays with up to 1 records/);
-  assert.throws(trays(2, ['1', '2', '3', '4', '5']), /trays: 2 trays with up to 5 records/);
+test('scenes of chapters 1 to 3: a wrong number of parts is an error that names the problem', () => {
+  const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
+  const sheets = count => Array.from({ length: count }, () => ({ title: 'Лист' }));
+  assert.throws(draw('cycle', { steps: [{ text: 'Шаг' }] }), /cycle: 1 steps, 4 are needed/);
+  assert.throws(draw('workplace', { sheets: sheets(5) }), /workplace: 5 sheets, 1 to 4 are possible/);
+  assert.throws(draw('exchange', { sent: ['А', 'Б', 'В'], back: 'Г', mind: ['Д'] }), /exchange: 3 sheets are sent, 1 or 2 are possible/);
+  assert.throws(draw('exchange', { sent: ['А'], back: 'Г' }), /exchange: no mind/);
+  assert.throws(draw('headcount', { sheep: 7, question: ['А'], answer: ['Б'], gone: 'В' }), /headcount: 7 sheep in the pen, 1 to 6 are possible/);
+  assert.throws(draw('checkpoint', { question: ['А'], papers: 'Б' }), /checkpoint: no rules/);
+  assert.throws(draw('copyStays', {}), /copyStays: no file/);
+});
+
+test('in chapter 1 one sheep of the flock of chapter 7 is missing', () => {
+  assert.equal(sceneOf('ch01', 'flock').props.sheep, sceneOf('ch07', 'flock').props.sheep.length - 1);
 });

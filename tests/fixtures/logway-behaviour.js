@@ -27,16 +27,16 @@
     const point = (x, y) => Object.assign(svg.createSVGPoint(), { x, y });
     const touches = (name, { x, y }) => [...svg.querySelectorAll(`[data-thing="${name}"] .iso path`)].some(shape => [0, NEAR / 2, NEAR].some(radius =>
       Array.from({ length: 16 }, (_, i) => i * Math.PI / 8).some(turn => shape.isPointInFill(point(x + radius * Math.cos(turn), y + radius * Math.sin(turn))))));
-    const arrows = [...svg.querySelectorAll('.logway__arrow')];
+    const arrows = [...svg.querySelectorAll('[data-from]')];
     ok(arrows.length, 'arrows');
     for (const el of arrows) {
       const { from, to } = el.dataset;
-      const [line] = el.querySelectorAll('path');
+      const line = el.querySelector('path:not(.iso__halo)');
       const length = line.getTotalLength();
       ok(length > 30, `the arrow from ${from} is long enough to be seen, got ${length.toFixed()}`);
       ok(touches(from, line.getPointAtLength(0)), `the arrow begins at ${from}`);
       ok(touches(to, line.getPointAtLength(length)), `the arrow from ${from} ends at ${to}`);
-      ok(!el.nextElementSibling?.matches('g:not(.logway__arrow):has(.iso)'), 'nothing is drawn over the arrow');
+      ok(!el.nextElementSibling?.matches('g:not([data-from]):has(.iso)'), 'nothing is drawn over the arrow');
     }
   }
 

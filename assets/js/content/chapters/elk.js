@@ -126,7 +126,7 @@
 
   const WAY = {
     view: 'path', title: 'Как запись попадает в ELK', desc: 'Сборщики на ноутбуке PC-031 и сервере SRV-02 отправляют копии записей в картотеку Elasticsearch, экран Kibana их показывает',
-    descNarrow: 'Сборщик отправляет копии записей с ноутбука PC-031 и сервера SRV-02 в картотеку Elasticsearch, экран Kibana их показывает',
+    descNarrow: 'Сборщик отправляет копии записей с сервера SRV-02 в картотеку Elasticsearch, экран Kibana их показывает',
     server: 'SRV-02', log: LOG, records: ['Неудачный вход', 'Неудачный вход', 'Вход'], erased: 'Журнал очищен',
     collector: 'Сборщик', store: 'Elasticsearch', screen: 'Kibana',
     button: ['Очистить журнал безопасности', 'Вернуть записи'],

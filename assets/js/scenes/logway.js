@@ -9,7 +9,7 @@
 // }
 // «path»: the way of a copy, and a button that erases the journal. props: {
 //   view: 'path', title, desc, descNarrow, server, log, records, erased: 'Журнал очищен',
-//                                            descNarrow: the same for a phone, where one collector stands for all
+//                                            descNarrow: the same for a phone, where there is no laptop
 //   collector: 'Сборщик', store: 'Elasticsearch', screen: 'Kibana'   the names on the things
 //   button: ['Очистить журнал безопасности', 'Вернуть записи'], status: [before, after]
 // }
@@ -23,19 +23,10 @@
   const { esc } = Course.ui;
   const papers = texts => texts.map(text => ({ text }));
 
-  // An arrow from thing to thing. It takes only the room of its line, not of the whole block between its ends.
-  // from, to: names of the things it joins; tests check that both ends touch them.
-  const FRONT = 1000;
+  // An arrow from thing to thing. from, to: names of the things it joins; tests check that both ends touch them.
   function arrow(iso, from, to, [start, end], { rise = 0, accent = false } = {}) {
-    const middle = start.map((value, i) => (value + end[i]) / 2 + (i === 2 ? rise : 0));
-    const line = iso.hop(start, end, { rise, accent });
-    return {
-      ...line,
-      min: [FRONT, FRONT, FRONT], // drawn after all things: its head is never behind one
-      max: [FRONT, FRONT, FRONT],
-      flat: () => [start, middle, end].map(Course.solids.project),
-      draw: (to_, unit) => `<g class="logway__arrow" data-from="${from}" data-to="${to}">${line.draw(to_, unit)}</g>`
-    };
+    const line = iso.hop(start, end, { rise, accent, strong: !accent });
+    return { ...line, draw: (place, unit) => `<g data-from="${from}" data-to="${to}">${line.draw(place, unit)}</g>` };
   }
   const thing = (name, item) => ({ ...item, draw: (to, unit) => `<g data-thing="${name}">${item.draw(to, unit)}</g>` });
 
@@ -95,7 +86,7 @@
   }
 
   // On a phone the way goes down: the machines, the collector, the cabinet, the screen.
-  function narrowWay(iso, { tower, log, store, tray, screen, laptop }) {
+  function narrowWay(iso, { tower, log, store, tray, screen }) {
     const u = iso.grid;
     const front = store.size[0] + store.reach + 0.08;
     // Up in the picture is less x and less y together. place(aside, up): aside = x - y, up = -(x + y).
@@ -109,7 +100,6 @@
     const monitor = [front + u(60), u(56), 0];
     return {
       journal, box, monitor, server,
-      laptop: place(-store.breadth + laptop + u(8), u(530) + laptop),
       // to the upper corner of the front of the drawer, where there are no records behind the head
       copies: [[box[0] + tray[0] + u(3), box[1] + u(5), 0], [front - 0.04, u(2), store.low + store.step + u(1)]],
       found: [[front, store.breadth - u(22), store.low + u(2)], [monitor[0] + u(18), monitor[1] + screen[1] + u(7), screen[2] * 0.62]]
@@ -127,22 +117,21 @@
         const u = iso.grid;
         const spine = narrow ? log.slice(0, 1) : log; // the button under the picture says the whole name
         const box = { label: collector, deep: narrow ? u(26) : 1.2 };
-        const second = { copies: 2 }; // the same tray for the laptop: the word is on the first one
+        const second = { copies: 2 }; // the tray of the laptop: the word is on the first one
         const cabinet = { records: isErased ? all : papers(records), room: all.length, drawers: 2, deep: narrow ? u(24) : 0.9, title: name, accent: isErased };
         const machine = { label: server, deep: narrow ? u(32) : 0.9 };
-        const screen = narrow ? { width: u(98), height: u(80), title: screenName } : { width: Math.max(3.4, u(118)), height: Math.max(2.3, u(84)), title: screenName };
-        const laptop = narrow ? u(62) : Math.max(2.1, u(66));
+        const screen = narrow ? { width: u(98), title: screenName } : { width: Math.max(3.4, u(118)), title: screenName };
         const size = props.journalSize(iso, { sheets: all, title: spine });
         const at = (narrow ? narrowWay : wideWay)(iso, {
           tower: props.towerSize(iso, machine), log: size, store: props.archiveSize(iso, { ...cabinet, records: all }),
-          tray: props.collectorSize(iso, box), far: props.collectorSize(iso, second), screen: props.monitorSize(iso, screen), laptop
+          tray: props.collectorSize(iso, box), far: props.collectorSize(iso, second), screen: props.searchScreenSize(iso, screen)
         });
         return [
           thing('cabinet', props.archive(iso, [0, 0, 0], cabinet)),
           props.tower(iso, at.server, machine), props.journal(iso, at.journal, { sheets: left, title: spine, width: size.width, room: all.length }),
-          thing('collector', props.collector(iso, at.box, box)), props.laptop(iso, at.laptop, { screen: 'logs', width: laptop }),
-          at.second && thing('second', props.collector(iso, at.second, second)),
-          thing('screen', props.monitor(iso, at.monitor, screen)),
+          thing('collector', props.collector(iso, at.box, box)),
+          at.second && [props.laptop(iso, at.laptop, { screen: 'logs', width: Math.max(2.1, u(66)) }), thing('second', props.collector(iso, at.second, second))],
+          thing('screen', props.searchScreen(iso, at.monitor, screen)),
           arrow(iso, 'collector', 'cabinet', at.copies, { accent: !isErased, rise: narrow ? 0 : 0.25 }),
           at.others && arrow(iso, 'second', 'cabinet', at.others, { rise: 0.25 }),
           arrow(iso, 'cabinet', 'screen', at.found, { rise: narrow ? u(4) : -Math.max(0.55, u(26)) })

@@ -23,8 +23,8 @@
       items: [
         iso.box({ at: [-0.4, -0.4, 0], size: [7.2, 1.8, 0], tone: 'floor' }),
         iso.box({ at: [3.6, 1.4, 0], size: [1.8, 2.8, 0], tone: 'floor' }),
-        iso.link(parcel, scales),
-        iso.link(scales, passes ? store : pickup, { accent: true }),
+        iso.path([[1.12, 0.5, 0], [2.08, 0.5, 0]]),
+        iso.path(passes ? [[3.42, 0.5, 0], [4.78, 0.5, 0]] : [[3.42, 0.5, 0], [4.5, 0.5, 0], [4.5, 2.18, 0]], { accent: true }),
         parcel, scales, store, pickup,
         iso.callout({ to: parcel, text: 'Вход: посылка' }),
         iso.callout({ to: scales, text: 'Условие: тяжелее 5 кг', accent: true }),

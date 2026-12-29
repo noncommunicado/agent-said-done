@@ -1,4 +1,4 @@
-// Things of paper: a record, a page, a stack of logs, a folder, a clipboard, a notebook, an envelope, and the signs drawn on them.
+// Things of paper: a record, a page, a stack of logs, crumpled drafts, a folder, a notebook, an envelope, and the signs drawn on them.
 // at is the lower corner nearest to the back (the least x, y, z). axis says how a sheet stands: 'x' looks right,
 // 'y' looks left, 'z' lies on the ground. Sheets are as large as their words, so scenes call them inside items().
 (function (Course) {
@@ -30,15 +30,30 @@
   };
   props.signs = signs;
 
+  // A sign of the check hangs over the upper right corner of a sheet, so the drawing leaves room for it.
+  const HANGS = 13; // units
+  function withRoom(iso, sheet, axis) {
+    const { project, flatOf } = Course.solids;
+    const [x, y] = project(axis === 'x' ? [sheet.max[0], sheet.min[1], sheet.max[2]] : [sheet.max[0], sheet.max[1], sheet.max[2]]);
+    return { ...sheet, flat: () => [...flatOf(sheet), [x + iso.grid(HANGS), y - iso.grid(HANGS)]] };
+  }
+
   const strike = (pen, width, height) => pen.path('strike', `M8 8L${width - 8} ${height - 8}M${width - 8} 8L8 ${height - 8}`);
   // Lines of writing that nobody has to read.
   const scribble = (pen, left, top, width, count, step = 7, name = 'hatch') => (count > 0
     ? pen.path(name, Array.from({ length: count }, (_, i) => `M${left} ${top + i * step}L${left + width * [1, 0.8, 0.92, 0.6, 0.86][i % 5]} ${top + i * step}`).join('')) : '');
   props.scribble = scribble;
 
+  props.sheet = { PAD, stand, rowOf, longest, withRoom }; // for boards.js
+
+  // A bar of a window with three dots, like in every program and browser.
+  const bar = (pen, x, y, w, h) => pen.rect('side', x, y, w, h, 2) + [0, 1, 2].map(i => pen.oval('dark bare', x + 8 + i * 8, y + h / 2, 2.4)).join('');
+  props.windowBar = bar;
+
   // ---------- A record of the log ----------
 
   const FAILED = 'сбой';
+  const SIDE = 8; // units on both sides of the words
 
   // A record says the program and its version, or one short text, for example the number of an event.
   function cardWords(iso, { name = 'NetPult', version = null, outcome = '', text = '' }) {
@@ -50,44 +65,46 @@
 
   // One size for all cards of a picture, in steps of the grid: { width, height, thick }.
   props.cardSize = (iso, cards) => ({
-    width: iso.onFace(Math.max(...cards.map(card => cardWords(iso, card).width)) + 2 * PAD),
+    width: iso.onFace(Math.max(...cards.map(card => cardWords(iso, card).width)) + 2 * (iso.narrow ? SIDE - 2 : SIDE)),
     height: iso.onFace((cards.some(card => !card.text) ? 2 : 1) * rowOf(iso) + 1.4 * PAD),
     thick: iso.grid(4)
   });
 
   // options: name and version (null: there is none), or text; outcome: ok, failed;
   // state: paper, lost (a dashed outline where it should be), struck (it must not be here);
-  // mark: ok, bad (a sign of the check at the corner); size: from cardSize.
-  props.card = function card(iso, at, { size = null, axis = 'x', state = 'paper', mark = '', accent = false, ...record }) {
+  // mark: ok, bad (a sign of the check at the corner; a struck record has bad); size: from cardSize.
+  props.card = function card(iso, at, { size = null, axis = 'x', state = 'paper', mark = state === 'struck' ? 'bad' : '', accent = false, ...record }) {
     if (!['paper', 'lost', 'struck'].includes(state)) throw new Error(`card: no state "${state}"`);
     const { width, height, thick } = size || props.cardSize(iso, [record]);
     const words = cardWords(iso, record);
     const lost = state === 'lost';
     const tone = lost ? 'text' : 'ink';
-    return iso.prism({
+    const sheet = iso.prism({
       at, size: stand(axis, width, height, lost ? 0 : thick), axis, radius: iso.grid(5), tone: lost ? 'none' : accent ? 'accent' : 'paper', front: 'top', hatch: false,
       face(pen, w, h) {
         const row = rowOf(iso);
         const second = words.name ? h / 2 + row / 2 : h / 2;
         const from = w / 2 - words.second / 2;
         return [
-          pen.plate(lost ? 'lost' : 'none bare', 0, 0, w, h, 5),
+          pen.plate(lost ? 'missing' : 'none bare', 0, 0, w, h, 5),
           state === 'struck' ? strike(pen, w, h) : '',
-          words.name ? pen.text(words.name, w / 2, second - row, { tone }) : '',
-          pen.text(words.number, from + words.strong / 2, second, { strong: true, tone }),
-          record.outcome === 'failed' ? pen.text(FAILED, from + words.second - iso.measure(FAILED) / 2, second, { tone }) : '',
+          pen.words([
+            [words.name, w / 2, second - row], [words.number, from + words.strong / 2, second, true],
+            [record.outcome === 'failed' ? FAILED : '', from + words.second - iso.measure(FAILED) / 2, second]
+          ], { tone }),
           record.outcome === 'ok' ? signs.tick(pen, from + words.second - 6, second) : '',
           mark ? signs[mark](pen, w + 2, -3, 9) : ''
         ].join('');
       }
     });
+    return mark ? withRoom(iso, sheet, axis) : sheet;
   };
 
   // ---------- Pages ----------
 
   // A page with a turned corner. title and rows: what is written on it; lines: how many lines of plain writing.
-  // real: a lock, the records are real. size: [width, height] in steps of the grid, or as large as the words.
-  props.page = function page(iso, at, { axis = 'z', title = '', rows = [], lines = rows.length ? 0 : 3, real = false, accent = false, size = null, thick = 0.05 } = {}) {
+  // real: a lock, the records are real. struck: it did not work and is crossed out. size: [width, height] in steps of the grid, or as large as the words.
+  props.page = function page(iso, at, { axis = 'z', title = '', rows = [], lines = rows.length ? 0 : 3, real = false, struck = false, accent = false, size = null, thick = 0.05 } = {}) {
     const row = rowOf(iso);
     const inner = Math.max(longest(iso, rows), iso.measure(title, { strong: true }) + 12, 34) + 2 * PAD;
     const tall = (title ? row : 0) + rows.length * row + lines * 7 + (real ? 26 : 0) + 3 * PAD;
@@ -99,8 +116,10 @@
         const first = PAD + row / 2 + 1;
         const under = words.length ? first + (words.length - 0.5) * row + 5 : PAD + 5;
         const room = h - under - (real ? 28 : 3);
+        const fold = Math.min(11, w * 0.24);
         return [
-          pen.path('side', `M${w - 11} 0L${w - 11} 11L${w} 11Z`),
+          struck ? pen.path(iso.narrow ? 'cross' : 'strike', `M9 9L${w - 9} ${h - 9}M${w - 9} 9L9 ${h - 9}`) : '',
+          pen.path('side', `M${w - fold} 0L${w - fold} ${fold}L${w} ${fold}Z`),
           words.map(([text, strong], i) => pen.text(text, w / 2 - (i ? 0 : 4), first + i * row, { strong })).join(''),
           scribble(pen, PAD + 3, under, w - 2 * PAD - 16, Math.min(lines, Math.floor(room / 7))),
           real ? signs.lock(pen, w / 2, h - 15) : ''
@@ -131,6 +150,23 @@
     );
   };
 
+  // ---------- Paper that went wrong ----------
+
+  // A ball of paper around (x, y), r: its half: sharp corners stick out, the folds are lighter and darker, a piece of the writing
+  // is still seen. props.crumple puts one on the ground or on a desk.
+  props.crumpled = (pen, x, y, r) => {
+    const d = shape => shape.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, dx, dy) => `${x + dx * r} ${y + dy * r}`);
+    return pen.path('paper', d('M-1.15 0.1L-0.8 -0.3L-0.95 -0.75L-0.4 -0.7L-0.15 -1.15L0.3 -0.8L0.85 -0.95L0.8 -0.4L1.2 -0.05L0.85 0.35L0.95 0.8L0.4 0.75L0.05 1L-0.45 0.8L-0.9 0.85L-0.75 0.4Z'))
+      + pen.path('side bare', d('M0.85 0.35L0.95 0.8L0.4 0.75L0.05 1L-0.45 0.8L-0.9 0.85L-0.75 0.4L-0.2 0.5L0.25 0.2Z'))
+      + pen.path('shade bare', d('M0.8 -0.4L1.2 -0.05L0.85 0.35L0.25 0.2Z'))
+      + pen.path('line', d('M-1.15 0.1L-0.8 -0.3L-0.95 -0.75L-0.4 -0.7L-0.15 -1.15L0.3 -0.8L0.85 -0.95L0.8 -0.4L1.2 -0.05L0.85 0.35L0.95 0.8L0.4 0.75L0.05 1L-0.45 0.8L-0.9 0.85L-0.75 0.4Z'))
+      + pen.path('hatch', d('M-0.4 -0.7L-0.15 -0.25L0.25 0.2M-0.75 0.4L-0.15 -0.25M0.3 -0.8L0.2 -0.3L0.8 -0.4M-0.2 0.5L0.05 1M-0.75 -0.45L-0.4 -0.4M-0.7 -0.2L-0.45 -0.16'));
+  };
+  props.crumple = (iso, at, { size = 0.5, side = 1 } = {}) => iso.figure(at, {
+    tall: 40, wide: 46, size, side,
+    draw: pen => pen.oval('shadow', 2, -3, 23, 6) + props.crumpled(pen, 0, -20, 19)
+  });
+
   // ---------- A folder with files, standing ----------
 
   props.folder = function folder(iso, at, { axis = 'x', width = 1.7, height = 1.25, label = '', files = 3, accent = false } = {}) {
@@ -153,38 +189,6 @@
     );
   };
 
-  // ---------- A clipboard: the report, a list to go through ----------
-
-  // rows: texts or { text, done }: with done the row gets a box, ticked or empty. lines: plain writing under them.
-  // mark: ok, bad (a sign of the check at the corner).
-  props.clipboard = function clipboard(iso, at, { axis = 'x', title = '', rows = [], lines = 0, size = null, accent = false, mark = '' } = {}) {
-    const row = rowOf(iso);
-    const list = rows.map(item => (typeof item === 'string' ? { text: item } : item));
-    const box = list.some(item => item.done !== undefined) ? 20 : 0;
-    const inner = Math.max(longest(iso, list.map(item => item.text)) + box, iso.measure(title, { strong: true }), 40) + 2 * PAD;
-    const tall = (title ? row : 0) + list.length * row + lines * 8 + 2 * PAD;
-    const [width, height] = size || [iso.onFace(inner + 12), iso.onFace(tall + 24)];
-    return iso.prism({
-      at, size: stand(axis, width, height, 0.09), axis, radius: 0.08, tone: accent ? 'accent' : 'dark', hatch: false,
-      face(pen, w, h) {
-        const first = 16 + PAD + row / 2;
-        const below = first + (title ? row : 0);
-        return [
-          pen.plate('paper', 6, 10, w - 12, h - 16, 2),
-          pen.rect('side', w / 2 - 15, 3, 30, 12, 4), pen.oval('dark', w / 2, 6, 2.4),
-          title ? pen.text(title, w / 2, first, { strong: true }) : '',
-          list.map((item, i) => {
-            const y = below + i * row;
-            return (item.done === undefined ? '' : pen.rect('paper', 6 + PAD, y - 6, 12, 12, 2) + (item.done ? signs.tick(pen, 6 + PAD + 7, y - 1) : ''))
-              + pen.text(item.text, box ? 6 + PAD + box : w / 2, y, { anchor: box ? 'start' : 'middle' });
-          }).join(''),
-          scribble(pen, 14, below + list.length * row - row / 2 + 6, w - 28, lines, 8),
-          mark ? signs[mark](pen, w - 2, 2, 11) : ''
-        ].join('');
-      }
-    });
-  };
-
   // ---------- A notebook on rings ----------
 
   props.notebook = function notebook(iso, at, { axis = 'z', title = '', rows = [], accent = false, size = null } = {}) {
@@ -198,10 +202,9 @@
         const rings = Math.floor((w - 12) / 11);
         const ring = i => w / 2 + (i - (rings - 1) / 2) * 11;
         return [
-          pen.plate('paper', 3, 5, w - 6, h - 8, 2),
+          pen.rect('paper', 3, 5, w - 6, h - 8, 2),
           Array.from({ length: rings }, (_, i) => pen.limb('side', [ring(i), 1], [ring(i), 9], 1.8)).join(''),
-          title ? pen.text(title, w / 2, first) : '',
-          rows.map((text, i) => pen.text(text, w / 2, first + (i + (title ? 1 : 0)) * row, { strong: true })).join('')
+          pen.words([[title, w / 2, first], ...rows.map((text, i) => [text, w / 2, first + (i + (title ? 1 : 0)) * row, true])])
         ].join('');
       }
     });
@@ -228,6 +231,19 @@
         ].join('');
       }
     });
+  };
+
+  // ---------- What an agent gets from a tool: a small page without words ----------
+
+  const PAGES = {
+    code: (pen, w, h) => pen.path('line', Array.from({ length: Math.max(2, Math.floor((h - 8) / 7)) }, (_, i) => `M${5 + [0, 5, 10, 5][i % 4]} ${8 + i * 7}L${w - [12, 6, 9, 14][i % 4]} ${8 + i * 7}`).join('')),
+    site: (pen, w, h) => bar(pen, 0, 0, w, 11) + props.scribble(pen, 5, 19, w - 10, Math.floor((h - 20) / 6), 6, 'line'),
+    real: (pen, w, h) => signs.lock(pen, w / 2, h / 2 + 2, 1.15)
+  };
+  props.arrived = function arrived(iso, at, { kind = 'code', size: [wide, high] = [0.78, 0.92] } = {}) {
+    if (!PAGES[kind]) throw new Error(`arrived: no kind "${kind}"`);
+    const real = kind === 'real';
+    return iso.prism({ at, size: [0.08, wide, high], axis: 'x', radius: 0.05, tone: real ? 'accent' : 'paper', front: 'top', hatch: false, face: PAGES[kind] });
   };
 
   // ---------- A pass, standing against something or lying ----------

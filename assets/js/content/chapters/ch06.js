@@ -26,6 +26,10 @@
   const { report: YES, manual: UNKNOWN } = Course.sim.run('correct', CASES);
   const NO = CASES.map(({ host }) => host).filter(host => ![...YES, ...UNKNOWN].includes(host));
 
+  // Records of the picture in step «Примеры»: some of the seven, by version. wide: a version that is shown only where there is room.
+  const recordsIn = (hosts, versions, wide = '') => CASES.filter(({ host, version }) => hosts.includes(host) && versions.includes(version))
+    .map(({ name, version }) => ({ name, version, wide: version === wide }));
+
   const answerTo = ({ host }) => (YES.includes(host) ? 'сообщить' : UNKNOWN.includes(host) ? 'проверить вручную' : 'молчать');
   const nameOf = ({ name, version, status }) => `${name}${version ? `${NB}${version}` : ' без версии'}, ${Course.sim.isInstalled(status) ? 'успешно' : `ошибка${NB}${status}`}`;
   const EXAMPLES = Course.lesson.tableHtml({ columns: ['Запись', 'Ожидание'], rows: CASES.map(item => ({ cells: [nameOf(item), answerTo(item)] })) });
@@ -152,10 +156,14 @@
         body: `<p>Правило можно понять по-разному. Пример с готовым ответом оставляет меньше сомнений. Возьмите вымышленные записи трёх видов: «да», «нет» и «спорно».</p>
           <p>Полезнее всего <a data-term="edge-case">граничные случаи</a> (edge case): на них чаще ошибаются. Здесь это версия ровно${NB}5.2 и запись без версии.</p>`,
         scene: {
-          type: 'trays',
+          type: 'examples',
           props: {
-            title: 'Вымышленные записи и ответы на них',
-            trays: [{ text: 'Да: сообщить', records: YES }, { text: 'Нет: молчать', records: NO }, { text: 'Спорно: проверить вручную', records: UNKNOWN, accent: true }]
+            title: 'Вымышленные записи и верные ответы на них',
+            trays: [
+              { label: 'Сообщить', reason: `Ниже${NB}5.2`, records: recordsIn(YES, ['5.1', '5.1.3'], '5.1.3') },
+              { label: 'Молчать', reason: `Не${NB}ниже${NB}5.2`, records: recordsIn(NO, ['5.2', '5.10']) },
+              { label: 'Проверить', reason: 'Версии нет', records: recordsIn(UNKNOWN, [null]), accent: true }
+            ]
           }
         }
       },

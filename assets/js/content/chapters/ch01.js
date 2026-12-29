@@ -97,10 +97,13 @@
         body: `<p>Вы работаете в отделе ИБ «Золотого руна». Компания разводит овец, а компьютерами на фермах управляет через NetPult, программу удалённого доступа. В версиях ниже${NB}5.2 нашли уязвимость.</p>
           <p>Установки NetPult ищет <a data-term="script">скрипт</a> (script), небольшая программа для одной задачи. Он читает логи. Одна строка лога называется записью. В отчёт идут все записи о${NB}NetPult, даже о${NB}безопасных версиях. Их слишком много.</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            conditions: [{ text: 'Это NetPult?', accent: true }],
-            records: [{ text: '5.1' }, { text: '6.0' }, { text: 'Zip', stop: 1 }]
+            frames: [{ lines: ['Это', 'NetPult?'] }],
+            records: [
+              { version: '5.1' }, { version: '6.0', mark: 'bad', note: { text: `6.0${NB}безопасна, она лишняя`, accent: true } },
+              { name: 'Zip', version: '1.0', stop: 1 }
+            ]
           }
         }
       },
@@ -110,10 +113,13 @@
           <p>Версии сравнивают по частям, как числа. Например, 3.12 новее 3.9, потому что 12 больше 9.</p>
           <p>Кто добавит условия в скрипт?</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            conditions: [{ text: 'Это NetPult?' }, { text: 'Успешно?', accent: true }, { text: 'Ниже 5.2?', accent: true }],
-            records: [{ text: '5.1' }, { text: 'Zip', stop: 1 }, { text: 'Сбой', stop: 2 }, { text: '6.0', stop: 3 }]
+            frames: [{ lines: ['Это', 'NetPult?'], wide: true }, { lines: ['Успешно?'], accent: true }, { lines: ['Ниже', '5.2?'], accent: true }],
+            records: [
+              { version: '5.1', outcome: 'ok' }, { name: 'Zip', version: '1.0', stop: 1 },
+              { version: '4.9', outcome: 'failed', stop: 2 }, { version: '6.0', outcome: 'ok', stop: 3 }
+            ]
           }
         }
       },
@@ -137,14 +143,8 @@
         id: 'flock', tag: 'Пример', title: 'Овец никто не посчитал',
         body: '<p>Вечером пастух спрашивает: «Все на месте?» Ему отвечают: «Да». Его не обманывали, но и овец никто не считал.</p><p>С агентом так же. «Готово» значит, что он закончил работу. По этому слову не понять, верен ли результат. Как тогда проверить?</p>',
         scene: {
-          type: 'flock',
-          props: {
-            sheep: [{}, {}, {}, {}, {}, {}, { out: true }],
-            shepherd: true,
-            gate: 'open',
-            captions: { shepherd: '«Все на месте?»', flock: 'Ответ: «Да»', out: 'Седьмая ушла' },
-            accent: 'out'
-          }
+          type: 'headcount',
+          props: { sheep: 6, question: ['Все', 'на месте?'], answer: ['Да!'], gone: 'Седьмая ушла' }
         }
       },
       {
@@ -152,14 +152,14 @@
         body: `<p>Возьмите вымышленную запись, верный ответ для которой знаете сами. Например, NetPult${NB}4.6 установлен успешно. Версия ниже${NB}5.2, поэтому запись должна попасть в отчёт. Это <a data-term="expected-result">ожидание</a> (expected result).</p>
           <p>Скрипт её туда и отправил. То, что он выдал, называют фактом. Ожидание и факт совпали, код читать не пришлось.</p><p>Но одного примера мало.</p>`,
         scene: {
-          type: 'gate',
+          type: 'sorter',
           props: {
-            input: EXAMPLE.version,
-            expected: `Ожидание: ${isExpected ? '' : 'не '}в${NB}отчёт`,
-            conditions: [{ text: 'Скрипт агента' }],
-            records: [{ text: EXAMPLE.version, stop: isReported ? undefined : 1 }],
-            report: isReported ? `Факт: в${NB}отчёте` : 'Отчёт',
-            aside: `Факт: не в${NB}отчёте`
+            frames: [{ lines: ['Ниже', '5.2?'], note: { text: 'Скрипт агента' } }],
+            records: [{
+              version: EXAMPLE.version, stop: isReported ? undefined : 1, mark: isReported === isExpected ? 'ok' : 'bad',
+              note: { text: `Факт: ${isReported ? '' : 'не '}в${NB}отчёте`, accent: true }
+            }],
+            expected: { title: `Жду: ${EXAMPLE.version}`, rows: [isExpected ? 'в отчёте' : 'не в отчёте'] }
           }
         }
       },

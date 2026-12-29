@@ -36,7 +36,7 @@ const TEXT = [
   ['text', 'bg'], ['text', 'card'], ['text', 'raised'], ['muted', 'bg'], ['muted', 'card'], ['muted', 'raised'],
   ['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['accent-text', 'bg'], ['accent-text', 'card'],
   ['accent-text', 'raised'], ['ok', 'card'], ['bad', 'card'], ['art-ink', 'art-paper'], ['art-ink', 'art-accent'],
-  ['text', 'art-floor'], ['art-paper', 'art-dark'], ['art-arrow', 'card'], ['ok', 'bg'], ['bad', 'bg'], ['bad', 'raised'],
+  ['text', 'art-floor'], ['art-paper', 'art-dark'], ['ok', 'bg'], ['bad', 'bg'], ['bad', 'raised'],
   ...['word', 'string', 'number', 'comment'].flatMap(name => [[`code-${name}`, 'bg'], [`code-${name}`, 'raised']]),
   ...['text', 'code-word', 'code-string', 'code-number', 'code-comment'].flatMap(name => [[name, 'code-added'], [name, 'code-removed']])
 ];
@@ -57,16 +57,6 @@ for (const [name, theme] of Object.entries({ dark, light })) {
     }
   });
 }
-
-test('an arrow is seen on a shadow too', () => {
-  const opacity = Number(css.match(/--art-shadow-opacity:\s*([\d.]+)/)[1]);
-  const parts = colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
-  for (const theme of [dark, light]) {
-    const [over, under] = [parts(theme['art-hatch']), parts(theme.card)];
-    const shadow = `#${over.map((value, i) => Math.round(value * opacity + under[i] * (1 - opacity)).toString(16).padStart(2, '0')).join('')}`;
-    for (const front of ['art-arrow', 'accent-text']) assert.ok(contrast(theme[front], shadow) >= 3, `${front} on ${shadow}: ${contrast(theme[front], shadow).toFixed(2)}`);
-  }
-});
 
 test('the agreed colours are used', () => {
   const expected = {

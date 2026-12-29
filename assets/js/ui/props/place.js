@@ -1,4 +1,4 @@
-// Places and what stands in the way: trays and boxes, a sign on a post, a wall, a door, a barrier, a desk, a cloud of thought.
+// Places and what stands in the way: trays and a waste bin, a sign on a post and on a wall, a wall, a door, a barrier, a turnstile, a desk, coins.
 // at is the lower corner nearest to the back. axis: where the front looks, 'x' to the right or 'y' to the left.
 (function (Course) {
   'use strict';
@@ -9,13 +9,18 @@
 
   // ---------- An open box: a tray for the report, a crate for what fell off the belt ----------
 
-  // size: [along x, along y, height] outside. label: words on the side that looks to labelOn ('x' or 'y').
+  // size: [along x, along y, height] outside. label: words on the side that looks to labelOn ('x' or 'y'), one text or a list of lines.
   // What lies in the box is a separate item of the scene with z of props.trayFloor.
   props.trayFloor = 0.06;
   props.tray = function tray(iso, [x, y, z], { size: [w, d, h] = [1.6, 1.6, 0.5], tone = 'dark', label = '', labelOn = 'y', mark = '' } = {}) {
     const T = iso.least(0.08, 4);
-    const words = side => (label && labelOn === side ? (pen, width, height) => pen.text(label, width / 2 - (mark ? 13 : 0), height / 2, { strong: true, tone: tone === 'dark' ? 'paper' : 'ink' })
-      + (mark ? signs[mark](pen, width / 2 + iso.measure(label, { strong: true }) / 2 + 5, height / 2, 10) : '') : null);
+    const lines = [label].flat().filter(Boolean);
+    const widest = Math.max(0, ...lines.map(text => iso.measure(text, { strong: true })));
+    const words = side => (lines.length && labelOn === side ? (pen, width, height) => {
+      const middle = width / 2 - (mark ? 13 : 0);
+      return lines.map((text, i) => pen.text(text, middle, height / 2 + (i - (lines.length - 1) / 2) * iso.lineHeight(), { strong: true, tone: tone === 'dark' ? 'paper' : 'ink' })).join('')
+        + (mark ? signs[mark](pen, middle + widest / 2 + 18, height / 2, 10) : '');
+    } : null);
     const wall = (at, size, axis, side) => iso.prism({ at, size, axis, tone, hatch: !words(side), face: words(side) });
     return [
       iso.shadow([x + 0.05, y + 0.05, z], [w + 0.2, d], 0.05),
@@ -23,6 +28,24 @@
       wall([x, y, z], [T, d, h], 'x', ''), wall([x + T, y, z], [w - T, T, h], 'y', ''),
       wall([x + w - T, y + T, z], [T, d - T, h], 'x', 'x'), wall([x + T, y + d - T, z], [w - 2 * T, T, h], 'y', 'y')
     ];
+  };
+
+  // ---------- A waste bin with crumpled sheets ----------
+
+  // sheet: a word on the page that sticks out of it. It stands on the ground and looks at the reader, like the figures.
+  props.bin = function bin(iso, at, { size = 1.5, sheet = '', beside = false } = {}) {
+    return iso.figure(at, {
+      tall: 100, wide: beside ? 104 : 78, size,
+      draw: pen => [
+        pen.oval('shadow', 5, -3, 36, 9),
+        pen.path('dark-shade', 'M-30 -62Q-30 -72 0 -72Q30 -72 30 -62Q30 -52 0 -52Q-30 -52 -30 -62Z'),
+        sheet ? pen.path('paper', 'M-20 -58L-14 -99L20 -94L15 -54Z') + pen.path('hatch', 'M-10 -88L13 -84.5M-11 -80L12 -76.5M-12 -72L7 -69') : props.crumpled(pen, -2, -76, 13),
+        props.crumpled(pen, -13, -66, 11), props.crumpled(pen, 13, -65, 11.5),
+        pen.path('dark', 'M-30 -62Q-29 -52 0 -52Q29 -52 30 -62L23 -8Q22 0 0 0Q-22 0 -23 -8Z'),
+        pen.path('line', 'M-15 -48L-11 -6M0 -46L0 -4M15 -48L11 -6M-27.5 -38Q-22 -30 0 -30Q22 -30 27.5 -38M-25 -20Q-20 -13 0 -13Q20 -13 25 -20'),
+        beside ? props.crumpled(pen, 41, -9, 10) : ''
+      ].join('')
+    });
   };
 
   // ---------- A sign on a post: a request in words ----------
@@ -43,9 +66,27 @@
       iso.prism({
         at: axis === 'x' ? [x + post, y, z + under] : [x, y + post, z + under], size: axis === 'x' ? [0.1, width, height] : [width, 0.1, height], axis, radius: 0.09,
         tone: accent ? 'accent' : 'paper', front: 'top', hatch: false,
-        face: (pen, w, h) => pen.plate('line', 3, 3, w - 6, h - 6, 4) + lines.map((text, i) => pen.text(text, w / 2, h / 2 + (i - (lines.length - 1) / 2) * row, { strong: true })).join('')
+        face: (pen, w, h) => pen.plate('line', 3, 3, w - 6, h - 6, 4) + pen.words(lines.map((text, i) => [text, w / 2, h / 2 + (i - (lines.length - 1) / 2) * row, true]))
       })
     );
+  };
+
+  // ---------- No robots here: a round sign on a wall ----------
+
+  // at: the lower corner of the square around the sign.
+  props.noRobots = function noRobots(iso, at, { axis = 'x', size = 1 } = {}) {
+    return iso.prism({
+      at, size: axis === 'x' ? [0.06, size, size] : [size, 0.06, size], axis, radius: size / 2, front: 'top', hatch: false,
+      face(pen, w) {
+        const p = value => w * value;
+        return [
+          pen.path('line bold', `M${p(0.5)} ${p(0.3)}L${p(0.5)} ${p(0.2)}`), pen.oval('dark', p(0.5), p(0.18), p(0.045)),
+          pen.rect('dark', p(0.17), p(0.41), p(0.66), p(0.16), p(0.05)), pen.rect('paper', p(0.23), p(0.28), p(0.54), p(0.42), p(0.11)), pen.rect('screen', p(0.3), p(0.36), p(0.4), p(0.26), p(0.06)),
+          pen.oval('paper bare', p(0.41), p(0.49), p(0.05)), pen.oval('paper bare', p(0.59), p(0.49), p(0.05)),
+          pen.oval('strike', p(0.5), p(0.5), p(0.45)), pen.path('strike', `M${p(0.18)} ${p(0.18)}L${p(0.82)} ${p(0.82)}`)
+        ].join('');
+      }
+    });
   };
 
   // ---------- A brick wall: something that cannot be done ----------
@@ -106,6 +147,25 @@
     );
   };
 
+  // ---------- A turnstile on a way along x ----------
+
+  // width: of the way between its two posts. open: the sign on the near post is a tick, not a cross, and no arm lies across the way.
+  props.turnstile = function turnstile(iso, [x, y, z], { width = 1.2, open = false } = {}) {
+    const [long, thick, high] = [1, 0.34, 1.25];
+    const post = (side, face) => [
+      iso.shadow([x + 0.05, side + 0.05, z], [long + 0.12, thick]),
+      iso.prism({ at: [x, side, z], size: [long, thick, high - 0.12], axis: 'y', hatch: false, face }),
+      iso.prism({ at: [x - 0.04, side - 0.04, z + high - 0.12], size: [long + 0.08, thick + 0.08, 0.12], radius: 0.06, tone: 'dark', hatch: false })
+    ];
+    // Arms on a hub: two hang down, the third one closes the way.
+    const hub = [x + long * 0.55, y + thick, z + high * 0.66];
+    const arm = (dx, dy, dz) => iso.cable([hub, [hub[0] + dx, hub[1] + dy, hub[2] + dz]], { tone: 'paper' });
+    return [
+      post(y), post(y + thick + width, (pen, w, h) => signs[open ? 'ok' : 'bad'](pen, w / 2, h * 0.36, Math.min(12, w * 0.3))),
+      iso.group(open ? null : arm(0, width * 0.86, 0), arm(-0.3, open ? 0.16 : 0.42, -0.5), arm(0.3, open ? 0.16 : 0.42, -0.5))
+    ];
+  };
+
   // ---------- A desk ----------
 
   props.deskTop = 1.05;
@@ -118,17 +178,14 @@
     );
   };
 
-  // ---------- A cloud of thought over a head ----------
+  // ---------- A pile of coins: a number that can be counted ----------
 
-  // at: the head; the cloud hangs up and to the side ('right' or 'left'). text: a short word in it.
-  props.thought = function thought(iso, at, { text = '?', size = 1.4, side = 'right' } = {}) {
-    return iso.figure(at, {
-      tall: 74, wide: 96, size, side: side === 'left' ? -1 : 1,
-      draw: pen => [
-        pen.oval('paper', 4, -4, 3.5), pen.oval('paper', 12, -14, 5.5),
-        pen.path('paper', 'M16 -28Q6 -30 8 -41Q8 -52 20 -52Q24 -66 40 -63Q54 -72 64 -60Q80 -60 79 -46Q84 -32 69 -28Q60 -20 48 -25Q34 -18 26 -26Q20 -26 16 -28Z'),
-        pen.text(text, 44, -44, { strong: true })
-      ].join('')
-    });
+  props.coins = function coins(iso, [x, y, z], { count = 5, size = 1, step = 0.2, accent = false } = {}) {
+    return iso.group(
+      Array.from({ length: count }, (_, i) => iso.prism({
+        at: [x + [0, 0.02, -0.02][i % 3] * size, y + [0, -0.02, 0.02][i % 3] * size, z + i * step], size: [size, size, step], radius: size / 2, tone: accent ? 'accent' : 'paper', hatch: false,
+        face: i < count - 1 ? null : (pen, w) => pen.oval('line', w / 2, w / 2, w * 0.36)
+      }))
+    );
   };
 })(globalThis.Course = globalThis.Course || {});

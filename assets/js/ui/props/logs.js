@@ -7,9 +7,7 @@
   Course.props = Course.props || {};
   const { props } = Course;
   const { putter, scribble } = props;
-
-  const rowOf = iso => iso.lineHeight() * 0.92;
-  const widest = (iso, texts, options) => Math.max(0, ...texts.map(text => iso.measure(text, options)));
+  const { rowOf, longest } = props.sheet;
 
   // A sheet with one line of words at its upper edge, so that it can be read while other sheets stand in front of it.
   // gone: it was erased, only the outline of the part that the next sheet leaves free is there; free: the height of this part.
@@ -33,7 +31,7 @@
   props.journalSize = function journalSize(iso, { axis = 'x', sheets, title = [], width = 0, room = sheets.length }) {
     const row = rowOf(iso);
     const rise = iso.onFace(row + 5) - iso.grid(STEP); // with the step this is one line of words
-    const wide = Math.max(width, iso.onFace(widest(iso, sheets.map(({ text = '' }) => text)) + 16), iso.onFace(widest(iso, title, { strong: true }) + 18));
+    const wide = Math.max(width, iso.onFace(longest(iso, sheets.map(({ text = '' }) => text)) + 16), iso.onFace(longest(iso, title, { strong: true }) + 18));
     const board = title.length ? iso.onFace(title.length * row + 10) : iso.grid(15);
     const deep = iso.grid(room * STEP + 14);
     const height = board + rise * (room - 1) + iso.onFace(row + 4);
@@ -50,7 +48,7 @@
       sheets.map((item, i) => sheet(iso, put(iso.grid(4 + i * STEP), iso.grid(item.gone ? 0 : 3), inset, wide - 2 * inset, iso.grid(6), height - i * rise - iso.grid(6)), axis, { ...item, free: row + 2 })),
       iso.prism({
         ...put(deep - iso.grid(6), iso.grid(6), 0, wide, 0, board), axis, radius: iso.grid(3), tone: 'dark', hatch: false,
-        face: (pen, w, h) => title.map((text, i) => pen.text(text, w / 2, h / 2 + (i - (title.length - 1) / 2) * row, { strong: true, tone: 'paper' })).join('')
+        face: (pen, w, h) => (title.length ? pen.words(title.map((text, i) => [text, w / 2, h / 2 + (i - (title.length - 1) / 2) * row, true]), { tone: 'paper' }) : '')
       })
     );
   };
@@ -85,7 +83,7 @@
   // out: which drawer, from 1; drawers: how many there are. accent: the front of the drawer is orange, it is what the step is about.
   // props.archiveSize gives { size, breadth, reach, low and top (of the drawer) }.
   props.archiveSize = function archiveSize(iso, { axis = 'x', records, room = records.length, drawers = 3, out = 1, deep = 1.2, title = 'ELK' }) {
-    const breadth = Math.max(1.5, iso.onFace(widest(iso, records.map(({ text }) => text)) + 20), iso.onFace(iso.measure(title, { strong: true }) + 38));
+    const breadth = Math.max(1.5, iso.onFace(longest(iso, records.map(({ text }) => text)) + 20), iso.onFace(iso.measure(title, { strong: true }) + 38));
     const step = Math.max(0.6, iso.grid(31));
     // The records of the upper drawer rise over it, so the name of the cabinet stands higher.
     const head = iso.onFace(iso.lineHeight() + 6) + (out === 1 ? iso.grid(18) : 0);
@@ -128,24 +126,25 @@
   // rows: { text, accent } or a text; accent: the field the step is about. props.recordSize gives [x, y, z].
   const recordWords = rows => rows.map(item => (typeof item === 'string' ? { text: item } : item));
   props.recordSize = function recordSize(iso, { axis = 'x', rows }) {
-    const width = iso.onFace(widest(iso, recordWords(rows).map(({ text }) => text), { strong: true }) + 44);
+    const width = iso.onFace(longest(iso, recordWords(rows).map(({ text }) => text), { strong: true }) + 44);
     const height = iso.onFace(rows.length * (iso.lineHeight() + 6) + 18);
     return axis === 'x' ? [iso.grid(5), width, height] : [width, iso.grid(5), height];
   };
   props.record = function record(iso, at, { axis = 'x', rows } = {}) {
     const row = iso.lineHeight() + 6;
     const list = recordWords(rows);
+    const middle = i => 9 + (i + 0.5) * row;
     const size = props.recordSize(iso, { axis, rows });
     return iso.group(
       iso.shadow([at[0], at[1] + (axis === 'x' ? 0.05 : 0), at[2]], [size[0] + 0.3, size[1]], 0.05),
       iso.prism({
         at, size, axis, radius: iso.grid(7), front: 'top', hatch: false,
         face: (pen, w, h) => pen.plate('none bare', 0, 0, w, h, 7) + list.map(({ text, accent = false }, i) => {
-          const y = 9 + (i + 0.5) * row;
+          const y = middle(i);
           const above = i && !accent && !list[i - 1].accent;
           return (accent ? pen.rect('accent', 7, y - row / 2 + 1, w - 14, row - 2, 4) : '')
-            + (above ? pen.path('hatch', `M12 ${y - row / 2}L${w - 12} ${y - row / 2}`) : '') + pen.text(text, w / 2, y, { strong: true });
-        }).join('')
+            + (above ? pen.path('hatch', `M12 ${y - row / 2}L${w - 12} ${y - row / 2}`) : '');
+        }).join('') + pen.words(list.map(({ text }, i) => [text, w / 2, middle(i), true]))
       })
     );
   };

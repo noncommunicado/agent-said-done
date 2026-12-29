@@ -15,7 +15,7 @@
   // Its front is as wide as its name and always higher than wide. props.towerSize gives [x, y, z].
   props.towerSize = (iso, { axis = 'x', label = 'Сервер', deep = 1.5 } = {}) => {
     const width = Math.max(iso.least(1.05, 40), iso.onFace(iso.measure(label, { strong: true }) + 18));
-    const height = 1.8 * width;
+    const height = 1.5 * width;
     return axis === 'x' ? [deep, width, height] : [width, deep, height];
   };
   props.tower = function tower(iso, at, { axis = 'x', label = 'Сервер', deep = 1.5 } = {}) {
@@ -45,46 +45,33 @@
     );
   };
 
-  // ---------- A monitor with the search of Kibana ----------
+  // ---------- The monitor with the search of Kibana ----------
 
-  // The line of the request, columns by time, rows of what was found. title: a word in the head of the screen.
-  const search = (pen, w, h, title, iso) => {
-    const head = title ? iso.lineHeight() + 2 : 0;
-    const line = Math.min(17, h * 0.17);
-    const top = head + 6;
-    const under = top + line + 6;
-    const hasRows = h - under > 44; // a small screen shows the columns only
-    const base = Math.max(under, hasRows ? under + (h - under) * 0.52 : h - 7);
-    const bars = [0.35, 0.2, 0.6, 1, 0.45, 0.7, 0.25];
-    const bar = (w - 20) / bars.length;
+  // The line of the request, columns by time, rows of what was found. A small screen shows the line and the columns.
+  const BARS = [0.35, 0.2, 0.6, 1, 0.45, 0.7, 0.25];
+  function search(pen, w, h) {
+    const line = Math.min(17, Math.max(11, h * 0.2));
+    const under = 3 + line + 6;
+    const hasRows = h - under > 44;
+    const base = Math.max(under, hasRows ? under + (h - under) * 0.52 : h - 6);
+    const bar = (w - 20) / BARS.length;
     const rows = hasRows ? Math.floor((h - base - 5) / 8) : 0;
+    const eye = [17, 3 + line / 2 - 1];
     return [
-      pen.rect('paper', 0, 0, w, h, 2),
-      title ? pen.plate('dark', 0, 0, w, head, 2) + pen.text(title, w / 2, head / 2, { strong: true, tone: 'paper' }) : '',
-      pen.rect('paper', 8, top, w - 16, line, line / 2),
-      pen.oval('line bold', 17, top + line / 2 - 1, line * 0.22), pen.path('line bold', `M${17 + line * 0.17} ${top + line * 0.66}L${17 + line * 0.38} ${top + line * 0.86}`),
-      pen.path('hatch', `M${20 + line * 0.6} ${top + line / 2}L${w * 0.72} ${top + line / 2}`),
-      bars.map((share, i) => pen.rect('dark', 10 + i * bar + bar * 0.14, base - (base - under) * share, bar * 0.72, (base - under) * share)).join(''),
+      pen.rect('paper', 8, 3, w - 16, line, line / 2),
+      pen.oval('line bold', ...eye, line * 0.22), pen.path('line bold', `M${eye[0] + line * 0.17} ${eye[1] + line * 0.21}L${eye[0] + line * 0.38} ${eye[1] + line * 0.42}`),
+      pen.path('hatch', `M${20 + line * 0.6} ${3 + line / 2}L${w * 0.72} ${3 + line / 2}`),
+      BARS.map((share, i) => pen.rect('dark', 10 + i * bar + bar * 0.14, base - (base - under) * share, bar * 0.72, (base - under) * share)).join(''),
       pen.path('line', `M8 ${base}L${w - 8} ${base}`),
-      rows > 0 ? pen.path('hatch', Array.from({ length: rows }, (_, i) => {
+      rows ? pen.path('hatch', Array.from({ length: rows }, (_, i) => {
         const y = base + 8 + i * 8;
         return `M10 ${y}L${w * 0.28} ${y}M${w * 0.36} ${y}L${w * 0.58} ${y}M${w * 0.66} ${y}L${w - 10} ${y}`;
       }).join('')) : ''
     ].join('');
-  };
+  }
 
-  props.monitorSize = (iso, { axis = 'x', width = 2.6, height = 1.75 } = {}) => (axis === 'x' ? [0.7, width, height + 0.45] : [width, 0.7, height + 0.45]);
-  props.monitor = function monitor(iso, at, { axis = 'x', width = 2.6, height = 1.75, title = '' } = {}) {
-    const put = props.putter(at, axis);
-    const RISE = 0.45; // from the ground to the screen
-    return iso.group(
-      iso.shadow([at[0] + 0.05, at[1] + 0.05, at[2]], axis === 'x' ? [0.8, width] : [width + 0.1, 0.8]),
-      iso.prism({ ...put(0, 0.7, width / 2 - 0.5, 1, 0, 0.08), radius: 0.08, tone: 'dark', hatch: false }),
-      iso.prism({ ...put(0.24, 0.12, width / 2 - 0.14, 0.28, 0.08, RISE), tone: 'dark', hatch: false }),
-      iso.prism({
-        ...put(0.36, 0.12, 0, width, RISE, height), axis, radius: 0.08, tone: 'dark', hatch: false,
-        face: (pen, w, h) => search(Course.solids.pen({ x: 6, y: 6, baseline: iso.TO_BASELINE }), w - 12, h - 12, title, iso)
-      })
-    );
-  };
+  // The same monitor as of a site. width: at least so wide. props.searchScreenSize gives [x, y, z].
+  const UNDER = 44; // units for the line and the columns
+  props.searchScreenSize = (iso, { axis = 'x', title = 'Kibana', width = 0 } = {}) => props.monitorSize(iso, { axis, title, width, under: UNDER });
+  props.searchScreen = (iso, at, { axis = 'x', title = 'Kibana', width = 0 } = {}) => props.monitor(iso, at, { axis, title, width, under: UNDER, screen: search });
 })(globalThis.Course = globalThis.Course || {});

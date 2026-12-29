@@ -126,13 +126,6 @@
 
   // ---------- The chapter ----------
 
-  // The project folder and its copy in the snapshot: the same three files.
-  const FILES = ['.py', '.md', '.txt'];
-  const folder = (id, x, tone, text, accent) => [
-    { id, at: [x, 0, 0], size: [1.6, 4.1, 0.2], tone: 'dark', text, side: accent ? 'bottom' : 'top', accent },
-    ...FILES.map((label, i) => ({ id: `${id}${label}`, at: [x + 0.2, 0.2 + i * 1.25, 0.2], size: [1.2, 1.2, 0.35], tone, label }))
-  ];
-
   Course.addChapter({
     id: 'ch04',
     title: 'Git: снимки и откат',
@@ -143,12 +136,8 @@
         body: `<p>Вы решили, что показывать агенту. Теперь восстановим скрипт, который он испортил. Для этого есть <a data-term="git">Git</a>, программа, которая хранит историю папки.</p>
           <p>По вашей команде Git запоминает файлы проекта такими, какие они сейчас. Это <a data-term="commit">снимок</a>, или коммит (commit). Папка вместе с историей называется <a data-term="repository">репозиторием</a> (repository).</p>`,
         scene: {
-          type: 'blocks',
-          props: {
-            title: 'Снимок хранит все файлы папки',
-            blocks: [...folder('now', 0, 'paper', 'Папка сейчас', false), ...folder('commit', 3.6, 'accent', 'Снимок: те же файлы', true)],
-            links: [{ from: 'now.md', to: 'commit.md', accent: true }]
-          }
+          type: 'snapshot',
+          props: { files: ['.py', '.md', '.txt'], now: 'Папка сейчас', photo: 'Снимок: те же файлы' }
         }
       },
       {
@@ -156,8 +145,8 @@
         body: `<p>Новый снимок встаёт после предыдущего. Получается цепочка, похожая на сохранения в игре: вернуться можно к любому.</p>
           <p>У снимка есть номер и описание. Номер даёт Git, описание пишете вы. Укажите в нём, что изменилось: по описаниям вы потом будете искать нужный снимок.</p>`,
         scene: {
-          type: 'timeline',
-          props: { snapshots: [{ id: '4a79', text: 'Первая версия' }, { id: 'b310', text: 'Без повторов' }, { id: '0e52', text: 'Вы здесь', accent: true }] }
+          type: 'rope',
+          props: { photos: [{ id: '4a79', caption: 'Первая версия' }, { id: 'b310', caption: 'Без повторов' }, { id: '0e52', caption: 'Работает' }] }
         }
       },
       {
@@ -165,10 +154,13 @@
         body: `<p>Правку можно опробовать в стороне. Для этого от снимка отводят <a data-term="branch">ветку</a> (branch), отдельную цепочку снимков.</p>
           <p>Основная ветка при этом не меняется. Если правка удалась, новую ветку вливают в основную, если нет — удаляют. Агенту удобно поручать работу именно на отдельной ветке.</p>`,
         scene: {
-          type: 'timeline',
+          type: 'branches',
           props: {
-            snapshots: [{ id: '4a79', text: 'Основная ветка' }, { id: 'b310' }, { id: '0e52' }],
-            branch: { from: 1, snapshots: [{ id: '91fb', accent: true }, { id: '2c07', accent: true }], text: 'Ветка для пробы' }
+            title: 'От основной ветки отходит ветка для пробы, на ней работает агент',
+            main: [{ caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok', wide: true }],
+            branch: { after: 1, photos: [{ caption: 'проба 1', mark: 'ask', accent: true }, { caption: 'проба 2', mark: 'ask', accent: true, wide: true }] },
+            worker: true,
+            notes: { main: 'Основная ветка не меняется', branch: 'Агент пробует здесь' }
           }
         }
       },
@@ -219,11 +211,11 @@
           explain: 'Первая возвращает файл к последнему снимку, если после правки вы не делали <code class="keep">git add</code>. Вторая берёт файл из снимка 0e52. Номера покажет <code class="keep">git log --oneline</code>.'
         },
         scene: {
-          type: 'timeline',
+          type: 'restore',
           props: {
-            snapshots: [{ id: 'b310' }, { id: '0e52', text: 'Работает', accent: true }, { id: '534a', text: 'После агента', dim: true }],
-            back: 2,
-            backText: 'git restore'
+            photos: [{ caption: 'до агента', mark: 'ok' }, { caption: 'после агента', mark: 'bad' }],
+            files: ['.py', '.md', '.txt'],
+            notes: { photo: 'Берём файл из снимка', file: 'Кладём в папку', spoiled: 'Испорченный файл' }
           }
         }
       },
@@ -233,10 +225,13 @@
           <p>Коллега читает тот же diff и пишет замечания. Со стороны проще увидеть то, что вы пропустили.</p>`,
         note: 'Что можно отправлять на сервер и кто проверяет, решают правила вашей компании.',
         scene: {
-          type: 'timeline',
+          type: 'branches',
           props: {
-            snapshots: [{ id: 'b310', text: 'Основная ветка' }, { id: '0e52' }, { id: '8e35', text: 'Правка принята' }],
-            branch: { from: 1, snapshots: [{ id: '6d18' }], text: 'Ваша ветка', merge: 'Проверка коллеги' }
+            title: 'Коллега проверяет правку на вашей ветке, место для неё в основной ветке ещё пустое',
+            main: [{ caption: 'работает', mark: 'ok' }, { caption: 'работает', mark: 'ok' }, { empty: true }],
+            branch: { after: 1, photos: [{ caption: 'ваша правка', accent: true }] },
+            review: true,
+            notes: { main: 'Правки здесь ещё нет', branch: 'Ваша ветка', review: 'Коллега проверяет' }
           }
         }
       },
