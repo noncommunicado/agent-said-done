@@ -69,6 +69,7 @@ function auditPage(width) {
   const TRIM = 0.12; // share of a line's height above and below the letters
   const MAX_STRIP = 24; // px: a gap this high shows whole lines of text
   const MIN_TEXT = 12;
+  const LABEL_AIR = { side: 4, end: 1.5 }; // px between the letters of a label and an edge: beside them, above and below them
   const MIN_HEIGHT = 40;
   const MIN_WIDTH = 24;
   const LABEL_PARTS = 'defs, symbol, clipPath, mask, pattern, marker';
@@ -668,15 +669,21 @@ function auditPage(width) {
       if (plate && !overlapAllowed(el, plate) && !fits(quad, plate)) {
         const box = plate.getBoundingClientRect();
         report('svg-text', el, `${name} (${px(rect.right - rect.left)}x${px(rect.bottom - rect.top)} px) does not fit its plate ${selector(plate)} (${px(box.width)}x${px(box.height)} px)`);
+      } else if (plate && !overlapAllowed(el, plate) && !fits(grown(quad), plate)) {
+        report('svg-text', el, `${name} stands closer than ${LABEL_AIR.side} px to the edge of its plate ${selector(plate)}`);
       }
       for (const other of plates) {
         if (other !== plate && !overlapAllowed(el, other) && crossesEdge(quad, other)) report('svg-text', el, `${name} crosses the edge of another plate ${selector(other)}`);
+        // Words without a plate, for example on an arrow, need air on all sides.
+        else if (!plate && !overlapAllowed(el, other) && crossesEdge(grown(quad), other)) report('svg-text', el, `${name} stands closer than ${LABEL_AIR.side} px to ${selector(other)}`);
       }
       for (const other of lines.slice(index + 1)) {
         if (!overlapAllowed(el, other.el) && quadsCross(quad, other.quad)) report('svg-text', other.el, `${quote(other.text)} crosses ${name} (${selector(el)})`);
       }
       const cover = coverOf(line);
       if (cover) report('svg-text', el, `${name} is covered by ${selector(cover)}`);
+      const under = plate ? null : lineUnder(line);
+      if (under) report('svg-text', el, `the line ${selector(under)} runs through ${name}`);
     });
 
     for (const use of elements.filter(el => el.matches('use') && visible(el))) {
@@ -721,6 +728,36 @@ function auditPage(width) {
       const far = Math.hypot(centre.x - p.x, centre.y - p.y) || 1;
       const step = Math.min(TOLERANCE, far) / far;
       return holdsPoint(plate, { x: p.x + (centre.x - p.x) * step, y: p.y + (centre.y - p.y) * step });
+    });
+  }
+
+  // The outline of a label with the air it needs around it. Words on a slanting face are a part of the picture and need none.
+  function grown(quad) {
+    const [a, b, , d] = quad;
+    if (Math.abs(b.y - a.y) > 0.5) return quad;
+    const wide = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const high = Math.hypot(d.x - a.x, d.y - a.y) || 1;
+    const [u, v] = [LABEL_AIR.side / wide, LABEL_AIR.end / high];
+    return [at(quad, -u, -v), at(quad, 1 + u, -v), at(quad, 1 + u, 1 + v), at(quad, -u, 1 + v)];
+  }
+
+  // Finds a line that lies directly under the letters of a label, with nothing filled between them.
+  function lineUnder({ el, quad, rect }) {
+    const isLine = shape => shape.matches('path, line, polyline') && style(shape).fill === 'none' && isPainted(shape);
+    const near = shape => { const r = shape.getBoundingClientRect(); return r.right + 1 > rect.left && r.left - 1 < rect.right && r.bottom + 1 > rect.top && r.top - 1 < rect.bottom; };
+    const lines = [...el.ownerSVGElement.querySelectorAll('path, line, polyline')]
+      .filter(shape => el.compareDocumentPosition(shape) & Node.DOCUMENT_POSITION_PRECEDING && visible(shape) && isLine(shape) && near(shape) && !overlapAllowed(el, shape));
+    if (!lines.length) return null;
+    return whileInView(el, () => {
+      const [first] = labelLines(el).filter(one => Math.abs((one.rect.right - one.rect.left) - (rect.right - rect.left)) < 1 && Math.abs(one.rect.left - rect.left) < 1) || [];
+      if (!first) return null;
+      const across = Math.ceil(rect.right - rect.left);
+      for (let i = 1; i < across; i += 1) {
+        const point = at(first.quad, i / across, 0.5);
+        const next = document.elementsFromPoint(point.x, point.y).find(item => item !== el && !el.contains(item) && item instanceof SVGElement);
+        if (lines.includes(next)) return next;
+      }
+      return null;
     });
   }
 

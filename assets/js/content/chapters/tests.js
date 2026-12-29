@@ -8,7 +8,7 @@
     {
       id: 'autotest', ru: 'автотест', en: 'automated test', aliases: ['автоматический тест', 'автоматическая проверка', 'unittest'], chapter: 'tests',
       text: 'Программа, которая сама проводит проверку: запускает скрипт на примере и сравнивает факт с ожиданием. Программисты говорят коротко: «тест».',
-      example: 'В учебном проекте автотесты запускает команда <code class="keep">python -m unittest</code>. В последней строке стоит <code>OK</code> или <code>FAILED</code>.'
+      example: 'В учебном проекте автотесты запускает команда <span class="keep"><code>python -m unittest</code>.</span> В последней строке стоит <code>OK</code> или <code>FAILED</code>.'
     },
     {
       id: 'tdd', ru: 'разработка через тестирование', en: 'test-driven development, TDD', aliases: ['TDD', 'ТДД', 'красный тест', 'зелёный тест'], chapter: 'tests',
@@ -65,12 +65,12 @@
 
   // The outputs are real, from Python 3.9. An experiment has the same steps for the table and for the script.
   const experiment = (file, change, failing) => [
-    'Посмотрите <code class="keep">git status -u</code> и <code class="keep">git diff</code>: не менял ли агент ожидания.',
+    'Посмотрите <code class="keep">git status -u</code> и <span class="keep"><code>git diff</code>:</span> не менял ли агент ожидания.',
     'Сделайте снимок, чтобы в него попала работа агента.',
     change,
     `Запустите тесты. ${failing}`,
     `В любом случае верните файл: <code class="keep">git restore</code> <code class="keep">${file}</code>`,
-    'Наберите <code class="keep">git status -u</code>. Должно появиться <code>nothing to commit, working tree clean</code>. В списке только <code class="keep">__pycache__</code>? Это служебная папка Python, она не мешает.'
+    'Наберите <span class="keep"><code>git status -u</code>.</span> Должно появиться <code>nothing to commit, working tree clean</code>. В списке только <span class="keep"><code>__pycache__</code>?</span> Это служебная папка Python, она не мешает.'
   ];
 
   const SIGNS = [
@@ -82,12 +82,12 @@
         { lang: 'diff', lines: ['> git diff', '- PC-014 | NetPult 5.10, успешно | молчать', '+ PC-014 | NetPult 5.10, успешно | сообщить'] }
       ],
       cause: 'Файл изменён (modified): агент подогнал ваш ответ под ошибку скрипта.',
-      action: 'Верните таблицу: <code class="keep">git restore</code> <code class="keep">expected.md</code>. Напишите: «Ожидания не меняй, исправь скрипт».'
+      action: 'Верните таблицу: <code class="keep">git restore</code> <span class="keep"><code>expected.md</code>.</span> Напишите: «Ожидания не меняй, исправь скрипт».'
     },
     {
       id: 'skipped', name: 'Тест пропущен',
       seen: [{ lines: ['Ran 7 tests in 3.471s', 'OK (skipped=1)'], highlight: [2] }],
-      cause: `Один тест не проходил, и агент его отключил. Скобок после <code>OK</code> быть не должно: <code>skipped</code> — тест пропущен, <code class="keep">expected failures</code> — ошибку разрешили. Удалённый тест видно по числу: <code class="keep">Ran 6 tests</code>.`,
+      cause: `Один тест не проходил, и агент его отключил. Скобок после <code>OK</code> быть не должно: <code>skipped</code> — тест пропущен, <code class="keep">expected failures</code> — ошибку разрешили. Удалённый тест видно по числу: <span class="keep"><code>Ran 6 tests</code>.</span>`,
       action: 'Напишите: «Верни тест и исправь скрипт. Не получается — расскажи почему».'
     },
     {
@@ -99,7 +99,7 @@
     },
     {
       id: 'blind', name: 'Ошибка не замечена',
-      steps: experiment('find_software.py', 'Замените в скрипте <code class="keep">SAFE_VERSION = (5, 2)</code> на <code class="keep">SAFE_VERSION = (5, 0)</code>.', 'Должны упасть тесты <span class="keep">PC-011</span> и <span class="keep">PC-017.</span>'),
+      steps: experiment('find_software.py', 'Замените в скрипте <code class="keep">SAFE_VERSION = (5, 2)</code> на <span class="keep"><code>SAFE_VERSION = (5, 0)</code>.</span>', 'Должны упасть тесты <span class="keep">PC-011</span> и <span class="keep">PC-017.</span>'),
       seen: [{ note: 'В скрипте ошибка, а тесты прошли:', lines: ['Ran 7 tests in 8.512s', 'OK'], highlight: [2] }],
       cause: 'Тест проверяет, что ответ есть, но с ожиданием его не сверяет.',
       action: 'Напишите: «Тесты прошли на скрипте с ошибкой. Исправь тесты».'
@@ -111,7 +111,7 @@
   const KEEP = 'оставить';
   const REDO = 'переделать';
   const phrase = (id, correct, text, why) => ({ id, correct, text, why });
-  const check = (id, bucket, host, text, why) => ({ id, bucket, text: `<code class="keep">${host}</code>, ${text}`, why });
+  const check = (id, bucket, host, text, why) => ({ id, bucket, text: `<span class="keep"><code>${host}</code>,</span> ${text}`, why });
   const variant = (rows, phrases, checks) => ({
     facts: { title: 'Что вы знаете о задаче', rows },
     parts: [{ kind: 'select', title: 'Строки запроса', items: phrases }, { kind: 'assign', title: 'Тесты агента', buckets: [KEEP, REDO], items: checks }]
@@ -190,8 +190,8 @@
             title: 'Ожидания записываете вы, код тестов пишет агент', gap: [60, 48],
             nodes: [
               { id: 'you', at: [1, 1], small: [1, 1], tone: 'accent', icon: 'person', title: 'Вы', lines: ['Записи и ожидания'] },
-              { id: 'agent', at: [2, 1], small: [1, 2], tone: 'dark', icon: 'agent', title: 'Агент', lines: ['Код тестов'] },
-              { id: 'run', at: [1, 2, 2, 1], small: [1, 3], title: 'Одна команда сверяет всё', lines: [`Тесты: ${RECORDS.length} из ${RECORDS.length} прошли`] }
+              { id: 'agent', at: [2, 1], small: [2, 1], tone: 'dark', icon: 'agent', title: 'Агент', lines: ['Код тестов'] },
+              { id: 'run', at: [1, 2, 2, 1], small: [1, 2, 2, 1], title: 'Одна команда сверяет всё', lines: [`Тесты: ${RECORDS.length} из ${RECORDS.length} прошли`] }
             ],
             links: [{ from: 'you', to: 'run', accent: true }, { from: 'agent', to: 'run' }]
           }
@@ -362,7 +362,7 @@
     ],
     takeaway: {
       thought: 'Код тестов пишет агент, ожидания пишете вы. Верьте тесту, который при вас заметил ошибку.',
-      action: 'Попросите агента написать тесты по вашей таблице. Посмотрите, что он изменил, и сделайте снимок. Впишите в скрипт ошибку и запустите тесты. Потом в любом случае верните скрипт: <code class="keep">git restore</code> <code class="keep">find_software.py</code>. Не упал ни один тест? Попросите переделать тесты.',
+      action: 'Попросите агента написать тесты по вашей таблице. Посмотрите, что он изменил, и сделайте снимок. Впишите в скрипт ошибку и запустите тесты. Потом в любом случае верните скрипт: <code class="keep">git restore</code> <span class="keep"><code>find_software.py</code>.</span> Не упал ни один тест? Попросите переделать тесты.',
       links: ['claude-best-practices', 'codex-testing', 'wiki-tdd', 'atlassian-test-types']
     }
   });

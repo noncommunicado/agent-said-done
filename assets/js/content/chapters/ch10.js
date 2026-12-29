@@ -95,8 +95,8 @@
             zones: [{ around: ['agent', 'c1', 'c2'], text: 'Хост' }, { around: ['s1'], text: 'Ваш компьютер', accent: true }, { around: ['s2'], text: 'Сеть', accent: true }],
             nodes: [
               { id: 'agent', at: [1, 1], small: [1, 3], tone: 'dark', icon: 'agent', title: 'Агент', lines: ['Codex, Claude\u00a0Code'] },
-              { id: 'c1', at: [1, 2], small: [1, 2], title: 'MCP-клиент 1' },
-              { id: 'c2', at: [1, 3], small: [1, 4], title: 'MCP-клиент 2' },
+              { id: 'c1', at: [1, 2], small: [1, 2], title: 'MCP-клиент\u00a01' },
+              { id: 'c2', at: [1, 3], small: [1, 4], title: 'MCP-клиент\u00a02' },
               { id: 's1', at: [2, 2], small: [1, 1], tone: 'accent', icon: 'tool', title: 'MCP-сервер', lines: ['Локальный: файлы'] },
               { id: 's2', at: [2, 3], small: [1, 5], tone: 'accent', icon: 'tool', title: 'MCP-сервер', lines: ['Удалённый: ELK'] }
             ],
@@ -118,10 +118,10 @@
             base: {
               title: 'Обмен между агентом, моделью и MCP-сервером', gap: [150, 66],
               nodes: [
-                { id: 'host', at: [1, 1], small: [1, 1], tone: 'dark', icon: 'agent', title: 'Агент', lines: ['Внутри MCP-клиент'] },
-                { id: 'server', at: [2, 1], small: [1, 2], icon: 'tool', title: 'MCP-сервер', lines: ['Инструменты для ELK'] },
-                { id: 'model', at: [1, 2], small: [1, 4], title: 'Модель', lines: ['На сервере поставщика'] },
-                { id: 'elk', at: [2, 2], small: [1, 3], icon: 'base', title: 'ELK', lines: ['Логи'] }
+                { id: 'host', at: [1, 1], small: [1, 2], tone: 'dark', icon: 'agent', title: 'Агент', lines: ['Внутри MCP-клиент'] },
+                { id: 'server', at: [2, 1], small: [1, 3], icon: 'tool', title: 'MCP-сервер', lines: ['Инструменты для ELK'] },
+                { id: 'model', at: [1, 2], small: [1, 1], title: 'Модель', lines: ['На сервере поставщика'] },
+                { id: 'elk', at: [2, 2], small: [1, 4], icon: 'base', title: 'ELK', lines: ['Логи'] }
               ]
             },
             frames: [
@@ -210,7 +210,7 @@
               { id: 'script', at: [1, 3], small: [1, 3], icon: 'file', title: 'Готовый скрипт' },
               { id: 'elk', at: [2, 1], small: [1, 6], icon: 'base', title: 'Реальные логи' },
               { id: 'report', at: [2, 2], small: [1, 5], title: 'Отчёт' },
-              { id: 'you', at: [2, 3], small: [1, 4], tone: 'accent', icon: 'person', title: 'Вы запускаете' }
+              { id: 'you', at: [2, 3], small: [1, 4], tone: 'accent', icon: 'person', title: 'Вы', lines: ['Запускаете сами'] }
             ],
             links: [{ from: 'script', to: 'you', text: 'Приняли', accent: true }]
           }

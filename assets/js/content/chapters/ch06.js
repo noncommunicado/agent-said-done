@@ -172,9 +172,9 @@
             title: 'Вымышленные записи и верные ответы на них', gap: [46, 26],
             zones: [{ around: ['y1', 'y2'], text: 'Сообщить' }, { around: ['n1', 'n2'], text: 'Молчать' }, { around: ['q1'], text: 'Спорно', accent: true }],
             nodes: [
-              { id: 'y1', at: [1, 1], title: 'NetPult\u00a05.1' }, { id: 'y2', at: [1, 2], title: 'NetPult\u00a05.1.3' },
-              { id: 'n1', at: [2, 1], small: [1, 3], tone: 'accent', title: 'NetPult\u00a05.2', lines: ['Граница'] }, { id: 'n2', at: [2, 2], small: [1, 4], title: 'NetPult\u00a05.10' },
-              { id: 'q1', at: [3, 1, 1, 2], small: [1, 5], tone: 'accent', title: 'NetPult без версии', lines: ['Проверить вручную'] }
+              { id: 'y1', at: [1, 1], title: 'NetPult', lines: ['5.1'] }, { id: 'y2', at: [1, 2], title: 'NetPult', lines: ['5.1.3'] },
+              { id: 'n1', at: [2, 1], small: [1, 3], tone: 'accent', title: 'NetPult', lines: ['5.2, граница'] }, { id: 'n2', at: [2, 2], small: [1, 4], title: 'NetPult', lines: ['5.10'] },
+              { id: 'q1', at: [3, 1, 1, 2], small: [1, 5], tone: 'accent', title: 'Без\u00a0версии', lines: ['Проверить вручную'] }
             ]
           }
         }

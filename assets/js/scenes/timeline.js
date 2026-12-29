@@ -10,11 +10,11 @@
 (function (Course) {
   'use strict';
 
-  // SIDE: of a snapshot; STEP: from one snapshot to the next; LANE: from the main line to the side track; TALL: height of the files in a snapshot; ARCH: of the arch.
+  // SIDE: of a snapshot; STEP: from one snapshot to the next; LANE: from the main line to the side track; TALL: height of the files in a snapshot; ARCH: of the arch;
+  // UNDER_ARCH: a side track with an arch stands this much farther, or the arch covers the main line.
   // On a narrow stage snapshots are larger, lower and stand closer, so their labels and the arrows still fit.
-  const WIDE = { SIDE: 1.1, STEP: 2.4, LANE: 2.4, TALL: 0.42, ARCH: 0.8 };
-  const NARROW = { SIDE: 1.5, STEP: 2.4, LANE: 2.2, TALL: 0.16, ARCH: 0.7 };
-  const UNDER_ARCH = 0.4; // on a narrow stage the side track with an arch stands this much farther, or the arch covers the main line
+  const WIDE = { SIDE: 1.1, STEP: 2.4, LANE: 2.4, TALL: 0.42, ARCH: 0.7, UNDER_ARCH: 0.9 };
+  const NARROW = { SIDE: 1.5, STEP: 2.4, LANE: 2.2, TALL: 0.16, ARCH: 0.7, UNDER_ARCH: 0.4 };
 
   function check({ snapshots, branch, back }) {
     const { length } = snapshots;
@@ -27,7 +27,7 @@
   function draw(props, { iso, narrow }) {
     check(props);
     const { SIDE, STEP, TALL, ARCH, ...size } = narrow ? NARROW : WIDE;
-    const LANE = size.LANE + (narrow && props.branch?.merge ? UNDER_ARCH : 0);
+    const LANE = size.LANE + (props.branch?.merge ? size.UNDER_ARCH : 0);
     const MIDDLE = SIDE / 2;
     const EDGE = narrow ? 0.1 : 0.4; // of the floor around the snapshots
     const { snapshots, branch = null, back, backText = '' } = props;
@@ -66,7 +66,7 @@
       if (branch.merge) {
         // The way back to the last snapshot of the main line passes an arch.
         const target = middleOf(snapshots.length - 1);
-        const x = (end * STEP + SIDE + target) / 2 - 0.18; // half-way to the turn
+        const x = (end * STEP + SIDE + target) / 2 + (narrow ? -0.18 : 0.1); // about half-way to the turn
         const posts = [LANE - 0.3, LANE + SIDE + 0.05].map(y => iso.box({ at: [x, y, 0], size: [0.36, 0.25, ARCH], tone: 'accent' }));
         const beam = iso.box({ at: [x, LANE - 0.3, ARCH], size: [0.36, SIDE + 0.6, 0.32], tone: 'accent' });
         items.push(iso.path([[end * STEP + SIDE + 0.12, lane, 0], [target, lane, 0], [target, SIDE + 0.12, 0]], { accent: true }));

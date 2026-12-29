@@ -270,17 +270,19 @@
     });
   }
 
-  // The scenes with frames: the last one.
+  // The scenes with frames: every frame after the first one.
   for (const chapter of Course.chapters) {
     chapter.steps.forEach(({ scene }, index) => {
       if (scene?.type !== 'flow') return;
-      Course.auditStates.push({
-        route: `#/${chapter.number}/${index + 1}`,
-        name: 'last frame',
-        run() {
-          for (let i = 1; i < scene.props.frames.length; i += 1) need('.frames [data-key="next"]').click();
-        }
-      });
+      for (let frame = 2; frame <= scene.props.frames.length; frame += 1) {
+        Course.auditStates.push({
+          route: `#/${chapter.number}/${index + 1}`,
+          name: `frame ${frame}`,
+          run() {
+            for (let i = 1; i < frame; i += 1) need('.frames [data-key="next"]').click();
+          }
+        });
+      }
     });
   }
 

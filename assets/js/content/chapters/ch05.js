@@ -8,7 +8,7 @@
     {
       id: 'input', ru: 'вход', en: 'input', aliases: ['входные данные', 'ввод'], chapter: 'ch05',
       text: 'Данные, которые скрипт получает для работы.',
-      example: 'У <code>find_software.py</code> на входе файл с логами. Его имя пишут после <code class="keep">--input</code>.'
+      example: 'У <code>find_software.py</code> на входе файл с логами. Его имя пишут после <span class="keep"><code>--input</code>.</span>'
     },
     {
       id: 'output', ru: 'выход', en: 'output', aliases: ['вывод', 'результат'], chapter: 'ch05',
@@ -202,7 +202,7 @@
       {
         id: 'output', tag: 'Выход', title: 'Что выводит скрипт',
         body: `<p>Скрипт запускают командой в <a data-term="terminal">терминале</a> (terminal), окне, где пишут команды текстом. Такой способ работы называется <a data-term="cli">командной строкой</a> (CLI). В Windows это программа PowerShell.</p>
-          <p>Команда читается слева направо: <strong>чем</strong> запустить (<code>python</code>), <strong>что</strong> запустить (<code>find_software.py</code>) и <strong>с какими данными</strong> (<code class="keep">--input example.jsonl</code>).</p>
+          <p>Команда читается слева направо: <strong>чем</strong> запустить (<code>python</code>), <strong>что</strong> запустить (<code>find_software.py</code>) и <strong>с какими данными</strong> (<span class="keep"><code>--input example.jsonl</code>).</span></p>
           <p>В ответ исправный скрипт выводит два раздела с именами компьютеров:</p>
           <ul><li><code>REPORT</code> — уязвимые, их нужно обновить;</li><li><code>CHECK MANUALLY</code> — такие, о которых скрипт не смог решить сам.</li></ul>
           <p>Об остальных он <strong>молчит</strong>. Молчание тоже ответ: значит, сообщать об этих компьютерах не нужно. Поэтому, проверяя скрипт, смотрите и на то, что он вывел, и на то, чего в выводе нет.</p>`,

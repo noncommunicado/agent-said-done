@@ -252,7 +252,7 @@ select.field { /* its own arrow: Safari ignores the height of a list that looks 
 }
 
 code { font-family: var(--font-code); line-height: 1; overflow-wrap: anywhere; } /* 1: inside a text it does not push the lines apart */
-:is(pre, .code, .code__line, .answer) code, code:is(.lines__code, .command__text, .proofs__code, .diff-line, .memo__command) { line-height: inherit; }
+:is(pre, .code, .code__line, .answer, .panel--table .table) code, code:is(.lines__code, .command__text, .proofs__code, .diff-line, .memo__command) { line-height: inherit; }
 .code {
   padding: var(--space-12);
   border-radius: var(--radius-md);
@@ -482,7 +482,6 @@ dialog::backdrop { background: var(--overlay); }
 .scheme__link path { stroke: var(--text); stroke-width: var(--art-stroke-path); }
 .scheme__link--accent path { stroke: var(--accent-text); }
 .scheme__link--dashed path:first-child { stroke-dasharray: var(--art-dash-path); }
-.art .scheme__word {  }
 
 /* Scene «flow»: a scheme with frames, the buttons and what happens in this one */
 .frames { display: grid; gap: var(--space-12); width: 100%; }
@@ -975,14 +974,17 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
 .panel--table.run .table { font-size: var(--size-sm); }
 @container (min-width: 32rem) {
   .run__controls { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .panel--table.run .table :is(th, td) { padding-block: var(--space-8); }
   .run__message { grid-column: 1 / -1; min-height: calc(4 * var(--leading-snug) * var(--size-sm)); }
+}
+/* The same width as in the rule of all tables: below it a row is no longer a row of a table. */
+@container (min-width: 27.001rem) {
+  .panel--table.run .table :is(th, td) { padding-block: var(--space-8); }
   /* The columns keep their places whatever stands in them. */
   .run .table { table-layout: fixed; }
   .run .table th:first-child { width: 36%; }
   .run .table th:last-child { width: 27%; }
 }
-@container (max-width: 31.999rem) {
+@container (max-width: 27rem) {
   /* A record and its test in one line, what was expected and what came out under them. */
   .run .table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4) var(--space-12); }
   .run .table td:nth-child(n) { margin: 0; }
