@@ -9,13 +9,18 @@
 
   // ---------- An open box: a tray for the report, a crate for what fell off the belt ----------
 
-  // size: [along x, along y, height] outside. label: words on the side that looks to labelOn ('x' or 'y').
+  // size: [along x, along y, height] outside. label: words on the side that looks to labelOn ('x' or 'y'), one text or a list of lines.
   // What lies in the box is a separate item of the scene with z of props.trayFloor.
   props.trayFloor = 0.06;
   props.tray = function tray(iso, [x, y, z], { size: [w, d, h] = [1.6, 1.6, 0.5], tone = 'dark', label = '', labelOn = 'y', mark = '' } = {}) {
     const T = iso.least(0.08, 4);
-    const words = side => (label && labelOn === side ? (pen, width, height) => pen.text(label, width / 2 - (mark ? 13 : 0), height / 2, { strong: true, tone: tone === 'dark' ? 'paper' : 'ink' })
-      + (mark ? signs[mark](pen, width / 2 + iso.measure(label, { strong: true }) / 2 + 5, height / 2, 10) : '') : null);
+    const lines = [label].flat().filter(Boolean);
+    const widest = Math.max(0, ...lines.map(text => iso.measure(text, { strong: true })));
+    const words = side => (lines.length && labelOn === side ? (pen, width, height) => {
+      const middle = width / 2 - (mark ? 13 : 0);
+      return lines.map((text, i) => pen.text(text, middle, height / 2 + (i - (lines.length - 1) / 2) * iso.lineHeight(), { strong: true, tone: tone === 'dark' ? 'paper' : 'ink' })).join('')
+        + (mark ? signs[mark](pen, middle + widest / 2 + 18, height / 2, 10) : '');
+    } : null);
     const wall = (at, size, axis, side) => iso.prism({ at, size, axis, tone, hatch: !words(side), face: words(side) });
     return [
       iso.shadow([x + 0.05, y + 0.05, z], [w + 0.2, d], 0.05),

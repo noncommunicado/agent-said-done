@@ -64,9 +64,11 @@
         scene: {
           type: 'sorter',
           props: {
-            frames: [{ lines: ['Скрипт'] }],
-            records: [{ version: '5.1', mark: 'ok' }, { name: 'Zip', version: '1.0', stop: 1, mark: 'ok' }],
-            notes: { report: { text: 'Ожидание: сообщить', accent: true }, aside: { text: 'Ожидание: молчать', accent: true } }
+            frames: [{ lines: ['NetPult', `ниже${NB}5.2?`] }],
+            records: [
+              { version: '5.1', mark: 'ok', note: { text: 'Ожидание: сообщить', accent: true } },
+              { name: 'Zip', version: '1.0', stop: 1, mark: 'ok', note: { text: 'Ожидание: молчать', accent: true } }
+            ]
           }
         }
       },
@@ -110,9 +112,8 @@
         scene: {
           type: 'sorter',
           props: {
-            frames: [{ lines: ['Успешно?'], off: true }, { lines: ['Ниже', '5.2?'] }],
-            records: FAILED.map(({ version }, i) => ({ version, outcome: 'failed', ...(isReported('ignore-status', FAILED[i]) ? { state: 'struck' } : { stop: 2 }) })),
-            notes: { frame: { text: 'Рамку забыли поставить', accent: true }, report: { text: 'Ошибка видна' }, aside: { text: 'Ошибки не видно' } }
+            frames: [{ lines: ['Успешно?'], off: true, note: { text: 'Эту рамку забыли', accent: true } }, { lines: ['Ниже', '5.2?'] }],
+            records: FAILED.map(({ version }, i) => ({ version, outcome: 'failed', ...(isReported('ignore-status', FAILED[i]) ? { mark: 'bad', note: { text: `Сбойная${NB}${version} в${NB}отчёте` } } : { stop: 2 }) }))
           }
         }
       },

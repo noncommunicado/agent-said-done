@@ -48,7 +48,7 @@
 | Ваш компьютер | `laptop` | `screen`: `code`, `logs`, `folder`, `off`; `width` |
 | Сайт | `monitor` | `title`, `width`; `monitorSize` |
 | Модель, чужой сервер | `server` | `on`, `size`, `units` |
-| Лента, условие | `belt`, `frame` | `frame`: `lines`, `accent`, `off` (рамки нет); вернёт `{ sign, items }` |
+| Лента, условие | `belt`, `frame` | `belt`: `thick`, `leg`; `frame` стоит на полу или на бортах ленты, вопрос смотрит влево (`'y'`), запись едет под ним: `span` вдоль ленты, `under` до вопроса, `lines`, `accent`, `off` (рамки нет); вернёт `{ sign, items }`. Куда едет запись, показывает `iso.hop` с `strong` и словом «да» или «нет» |
 | Скрипт целиком | `machine` | `on`, `button` («Пуск»), `label` |
 | ELK, картотека | `cabinet` | `state`: `closed`, `open`, `drawer`; `drawers`: подписи ящиков сверху вниз; `out`: какой выдвинут, с 1; `contents`: до четырёх карточек в нём; `real`: замок; `title`; `cabinetSize`. Выдвинутый ящик закрывает подписи ящиков под собой: нужны все подписи, выдвигайте нижний |
 | ELK в узком месте | `smallCabinet` | `open`; `smallCabinetSize` |
@@ -61,7 +61,7 @@
 
 | Смысл | Функция | Параметры и состояния |
 |---|---|---|
-| Лоток, ящик | `tray` | `size`, `label`, `labelOn`: `x`, `y`; `mark: 'ask'`. Содержимое кладите отдельно, на высоте `trayFloor` или чуть выше |
+| Лоток, ящик | `tray` | `size`, `label` (слово или список строк), `labelOn`: `x`, `y`; `mark: 'ask'`. Содержимое кладите отдельно, на высоте `trayFloor` или чуть выше |
 | Выброшенное | `bin` | `sheet`: в корзине целый лист; `beside`: смятый лист рядом |
 | Просьба словами | `sign` | `lines`; `signSize` |
 | Запрет | `wall`, `door`, `noRobots` | `door`: `open`, `closed`, `locked`; `label`; `noRobots`: знак на стене |

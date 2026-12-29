@@ -294,8 +294,8 @@
 
     // An arrow through the air: something falls, is thrown or carried from one place to another.
     // rise: how high the middle of the way is over the straight line, aside: how far to the right of it, in steps of the grid.
-    // The middle itself is in the field `middle`, for a caption.
-    function hop(from, till, { rise = 0.6, aside = 0, accent = false, dashed = false } = {}) {
+    // strong: as bright as words and with a light edge, so it is seen over dark things. The middle itself is in the field `middle`, for a caption.
+    function hop(from, till, { rise = 0.6, aside = 0, accent = false, strong = false, dashed = false } = {}) {
       const bend = [aside, -aside, rise];
       const top = from.map((value, i) => (value + till[i]) / 2 + 2 * bend[i]);
       const middle = from.map((value, i) => (value + till[i]) / 2 + bend[i]);
@@ -308,7 +308,9 @@
           const [[ax, ay], [mx, my], [bx, by]] = [from, top, till].map(to);
           const angle = Math.atan2(by - my, bx - mx);
           const wing = turn => [bx - 11 * Math.cos(angle + turn), by - 11 * Math.sin(angle + turn)];
-          return `<g class="iso iso__path${accent ? ' iso__path--accent' : ''}"><path class="${dashed ? 'iso__dashed' : ''}" d="M${num(ax)} ${num(ay)}Q${num(mx)} ${num(my)} ${num(bx)} ${num(by)}"/><path d="${line([wing(0.45), [bx, by], wing(-0.45)])}"/></g>`;
+          const way = `M${num(ax)} ${num(ay)}Q${num(mx)} ${num(my)} ${num(bx)} ${num(by)}`;
+          const head = line([wing(0.45), [bx, by], wing(-0.45)]);
+          return `<g class="iso iso__path${accent ? ' iso__path--accent' : strong ? ' iso__path--strong' : ''}">${strong ? `<path class="iso__halo" d="${way}${head}"/>` : ''}<path class="${dashed ? 'iso__dashed' : ''}" d="${way}"/><path d="${head}"/></g>`;
         }
       };
     }

@@ -86,7 +86,7 @@
         const second = words.name ? h / 2 + row / 2 : h / 2;
         const from = w / 2 - words.second / 2;
         return [
-          pen.plate(lost ? 'lost' : 'none bare', 0, 0, w, h, 5),
+          pen.plate(lost ? 'missing' : 'none bare', 0, 0, w, h, 5),
           state === 'struck' ? strike(pen, w, h) : '',
           pen.words([
             [words.name, w / 2, second - row], [words.number, from + words.strong / 2, second, true],

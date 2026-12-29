@@ -200,8 +200,7 @@
           props: {
             frames: [{ lines: ['Версия', 'есть?'], accent: true }, { lines: ['Ниже', '5.2?'] }],
             records: [{ version: '5.1' }, { version: null, stop: 1 }],
-            aside: 'Вручную', asideMark: 'ask',
-            notes: { aside: { text: 'Проверить вручную', accent: true } }
+            aside: ['Проверить', 'вручную'], asideMark: 'ask'
           }
         }
       },

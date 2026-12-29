@@ -477,6 +477,8 @@ dialog::backdrop { background: var(--overlay); }
 .art .iso--floor .iso__label, .art .iso--ghost .iso__label { fill: var(--text); }
 .iso.iso__path path { stroke: var(--art-line); stroke-width: var(--art-stroke-path); }
 .iso.iso__path--accent path { stroke: var(--accent-text); }
+.iso.iso__path--strong path { stroke: var(--text); }
+.iso.iso__path--strong .iso__halo { stroke: var(--card); stroke-width: var(--art-stroke-wire-edge); }
 .iso .iso__dashed { stroke-dasharray: var(--art-dash-path); }
 
 /* Bodies with round corners: a side without a line, its outline alone, a soft shadow, a wire */
@@ -494,7 +496,7 @@ dialog::backdrop { background: var(--overlay); }
 .iso .iso__ground.iso__bare { stroke: none; }
 .iso .iso__road { fill: var(--art-dark); }
 .iso .iso__mark { fill: var(--art-paper-side); stroke: none; } /* painted on the road */
-.iso__beam { fill: var(--art-accent); fill-opacity: var(--art-shadow-opacity); }
+.iso .iso__missing { fill: none; stroke: var(--text); stroke-dasharray: var(--art-dash-ghost); }
 
 /* Things: flat shapes of ui/props on the ground and on the faces of bodies. One ink, one light. */
 .ink path, .ink ellipse, .ink rect { stroke: var(--art-ink); }
@@ -516,6 +518,7 @@ dialog::backdrop { background: var(--overlay); }
 .ink .ink__hatch, .ink .ink__mortar { fill: none; stroke: var(--art-hatch); }
 .ink .ink__sign { fill: none; stroke: var(--bg); stroke-width: var(--art-stroke-path); } /* the tick or the cross on --ok and --bad */
 .ink .ink__strike { fill: none; stroke: var(--bad); stroke-width: var(--art-stroke-staff); stroke-opacity: var(--art-strike-opacity); }
+.ink .ink__missing { fill: var(--card); stroke: var(--text); stroke-dasharray: var(--art-dash-ghost); } /* it should be here */
 .ink .ink__lost { fill: var(--card); stroke: var(--art-line); stroke-dasharray: var(--art-dash-ghost); }
 .ink .ink__bold { stroke-width: var(--art-stroke-path); }
 .ink .ink__bare { stroke: none; }
