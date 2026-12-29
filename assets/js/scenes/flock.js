@@ -20,7 +20,7 @@
 
   const SHEPHERD = { width: 80, height: 150 };
 
-  function shepherd(x, y, width) {
+  function shepherd(x, y, width, { worried = false } = {}) {
     const scale = width / SHEPHERD.width;
     const path = (name, d) => `<path class="${name}" d="${d}"/>`;
     const body = [
@@ -35,7 +35,7 @@
       '<circle class="shepherd__skin" cx="31" cy="-58" r="6"/>',
       path('shepherd__skin', 'M-13-116H13V-104Q13-90 0-90Q-13-90-13-104Z'),
       '<circle class="shepherd__pupil" cx="-1" cy="-106" r="1.8"/><circle class="shepherd__pupil" cx="8" cy="-106" r="1.8"/>',
-      path('shepherd__line', 'M0-99Q4-95 8-99'),
+      path('shepherd__line', worried ? 'M0-97Q4-100.5 8-97M-5-112L1-110.5M7-110.5L12-112' : 'M0-99Q4-95 8-99'),
       path('shepherd__scarf', 'M-15-93Q0-84 15-93L13-85Q0-77-13-85Z'),
       path('shepherd__hat', 'M-12-117Q-13-134 0-134Q13-134 12-117Z'),
       '<ellipse class="shepherd__hat" cx="0" cy="-116" rx="25" ry="5.5"/>'
@@ -85,5 +85,6 @@
     });
   }
 
+  Course.shepherd = shepherd; // for other scenes with him
   Course.scene.register('flock', draw);
 })(globalThis.Course = globalThis.Course || {});
