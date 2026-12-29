@@ -86,7 +86,7 @@
       `<div class="prose">${paragraphs(step.body)}</div>`,
       step.note ? noteHtml(step.note) : '',
       step.task ? `<section class="callout callout--accent"><p class="tag">Задание</p>${paragraphs(step.task.prompt)}</section>` : '',
-      step.takeaway && !isDone ? `<section class="callout"><p>Задание этой главы ещё ждёт ответа.</p>
+      step.takeaway && !isDone ? `<section class="callout"><p>Задание этой главы ещё не выполнено.</p>
         <p><a href="${href({ view: 'step', chapter: chapter.number, step: taskStep })}">Вернуться к заданию</a></p></section>` : ''
     ].join('');
   }
@@ -103,7 +103,7 @@
     const found = links.map(id => Course.links.find(item => item.id === id)).filter(Boolean);
     return `<div class="takeaway">
       <section><p class="tag">Главная мысль</p><p class="takeaway__thought">${thought}</p></section>
-      <section class="callout callout--accent"><p class="tag">Приём для работы</p>${paragraphs(action)}</section>
+      <section class="callout callout--accent"><p class="tag">Попробуйте в работе</p>${paragraphs(action)}</section>
       ${found.length ? `<section class="takeaway__links"><p class="tag">Что почитать</p><ul class="flow">${found.map(link => `<li>
         <a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.title)}</a>
         <p class="muted">${LANGUAGES[link.lang]}, уровень ${esc(link.level)}. ${link.why}</p></li>`).join('')}</ul></section>` : ''}

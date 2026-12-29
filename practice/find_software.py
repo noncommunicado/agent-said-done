@@ -1,4 +1,4 @@
-"""Находит в логах установки NetPult, в которых есть уязвимость.
+"""Находит в логах установки уязвимых версий NetPult.
 
 Запуск:
     python find_software.py --input logs/training.jsonl
@@ -39,7 +39,7 @@ def parse_line(line):
         return None
     if not isinstance(record, dict):
         return None
-    # Запись без имени компьютера бесполезна: непонятно, о ком сообщать.
+    # Запись без имени компьютера бесполезна: сообщать не о чем.
     host = record.get("host.name")
     if not isinstance(host, str) or not host.strip():
         return None
@@ -58,7 +58,7 @@ def parse_version(text):
 
 
 def is_installed(record):
-    """Отвечает, говорит ли запись об успешной установке NetPult."""
+    """Проверяет, что запись говорит об успешной установке NetPult."""
     name = str(record.get("package.name")).strip().lower()
     event = str(record.get("event.code"))
     status = str(record.get("install.status"))

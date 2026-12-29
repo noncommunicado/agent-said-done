@@ -1,6 +1,6 @@
 'use strict';
 
-// The task of chapter 11: the pasted output, the checklist, the hints.
+// The task of ch11: the pasted output, the checklist, the hints.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

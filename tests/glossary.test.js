@@ -95,7 +95,7 @@ test('small words and question words do not empty the result', () => {
   for (const [query, id] of Object.entries(pairs)) assert.ok(C.search(query).slice(0, 3).some(({ href }) => href === `#/glossary/${id}`), query);
   assert.ok(ids(find('ветка в git')).includes('branch'));
   assert.ok(ids(find('diff в git')).includes('diff'));
-  assert.equal(first('глава 2'), '#/2/1', 'a number is not a small word');
+  assert.equal(first(`глава ${C.chapterNumber('ch02')}`), C.stepHref('ch02'), 'a number is not a small word');
   assert.equal(first('мсп сервер'), '#/glossary/mcp-server');
   assert.equal(first('мсп-клиент'), '#/glossary/mcp-client');
 });
@@ -131,9 +131,9 @@ test('the result is never empty while a phrase is being typed', () => {
 });
 
 test('chapters and steps are found, a chapter without content is not', () => {
-  assert.deepEqual(C.search('глава 1')[0], { type: 'chapter', title: 'Агент сказал «Готово»', label: 'Глава 1', href: '#/1/1' });
-  assert.ok(C.search('уязвимость').some(({ type, href, label }) => type === 'step' && href === '#/1/1' && label === 'Глава 1, шаг 1'));
-  assert.ok(C.search('пастуха').some(({ href }) => href === '#/1/4'), 'a word of the text, with another ending');
+  assert.deepEqual(C.search(`глава ${C.chapterNumber('ch01')}`)[0], { type: 'chapter', title: 'Агент сказал «Готово»', label: `Глава ${C.chapterNumber('ch01')}`, href: C.stepHref('ch01') });
+  assert.ok(C.search('уязвимость').some(({ type, href, label }) => type === 'step' && href === C.stepHref('ch01') && label === `Глава ${C.chapterNumber('ch01')}, шаг 1`));
+  assert.ok(C.search('пастуха').some(({ href }) => href === C.stepHref('ch01', 'flock')), 'a word of the text, with another ending');
   const ready = ids(C.chapters);
   for (const { number, id } of C.outline.filter(item => !ready.includes(item.id))) assert.ok(!C.search(`глава ${number}`).some(({ type, label }) => type === 'chapter' && label === `Глава ${number}`), id);
 });
@@ -197,8 +197,8 @@ test('the filter looks at names first and at explanations only when no name fits
 
 test('a term leads to the step that explains it, or says that the chapter is not ready', () => {
   const get = id => C.glossary.find(item => item.id === id);
-  assert.deepEqual(explainedIn(get('agent'), C.chapters), { label: 'Глава 1, «Агент сказал „Готово“»', href: '#/1/3' });
-  assert.deepEqual(explainedIn(get('mcp'), []), { label: 'Глава 10, «MCP: руки агента»', href: null });
-  const silent = [{ id: 'ch10', number: 10, steps: [{ body: 'Без термина' }] }];
-  assert.equal(explainedIn(get('mcp'), silent).href, '#/10/1');
+  assert.deepEqual(explainedIn(get('agent'), C.chapters), { label: `Глава ${C.chapterNumber('ch01')}, «Агент сказал „Готово“»`, href: C.stepHref('ch01', 'done') });
+  assert.deepEqual(explainedIn(get('mcp'), []), { label: `Глава ${C.chapterNumber('ch10')}, «MCP: что подключать к агенту»`, href: null });
+  const silent = [{ id: 'ch10', steps: [{ body: 'Без термина' }] }];
+  assert.equal(explainedIn(get('mcp'), silent).href, C.stepHref('ch10'));
 });

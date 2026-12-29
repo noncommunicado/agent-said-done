@@ -4,6 +4,7 @@
   'use strict';
 
   const { esc, icon, badge } = Course.ui;
+  const FINAL = 'ch11'; // the chapter that needs all this
 
   // ---------- Blocks ----------
 
@@ -16,7 +17,7 @@
   const linksHtml = links => `<dl class="facts">${links.map(({ name, url, text, note }) => `<div class="facts__row"><dt>${esc(name)}</dt>
     <dd><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a><p>${note}</p></dd></div>`).join('')}</dl>`;
 
-  const helpHtml = items => `<details class="help"><summary>${icon('info')}<span>Если вышло иначе</span></summary>
+  const helpHtml = items => `<details class="help"><summary>${icon('info')}<span>Если что-то пошло не так</span></summary>
     <ul class="flow">${items.map(({ html, command, os }) => `<li class="flow"${os ? ` data-for-os="${os}"` : ''}><p>${html}</p>${command ? Course.copy.html(command) : ''}</li>`).join('')}</ul></details>`;
 
   function blockHtml(block) {
@@ -47,8 +48,8 @@
     const { steps } = Course.prepare;
     const count = done(state).length;
     if (count < steps.length) return `Готово шагов: ${count} из ${steps.length}`;
-    const last = chapters.find(({ number }) => number === 11);
-    return `Всё готово. ${last ? '<a href="#/11/1">Перейти к главе\u00a011</a>' : ''}`;
+    const last = chapters.some(({ id }) => id === FINAL);
+    return `Всё готово. ${last ? `<a href="${Course.stepHref(FINAL)}">Перейти к главе\u00a0${Course.chapterNumber(FINAL)}</a>` : ''}`;
   }
 
   function page(el, ctx) {
@@ -56,8 +57,8 @@
     const state = ctx.store.get();
     el.innerHTML = `<div class="prepare">
       <section class="card prepare__step">
-        <h1 class="title title--page">Подготовка к итоговому делу</h1>
-        <p>Для глав\u00a01–10 ничего устанавливать не нужно. В главе\u00a011 вы работаете с настоящим агентом, и для этого понадобятся Git, Python и сам агент.</p>
+        <h1 class="title title--page">Подготовка к итоговому заданию</h1>
+        <p>Для глав\u00a01–${Course.chapterNumber(FINAL) - 1} ничего устанавливать не нужно. В главе\u00a0${Course.chapterNumber(FINAL)} вы работаете с настоящим агентом, и для этого понадобятся Git, Python и сам агент.</p>
         <div class="callout"><p>На рабочем компьютере программы ставят по правилам компании. Если нужно разрешение, сначала получите его.</p>
           <p>Реальных логов на компьютере с агентом быть не должно. Если убрать их нельзя, спросите ответственного за защиту данных.</p></div>
         <div class="flow prepare__system"><p class="tag">Ваш компьютер</p>${Course.system.switchHtml()}</div>

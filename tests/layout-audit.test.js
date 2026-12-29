@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
+const { loadCourse } = require('./helpers/load.js');
 
 const tool = path.join(__dirname, '..', 'tools', 'layout_audit.mjs');
 const fixture = name => path.join(__dirname, 'fixtures', name);
@@ -218,7 +219,7 @@ test('a missing Chrome gives 2 and an unknown option gives 3', () => {
 });
 
 test('--text and a width with a height are what the page sees', t => {
-  const args = ['--inject', fixture('text-size.js'), '--routes', '#/1/2', '--themes', 'dark'];
+  const args = ['--inject', fixture('text-size.js'), '--routes', loadCourse().stepHref('ch01', 'rule'), '--themes', 'dark'];
   const run = audit([...args, '--widths', '1366x640', '--text', '200']);
   if (withoutChrome(t, run)) return;
   assert.equal(run.status, 0, run.stdout + run.stderr);

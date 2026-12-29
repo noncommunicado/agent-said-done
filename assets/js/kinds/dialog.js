@@ -88,7 +88,7 @@
       ? `<p class="tag" id="talk-reply">Что вы ответите?</p>
         <ul class="talk__options" aria-labelledby="talk-reply">${inOrder(forks, items)[done].map(option => `<li>
           <button class="talk__option" type="button" data-once data-key="${esc(keyOf(current, option))}" data-option="${esc(option.id)}">${option.text}</button></li>`).join('')}</ul>`
-      : `<div class="talk__end" tabindex="-1" data-turn="${done}"><p>${named ? `Взять ответ назад нельзя. Нажмите «${RESTART}».` : 'Разговор окончен. Нажмите «Проверить».'}</p></div>`;
+      : `<div class="talk__end" tabindex="-1" data-turn="${done}"><p>${named ? `Изменить ответ нельзя. Нажмите «${RESTART}».` : 'Разговор окончен. Нажмите «Проверить».'}</p></div>`;
     // On a phone the main button is far below, so there is one more at the top.
     return `<div class="talk">${named ? `<p class="task__shortcut"><button class="button" type="button" data-once data-restart>${RESTART}</button></p>` : ''}
       ${Course.chat.html(talk)}

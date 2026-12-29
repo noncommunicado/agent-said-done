@@ -36,17 +36,17 @@ test('everything is done: eight skills, three steps for Monday, four memos, the 
 
 test('a skipped chapter is listed with a link, and its skill is not claimed', () => {
   const html = page(ids.filter(id => id !== 'ch03'));
-  assert.match(html, /не пройдено[\s\S]*href="#\/3\/1"/);
+  assert.match(html, new RegExp(`не пройдено[\\s\\S]*href="${Course.stepHref('ch03')}"`));
   assert.equal([...html.matchAll(/href="#\/\d+\/\d+"/g)].length, 1);
   assert.ok(!html.includes(Course.finish.SKILLS.find(([id]) => id === 'ch03')[1]));
   assert.match(html, /понедельник/);
 });
 
-test('without chapter 9 the first case is not called closed', () => {
-  assert.match(page(ids), /Оба дела закрыты/);
+test('without ch09 the first case is not called closed', () => {
+  assert.match(page(ids), /Вы справились с обеими задачами/);
   const html = page(ids.filter(id => id !== 'ch09'));
-  assert.match(html, /Итоговое дело закрыто\. Теперь вы сами/);
-  assert.doesNotMatch(html, /Оба дела/);
+  assert.match(html, /Итоговое задание выполнено\. Теперь вы сами/);
+  assert.doesNotMatch(html, /обеими задачами/);
 });
 
 test('the home page leads here when the final case is done and something is skipped', () => {
@@ -57,11 +57,11 @@ test('the home page leads here when the final case is done and something is skip
     Course.pages.home(el, { store, chapters: ids.map((id, index) => ({ id, number: index + 1, steps: Array(6) })) });
     return [...el.innerHTML.matchAll(/href="#\/finish"/g)].length;
   };
-  assert.deepEqual([[], ids.slice(0, 10), ids.filter(id => id !== 'ch03'), ids].map(home), [0, 0, 1, 1]);
+  assert.deepEqual([[], ids.slice(0, -1), ids.filter(id => id !== 'ch03'), ids].map(home), [0, 0, 1, 1]);
 });
 
 test('before the final case nothing is said about the end of the course', () => {
-  assert.doesNotMatch(page(ids.slice(0, 5)), /понедельник|Оба дела|data-flock/);
+  assert.doesNotMatch(page(ids.slice(0, 5)), /понедельник|обеими задачами|data-flock/);
 });
 
 test('the memos of the page exist', () => {

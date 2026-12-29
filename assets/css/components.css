@@ -597,7 +597,7 @@ dialog::backdrop { background: var(--overlay); }
   .segment :checked + span { outline: 2px solid; }
 }
 
-/* ---------- Chapters 8 and 9 ---------- */
+/* ---------- ch08 and ch09 ---------- */
 
 /* The chosen agent: every hint holds the texts for both, the attribute on <html> hides the other one */
 [data-agent="codex"] [data-for-agent="claude"], [data-agent="claude"] [data-for-agent="codex"] { display: none; }
@@ -755,10 +755,10 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .lines--beside .lines__code { font-size: var(--size-md); }
 }
 
-/* Task of chapter 4: a line of a diff as an item */
+/* Task of ch04: a line of a diff as an item */
 .diff-line { display: block; text-indent: calc(-1 * var(--code-hang)); font-size: var(--size-sm); white-space: pre-wrap; }
 
-/* Task of chapter 5: a record beside the groups has half of the row, so its result goes under it */
+/* Task of ch05: a record beside the groups has half of the row, so its result goes under it */
 .sorting .record { grid-template-columns: auto minmax(0, 1fr); }
 .sorting .record__status { grid-column: 1 / -1; }
 
@@ -828,7 +828,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .catch__record:not(:first-child) .catch__choice { position: relative; gap: 0; }
 }
 
-/* ---------- Chapter 10 and the page «Подготовка» ---------- */
+/* ---------- ch10 and the page «Подготовка» ---------- */
 
 /* Scene «access»: the tools of the agent under a picture, and what they give */
 .access { container-type: inline-size; }
@@ -943,7 +943,7 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .memo .code, .memo .callout { padding: var(--space-4) var(--space-12); border: 1px solid var(--line); }
 }
 
-/* ---------- Chapter 11 and the page «Итоги курса» ---------- */
+/* ---------- ch11 and the page «Итоги курса» ---------- */
 
 /* Scene «guide»: what to do on one's own computer */
 .system-switch { grid-auto-columns: minmax(5.5rem, 1fr); }

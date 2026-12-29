@@ -4,7 +4,7 @@
 
   const STEPS = { min: 6, max: 9 };
   const MAX_WORDS = 60;
-  const FINAL_CHAPTER = 11; // its task has one variant
+  const FINAL_CHAPTER = 'ch11'; // its task has one variant
   const MIN_ERRORS = 3; // marking everything must not be repaired before the variant closes
   const MAX_LETTERS = { 2: 12, 3: 9 }; // in a word of a bucket name, for two and for three buckets in a row on a phone
 
@@ -12,6 +12,7 @@
 
   Course.addChapter = function addChapter(chapter) {
     if (Course.chapters.some(item => item.id === chapter.id)) throw new Error(`chapter ${chapter.id} is already added`);
+    chapter.number = Course.chapterNumber(chapter.id);
     Course.chapters.push(chapter);
   };
 
@@ -70,7 +71,7 @@
     const hints = Array.isArray(task.hint) ? task.hint : [task.hint]; // a list is opened one by one
     if (!hints.length || !hints.every(isFilled)) fail(`${where}: no hint`);
     const variants = listOf(task.variants);
-    const needed = chapter.number === FINAL_CHAPTER ? 1 : 2;
+    const needed = chapter.id === FINAL_CHAPTER ? 1 : 2;
     if (variants.length < needed) fail(`${where}: ${variants.length} variants, at least ${needed} needed`);
     variants.forEach((variant, index) => {
       const parts = listOf(variant && variant.parts);
@@ -99,7 +100,7 @@
     if (!isObject(chapter)) return ['the chapter is not an object'];
 
     for (const key of ['id', 'title']) if (!isFilled(chapter[key])) fail(`no ${key}`);
-    for (const key of ['number', 'minutes']) if (!Number.isInteger(chapter[key]) || chapter[key] < 1) fail(`${key} is not a whole number`);
+    if (!Number.isInteger(chapter.minutes) || chapter.minutes < 1) fail('minutes is not a whole number');
 
     const steps = listOf(chapter.steps).filter(isObject);
     if (steps.length < STEPS.min || steps.length > STEPS.max) fail(`${steps.length} steps, a chapter has ${STEPS.min} to ${STEPS.max} steps`);
