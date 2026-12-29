@@ -93,5 +93,5 @@
     });
   }
 
-  Course.scene.register('timeline', (props, kit) => Course.solids.steep(kit.narrow, () => draw(props, kit)));
+  Course.scene.register('timeline', (props, kit) => Course.solids.steep(true, () => draw(props, kit)));
 })(globalThis.Course = globalThis.Course || {});

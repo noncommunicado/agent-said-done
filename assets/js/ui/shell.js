@@ -29,7 +29,8 @@
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
     moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
     // A speech bubble with a tick that nobody has checked yet: its line is broken.
-    logo: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="m8 10.5 1.5 1.5m1.8 1.2L16 8"/>'
+    // The same drawing as assets/img/favicon.svg, on a square of 24.
+    logo: '<path class="brand__bubble" d="M5 2.5h14a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3h-6.5L7 22.5V18H5a3 3 0 0 1-3-3V5.5a3 3 0 0 1 3-3Z"/><path class="brand__check" d="m7.5 10.5 3.25 3.25L16.5 7"/>'
   };
 
   function icon(name) {

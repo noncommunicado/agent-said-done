@@ -11,7 +11,7 @@ const ids = list => list.map(item => item.id);
 // narrative.md, «Термины»
 const ALL = ['agent', 'model', 'prompt', 'context', 'context-window', 'token', 'hallucination', 'tool', 'permission', 'sandbox',
   'plan-mode', 'session', 'agents-md', 'prompt-injection', 'secret', 'synthetic-data', 'anonymization', 'git', 'repository', 'commit',
-  'branch', 'diff', 'restore', 'merge-request', 'script', 'input', 'output', 'condition', 'json', 'cli',
+  'commit-hash', 'branch', 'diff', 'restore', 'merge-request', 'script', 'input', 'output', 'condition', 'json', 'cli',
   'terminal', 'criteria', 'edge-case', 'expected-result', 'test', 'regression', 'mcp', 'mcp-server', 'mcp-client', 'elk',
   'log-collector', 'kibana', 'event-code', 'index', 'kql', 'utc',
   'autotest', 'tdd', 'coverage', 'unit-test', 'integration-test', 'e2e-test'];
@@ -20,8 +20,8 @@ const ALL = ['agent', 'model', 'prompt', 'context', 'context-window', 'token', '
 
 const real = C.glossary;
 
-test('the glossary has all 52 terms', () => {
-  assert.equal(ALL.length, 52);
+test('the glossary has all 53 terms', () => {
+  assert.equal(ALL.length, 53);
   const missing = ALL.filter(id => !ids(real).includes(id));
   assert.equal(missing.length, 0, `missing terms: ${missing.join(', ')}`);
 });

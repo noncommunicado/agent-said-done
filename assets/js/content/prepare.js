@@ -110,7 +110,7 @@
           html('<p>Теперь добавьте все файлы и сделайте снимок:</p>'),
           command('git add .', { expect: ["warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it"], maybe: true, note: 'Предупреждения безобидны, их может быть несколько. Windows отмечает конец строки двумя знаками, другие системы — одним, и Git об этом напоминает.', os: WINDOWS }),
           command('git add .', { note: 'Команда ничего не выводит.', os: MACOS }),
-          command('git commit -m "start"', { expect: ['[master (root-commit) d5ccdbe] start', ' 9 files changed, 532 insertions(+)'], note: 'Номер снимка будет другим, вместо <code>master</code> может стоять <code>main</code>. Ниже Git перечислит файлы.' }),
+          command('git commit -m "start"', { expect: ['[master (root-commit) d5ccdbe] start', ' 9 files changed, 532 insertions(+)'], note: 'Хеш снимка будет другим, вместо <code>master</code> может стоять <code>main</code>. Ниже Git перечислит файлы.' }),
           help([
             { html: '<strong><code>Author identity unknown</code>.</strong> Git не знает имени и почты. Повторите обе команды <code class="keep">git config</code>, затем снимок.' },
             { html: '<strong><code>not a git repository</code>.</strong> Терминал открыт в другой папке, или команду <code class="keep">git init</code> вы пропустили. Вернитесь к шагу\u00a04.' },

@@ -14,7 +14,7 @@
   const DROP = 0.259;
   let view = [SLOPE, DROP];
   const project = ([x, y, z]) => [(x - y) * view[0], (x + y) * view[1] - z];
-  // Blocks with level labels need more ground between them on a phone: there the ground is seen from higher above.
+  // The scenes about Git (timeline, blocks) show snapshots lying on the ground: it is seen from higher above, by 30 degrees.
   const steep = (isSteep, run) => {
     if (isSteep) view = [0.866, 0.5];
     try { return run(); } finally { view = [SLOPE, DROP]; }

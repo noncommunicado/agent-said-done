@@ -156,7 +156,7 @@ test('the template names the file of the logs and closes the others', () => {
 
 test('the memo about Git covers a new folder, the pager, and an agent that made a snapshot by itself', () => {
   const text = plain(memo('git').html);
-  for (const phrase of ['git status -u', 'Нажмите q', 'git log --oneline', 'git restore --source=HEAD --staged --worktree find_software.py', 'вместо 0e52 ваш номер снимка']) assert.ok(text.includes(phrase), phrase);
+  for (const phrase of ['git status -u', 'Нажмите q', 'git log --oneline', 'git restore --source=HEAD --staged --worktree find_software.py', 'вместо 0e52 хеш вашего снимка']) assert.ok(text.includes(phrase), phrase);
   assert.ok(text.indexOf('git init') < text.indexOf('git status'), 'the history begins before the first snapshot');
 });
 

@@ -1,9 +1,8 @@
 // Blocks on a floor with arrows between them: for a picture that needs nothing but its own arrangement.
 // props: {
 //   title                                              accessible name
-//   blocks: [{ id, at, size, tone, label, text, side, accent, point }]   at, size, tone, label: as in iso.box;
-//                                                      text: a caption outside, side: top or bottom, accent: of the caption;
-//                                                      point: where the caption leads, if not to the middle
+//   blocks: [{ id, at, size, tone, label, text, side, accent }]   at, size, tone, label: as in iso.box;
+//                                                      text: a caption outside, side: top or bottom, accent: of the caption
 //   links:  [{ from, to, accent, dashed }]             ids of two blocks; or { path: [[x, y], …], accent, dashed }, points on the floor
 //   floors: [[id, …], …]                             groups that stand on their own floors; without it there is one floor for all
 // }
@@ -33,10 +32,10 @@
           ? iso.path(path.map(([x, y]) => [x, y, 0]), look)
           : iso.link(boxOf(one), boxOf(other), look))),
         all,
-        blocks.map(({ id, text, side, accent, point }) => text && iso.callout({ to: point || boxOf(id), text, side, accent }))
+        blocks.map(({ id, text, side, accent }) => text && iso.callout({ to: boxOf(id), text, side, accent }))
       ]
     });
   }
 
-  Course.scene.register('blocks', (props, kit) => Course.solids.steep(kit.narrow, () => draw(props, kit)));
+  Course.scene.register('blocks', (props, kit) => Course.solids.steep(true, () => draw(props, kit)));
 })(globalThis.Course = globalThis.Course || {});

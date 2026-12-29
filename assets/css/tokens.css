@@ -109,6 +109,7 @@
   --drawer-width: 20rem;
   --dialog-width: 28rem;
   --scene-width: 52rem;
+  --art-share: 100%; /* how much of the height of the stage a picture takes */
   --task-width: 60rem; /* wider, an answer stands too far from its question */
   --scene-narrow-width: 24rem;
   --empty-art-width: 8rem;
@@ -215,17 +216,18 @@
 }
 
 /* A large screen stands farther from the eyes. Everything is measured in rem, so the whole page grows together.
+   A picture does not fill the stage there: its words would be much larger than those of the text beside it.
    Percent keeps the size of text the reader has set in the browser. */
 @media (min-width: 100em) and (min-height: 50em) {
-  :root { --side-width: 32rem; font-size: 112.5%; }
+  :root { --side-width: 34rem; --scene-width: 48rem; --task-width: 54rem; --art-share: 80%; --outcome-art-row: calc(80svh - 26rem); --frames-art: max(14rem, calc(80svh - 23rem)); }
 }
 
 @media (min-width: 118em) and (min-height: 55em) {
-  :root { font-size: 125%; }
+  :root { --side-width: 36rem; font-size: 106.25%; }
 }
 
 @media (min-width: 150em) and (min-height: 70em) {
-  :root { --side-width: 34rem; font-size: 150%; }
+  :root { font-size: 127.5%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

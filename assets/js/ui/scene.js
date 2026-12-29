@@ -247,7 +247,7 @@
       if (Array.isArray(to)) return to;
       const { min, max } = to;
       const inset = 0.05 * Math.min(max[0] - min[0], max[1] - min[1]);
-      if (isTop && to.label) return [max[0] - inset, min[1] + inset, max[2]]; // the corner at the right: the word on the top is upright and reaches the one behind
+      if (isTop && to.label && Course.solids.view()[1] < 0.4) return [max[0] - inset, min[1] + inset, max[2]]; // from low above, the corner at the right: the word on the top is upright and reaches the one behind
       return isTop ? [min[0] + inset, min[1] + inset, max[2]] : [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2];
     }
 

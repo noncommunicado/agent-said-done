@@ -44,7 +44,9 @@ body { min-width: 320px; } /* not in rem: with large text a phone would slide si
   line-height: var(--leading-tight);
   text-decoration: none;
 }
-.brand .icon { width: var(--space-24); height: var(--space-24); color: var(--accent-text); }
+.brand .icon { width: calc(var(--space-24) + var(--space-4)); height: calc(var(--space-24) + var(--space-4)); }
+.brand__bubble { fill: var(--accent); stroke: none; }
+.brand__check { stroke: var(--on-accent); stroke-width: var(--icon-stroke-bold); }
 .header__nav { display: none; }
 .header__tools { display: flex; align-items: center; gap: var(--space-4); margin-left: auto; }
 .header__tools .search, .header__tools .agent-switch { display: none; }
@@ -242,7 +244,7 @@ a.map__item:hover { background: var(--raised); }
   .lesson__scroll:has(> .scene) { align-content: stretch; }
   .lesson__scroll > .scene { display: grid; place-items: safe center; min-height: 0; } /* safe: a tall scene starts at its top */
   .lesson__scroll > .scene:has(> .art) { height: 100%; }
-  .lesson__scroll > .scene > .art { height: 100%; min-height: 0; }
+  .lesson__scroll > .scene > .art { height: var(--art-share); min-height: 0; }
 
   /* The list of a task scrolls between its heading and its button. */
   .lesson__stage > .task { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
