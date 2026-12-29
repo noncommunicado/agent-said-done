@@ -71,7 +71,14 @@
     ['Снимок папки', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'работает', id: '4a79' })],
     ['Снимок сломанной папки, под акцентом', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'после агента', id: '0e52', broken: true, accent: true })],
     ['Снимка ещё нет', (iso, p) => p.photo(iso, [1, 1.4, 0], { caption: 'новый', empty: true })],
-    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items]
+    ['Верёвка со снимками', (iso, p) => p.photoRope(iso, [0, 1.6, 0], { photos: [{ caption: 'работает' }, { caption: 'сломан', broken: true }] }).items],
+
+    ['Загон с калиткой', (iso, p) => p.fold(iso, { size: 4, door: [1.2, 2.8] })],
+    ['Загон, калитка открыта', (iso, p) => p.fold(iso, { size: 3, door: [0.8, 2], open: true })],
+    ['Облачко с рисунком', (iso, p) => [p.robot(iso, [2.6, 1.6, 0]), p.cloud(iso, [2.6, 1.6, 2.3], { side: 'left', size: 2.4, draw: pen => p.signs.ok(pen, 0, 0, 14) })]],
+    ['Неудачная правка и черновики', (iso, p) => [p.draft(iso, [1, 0.8, 0], { title: 'Правка', size: [2.2, 1.8], struck: true }), p.crumple(iso, [1, 3.2, 0]), p.crumple(iso, [1.8, 3.4, 0], { side: -1 })]],
+    ['Доска со списком проверок', (iso, p) => p.board(iso, [1, 0.6, 0], { title: 'Проверки', rows: [{ text: 'Первая', done: true }, { text: 'Вторая' }], foot: { text: 'Принято', lost: true } })],
+    ['Вы отмечаете пункт, штамп ждёт', (iso, p) => [p.writer(iso, [2.4, 1, 0]), p.stamp(iso, [1.6, 2.8, 0])]]
   ];
 
   if (typeof document === 'undefined') return;
