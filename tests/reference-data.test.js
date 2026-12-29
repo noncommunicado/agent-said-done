@@ -167,7 +167,7 @@ test('the template has the parts of the request in chapter 6, under the same nam
 });
 
 test('memos and general links are found by the search and lead to their pages', () => {
-  const found = query => Course.search(query).map(({ href }) => href);
+  const found = query => Course.siteSearch(query).map(({ href }) => href);
   assert.ok(found('шаблон запроса').includes('#/memos/request'));
   for (const query of ['чеклист', 'чек-лист', 'чек-лист проверки', 'чеклиста']) assert.equal(found(query)[0], '#/memos/check', query);
   for (const query of ['ссылки', 'ссылка']) assert.equal(found(query)[0], '#/links', query);

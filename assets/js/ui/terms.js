@@ -132,7 +132,7 @@
     return [...terms, ...pages, ...chapters, ...steps, ...memos, ...links];
   }
 
-  Course.search = function search(query) {
+  Course.siteSearch = function siteSearch(query) {
     return rank(allEntries(), query).slice(0, MAX_RESULTS)
       .map(({ entry: { type, title, label, href: address } }) => ({ type, title, label, href: address }));
   };
@@ -332,7 +332,7 @@
 
     function show() {
       const query = input.value.trim();
-      found = Course.search(query);
+      found = Course.siteSearch(query);
       list.innerHTML = found.map(({ title, label }, index) => `<li class="search__option" role="option" id="${list.id}-${index}">
         <span class="search__title">${esc(title)}</span> <span class="tag">${esc(label)}</span></li>`).join('');
       list.hidden = !found.length;
