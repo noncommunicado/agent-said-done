@@ -14,7 +14,7 @@
   // Rows on the screen: two, three and two sheep.
   const PLACES = [[2.7, 0.9], [0.9, 2.7], [4.2, 1.4], [2.8, 2.8], [1.4, 4.2], [4.4, 3.2], [3.2, 4.4]];
   const OUTSIDE = [6.9, 1.9];
-  const FACING = ['left', 'right', 'right', 'left', 'left', 'right', 'left'];
+  const FACING = ['left', 'right', 'left', 'left', 'left', 'left', 'left']; // the heads are away from the posts of the gate
 
   function draw({ sheep, shepherd: hasShepherd = false, gate = 'closed', captions = {}, accent = '' }, { iso, narrow }) {
     const { props } = Course;
