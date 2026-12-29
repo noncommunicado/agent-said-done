@@ -209,6 +209,21 @@
     });
   }
 
+  // The way of a log: the journal is erased.
+  for (const chapter of Course.chapters) {
+    chapter.steps.forEach(({ scene }, index) => {
+      if (scene?.type !== 'logway' || scene.props.view !== 'path') return;
+      Course.auditStates.push({
+        route: `#/${chapter.number}/${index + 1}`,
+        name: 'journal erased',
+        run() {
+          need('[data-logway-switch]').click();
+          if (need('.logway [role=status]').textContent !== scene.props.status[1]) throw new Error('the journal was not erased');
+        }
+      });
+    });
+  }
+
   // Commands for the other system
   for (const chapter of Course.chapters) {
     chapter.steps.forEach(({ scene }, index) => {

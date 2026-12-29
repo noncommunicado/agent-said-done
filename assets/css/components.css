@@ -844,6 +844,23 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   }
 }
 
+/* Scene «logway»: the picture of the way takes the room that the button and the words under it leave */
+.scene > .logway { display: grid; gap: var(--space-12); max-width: none; }
+.logway__picture { display: grid; justify-items: center; min-height: 0; }
+.logway__picture > .art--narrow { max-width: var(--scene-narrow-width); }
+.logway__controls { display: grid; justify-items: center; gap: var(--space-8); }
+.logway__status { min-height: calc(2em * var(--leading-snug)); font-size: var(--size-sm); line-height: var(--leading-snug); text-align: center; text-wrap: balance; } /* room for two lines, so nothing moves */
+.logway--narrow .logway__controls { width: 100%; max-width: var(--scene-narrow-width); margin-inline: auto; justify-items: stretch; }
+@media (max-width: 22.5em) {
+  .logway__controls .button { min-height: calc(var(--control-lg) + var(--space-4)); } /* two lines too */
+  .logway__status { min-height: calc(3em * var(--leading-snug)); }
+}
+/* In a low window the words stand beside the button, and the picture is larger. */
+@media (min-width: 56.25em) and (min-height: 30em) and (max-height: 47.499em) {
+  .logway__controls { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-16); }
+  .logway__status { display: grid; align-content: center; text-align: start; }
+}
+
 /* A command with its copy button; both words of the button share a place, so its width stays the same */
 .command { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-8) var(--space-12); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); border: 1px solid var(--control-line); border-radius: var(--radius-md); background: var(--bg); }
 .command__text { font-size: var(--size-sm); }
