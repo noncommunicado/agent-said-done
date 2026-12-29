@@ -1,4 +1,4 @@
-// The page «Подготовка»: what the reader installs and checks before chapter 11.
+// The page «Подготовка»: what the reader installs and checks before the final task (ch11).
 // Names of buttons were checked against the official documentation on the date in checkedOn.
 // Course.prepare: { checkedOn, steps: [{ id, title, tick, blocks }] }; id: kept in state.prepared when the step is ticked.
 // A block is one of these; os: 'windows' or 'macos' when it is only for one of them.
@@ -146,11 +146,11 @@
               { name: 'Claude Code в VS Code', url: 'https://code.claude.com/docs/ru/vs-code', text: 'Использование Claude Code в VS Code', note: 'Откройте папку, в ней любой файл и нажмите значок <strong>Claude</strong> справа вверху.' }
             ]
           },
-          html('<p>Вас могут спросить, доверяете ли вы этой папке. Учебной можно: данные в ней вымышлены. Чужие папки сначала просмотрите.</p><p>Поручать агенту пока ничего не нужно: задача будет в главе\u00a011.</p>')
+          html(`<p>Вас могут спросить, доверяете ли вы этой папке. Учебной можно: данные в ней вымышлены. Чужие папки сначала просмотрите.</p><p>Поручать агенту пока ничего не нужно: задача будет в главе${NB}${Course.chapterNumber('ch11')}.</p>`)
         ]
       }
     ],
-    control: `<p>В главе${NB}11 вы скачаете второй файл, <code>control-logs.jsonl</code>, и положите его рядом с папкой проекта. Записи в нём вымышлены, только поэтому его можно хранить рядом.</p>
+    control: `<p>В главе${NB}${Course.chapterNumber('ch11')} вы скачаете второй файл, <code>control-logs.jsonl</code>, и положите его рядом с папкой проекта. Записи в нём вымышлены, только поэтому его можно хранить рядом.</p>
       <p>Запускать скрипт на этом файле нужно в отдельном окне терминала, как в шаге${NB}1. Терминал внутри VS Code или приложения агента не подходит: агент может прочитать его вывод.</p>
       <p>Настоящие логи рядом с проектом не хранят. Соседняя папка не защищает: агент может прочитать и её. Реальных логов на компьютере, где работает агент, быть не должно.</p>`
   };

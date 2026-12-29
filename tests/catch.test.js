@@ -147,10 +147,7 @@ test('the choice of versions is wide enough not to point at the answer', () => {
 });
 
 test('the builder of records and the draft of a request work in a browser', t => {
-  const routes = [['ch06', 'own'], ['ch07', 'task']].map(([id, step]) => {
-    const { number, steps } = Course.chapters.find(chapter => chapter.id === id);
-    return `#/${number}/${steps.findIndex(item => item.id === step) + 1}`;
-  });
+  const routes = [Course.stepHref('ch06', 'own'), Course.stepHref('ch07', 'task')];
   const run = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'layout_audit.mjs'), '--inject', path.join(__dirname, 'fixtures', 'catch-behaviour.js'),
     '--routes', routes.join(), '--widths', '375,1280', '--themes', 'dark'], { encoding: 'utf8' });
   if (run.status === 2) return t.skip(run.stderr.trim());

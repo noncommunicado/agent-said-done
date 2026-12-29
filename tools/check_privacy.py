@@ -43,8 +43,8 @@ ROUTES = {"all", "edit", "id", "list", "login", "me", "new", "profile", "search"
 SEEN_BINARIES = {}
 # Invented examples of the course that look like private data: (rule, value): why it is allowed.
 ALLOWED = {
-    ("token", "8f1c27"): "chapter 3: the made-up token in the command line of a training log",
-    ("private-ip", "10.20.4.31"): "chapter 3: the made-up address of a computer in the same training log",
+    ("token", "8f1c27"): "ch03: the made-up token in the command line of a training log",
+    ("private-ip", "10.20.4.31"): "ch03: the made-up address of a computer in the same training log",
     ("home-path", r"C:\\Users\\PC-999"): "test of the pasted output: a prompt on an invented computer of the course",
 }
 

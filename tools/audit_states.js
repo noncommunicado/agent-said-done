@@ -145,7 +145,7 @@
     localStorage.setItem(KEY, JSON.stringify({ ...state, chapters, began: (state.began || 0) + 1 }));
     window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
   }
-  const chaptersDone = isDone => Object.fromEntries(Course.outline.filter((item, index) => isDone(index)).map(({ id }) => [id, { done: true }]));
+  const chaptersDone = isDone => Object.fromEntries(Course.outline.filter(({ id }, index) => isDone(index, id)).map(({ id }) => [id, { done: true }]));
 
   // Opens the step again with the given variant, as if the reader came back to it.
   async function open(chapter, route, variant) {
@@ -239,7 +239,7 @@
   }
 
   // The page «Итоги курса»: nothing done (the page without a state), a part, everything but one chapter, everything.
-  for (const [name, isDone] of Object.entries({ 'a part': index => index < 4, 'one skipped': index => index !== 4, 'chapter 9 skipped': index => index !== 8, everything: () => true })) {
+  for (const [name, isDone] of Object.entries({ 'a part': index => index < 4, 'one skipped': index => index !== 4, 'ch09 skipped': (index, id) => id !== 'ch09', everything: () => true })) {
     Course.auditStates.push({
       route: '#/finish',
       name,
@@ -280,8 +280,8 @@
       for (const input of document.querySelectorAll('[name=prepared]')) set(input, true);
       const summaries = [...document.querySelectorAll('[data-summary]')];
       if (summaries.length !== 2 || !summaries.every(el => el.textContent.startsWith('Всё готово'))) throw new Error('the page does not say that all is ready');
-      const isReady = Course.chapters.some(({ number }) => number === 11);
-      if (summaries.some(el => Boolean(el.querySelector('a[href="#/11/1"]')) !== isReady)) throw new Error('the way to chapter 11 is wrong');
+      const isReady = Course.chapters.some(({ id }) => id === 'ch11');
+      if (summaries.some(el => Boolean(el.querySelector(`a[href="${Course.stepHref('ch11')}"]`)) !== isReady)) throw new Error('the way to ch11 is wrong');
     }
   });
   Course.auditStates.push({
@@ -417,7 +417,7 @@
     return field;
   }
 
-  const busyPage = Course.chapters.length ? '#/1/2' : '#/'; // the list lies over a drawing, a text and buttons
+  const busyPage = Course.chapters.some(({ id }) => id === 'ch01') ? Course.stepHref('ch01', 'rule') : '#/'; // the list lies over a drawing, a text and buttons
   Course.auditStates.push(
     {
       route: busyPage,

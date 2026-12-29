@@ -4,8 +4,8 @@
   'use strict';
 
   const demo = Course.chapters.find(item => item.id === 'demo');
-  for (const { id, number, title } of Course.outline) {
-    if (!Course.chapters.some(item => item.id === id)) Course.addChapter({ ...demo, id, number, title });
+  for (const { id, title } of Course.outline) {
+    if (!Course.chapters.some(item => item.id === id)) Course.addChapter({ ...demo, id, title });
   }
 
   const { frames, go } = window.auditWait;

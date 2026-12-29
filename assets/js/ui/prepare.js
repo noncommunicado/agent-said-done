@@ -4,6 +4,7 @@
   'use strict';
 
   const { esc, icon, badge } = Course.ui;
+  const FINAL = 'ch11'; // the chapter that needs all this
 
   // ---------- Blocks ----------
 
@@ -47,8 +48,8 @@
     const { steps } = Course.prepare;
     const count = done(state).length;
     if (count < steps.length) return `Готово шагов: ${count} из ${steps.length}`;
-    const last = chapters.find(({ number }) => number === 11);
-    return `Всё готово. ${last ? '<a href="#/11/1">Перейти к главе\u00a011</a>' : ''}`;
+    const last = chapters.some(({ id }) => id === FINAL);
+    return `Всё готово. ${last ? `<a href="${Course.stepHref(FINAL)}">Перейти к главе\u00a0${Course.chapterNumber(FINAL)}</a>` : ''}`;
   }
 
   function page(el, ctx) {
@@ -57,7 +58,7 @@
     el.innerHTML = `<div class="prepare">
       <section class="card prepare__step">
         <h1 class="title title--page">Подготовка к итоговому заданию</h1>
-        <p>Для глав\u00a01–10 ничего устанавливать не нужно. В главе\u00a011 вы работаете с настоящим агентом, и для этого понадобятся Git, Python и сам агент.</p>
+        <p>Для глав\u00a01–${Course.chapterNumber(FINAL) - 1} ничего устанавливать не нужно. В главе\u00a0${Course.chapterNumber(FINAL)} вы работаете с настоящим агентом, и для этого понадобятся Git, Python и сам агент.</p>
         <div class="callout"><p>На рабочем компьютере программы ставят по правилам компании. Если нужно разрешение, сначала получите его.</p>
           <p>Реальных логов на компьютере с агентом быть не должно. Если убрать их нельзя, спросите ответственного за защиту данных.</p></div>
         <div class="flow prepare__system"><p class="tag">Ваш компьютер</p>${Course.system.switchHtml()}</div>

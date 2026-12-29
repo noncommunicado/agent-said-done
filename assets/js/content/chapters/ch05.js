@@ -1,4 +1,4 @@
-// Chapter 5. Reading a script as input, condition and output. The code is quoted from practice/find_software.py.
+// ch05. Reading a script as input, condition and output. The code is quoted from practice/find_software.py.
 (function (Course) {
   'use strict';
 
@@ -99,7 +99,6 @@
 
   Course.addChapter({
     id: 'ch05',
-    number: 5,
     title: 'Как устроен скрипт',
     minutes: 15,
     steps: [
