@@ -1,13 +1,13 @@
 'use strict';
 
-// The whole course in headless Chrome, from file:// and with a clean profile: a careful reader gets to 11 of 11
+// The whole course in headless Chrome, from file:// and with a clean profile: a careful reader gets to the end
 // and keeps it, a careless one gets nothing. Without Chrome the tests are skipped.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { withChrome } = require('./helpers/chrome.js');
-const { loadCourse } = require('./helpers/load.js');
+const { loadCourse, taskHref } = require('./helpers/load.js');
 
 const { chapters, finish } = loadCourse();
 const read = (...parts) => fs.readFileSync(path.join(__dirname, ...parts), 'utf8');
@@ -29,20 +29,20 @@ test('a careful reader: every chapter, the results, a saved file and two tabs', 
     await page.evaluate(`walk.press('.home__intro .button--primary')`);
 
     const passed = ['#/1/1'];
-    for (const { number } of chapters) {
+    for (const { id, number } of chapters) {
       passed.push(...await page.evaluate('walk.read()'));
       // The page is loaded again in the middle of the answer.
-      const draft = await page.evaluate(`walk.begin(${number})`);
+      const draft = await page.evaluate(`walk.begin('${id}')`);
       await page.reload();
-      assert.equal(await page.evaluate(`walk.draft(${number})`), draft, `the draft of chapter ${number}`);
-      assert.deepEqual(await page.evaluate(`walk.solve(${number})`), { done: true, attempts: 0 }, `chapter ${number}`);
+      assert.equal(await page.evaluate(`walk.draft('${id}')`), draft, `the draft of chapter ${number}`);
+      assert.deepEqual(await page.evaluate(`walk.solve('${id}')`), { done: true, attempts: 0 }, `chapter ${number}`);
       assert.match(await page.evaluate('walk.total()'), new RegExp(`^${number} из ${TOTAL} глав`));
     }
     passed.push(...await page.evaluate('walk.read()'));
     const steps = chapters.flatMap(({ number, steps: list }) => list.map((step, index) => `#/${number}/${index + 1}`));
     assert.deepEqual(passed, [...steps, '#/finish'], 'every step once, in order');
 
-    assert.match(await text(page, '.finish'), /Оба дела закрыты/);
+    assert.match(await text(page, '.finish'), /Вы справились с обеими задачами/);
     assert.equal(await page.evaluate(`document.querySelectorAll('.finish ul:not(.finish__links) > .finish__skill').length`), finish.SKILLS.length);
     assert.equal(await page.evaluate(`document.querySelector('#finish-left')`), null);
 
@@ -65,16 +65,15 @@ test('a careful reader: every chapter, the results, a saved file and two tabs', 
 
     // Two tabs: the credit of one reaches the other, and an answer that is not sent stays.
     await reset(page);
-    const taskOf = number => `#/${number}/${chapters[number - 1].steps.findIndex(step => step.task) + 1}`;
-    const first = await open(taskOf(1), { scripts });
-    const second = await open(taskOf(2), { scripts });
+    const first = await open(taskHref('ch01'), { scripts });
+    const second = await open(taskHref('ch02'), { scripts });
     // Every tab has its own copy of the storage. The first one changes it only after the news about the second one has come.
-    await until(first, `'${chapters[1].id}' in walk.state().chapters`, 'the first tab to know the chapter of the second one');
-    const draft = await first.evaluate('walk.begin(1)');
-    await second.evaluate('walk.solve(2)');
+    await until(first, `'ch02' in walk.state().chapters`, 'the first tab to know the chapter of the second one');
+    const draft = await first.evaluate(`walk.begin('ch01')`);
+    await second.evaluate(`walk.solve('ch02')`);
     await until(first, `walk.total().startsWith('1 из')`, 'the credit of the other tab');
-    assert.equal(await first.evaluate('walk.draft(1)'), draft);
-    await first.evaluate('walk.solve(1)');
+    assert.equal(await first.evaluate(`walk.draft('ch01')`), draft);
+    await first.evaluate(`walk.solve('ch01')`);
     await until(second, `walk.total().startsWith('2 из')`, 'both credits');
     assert.deepEqual(await second.evaluate('Object.values(walk.state().chapters).filter(({ done }) => done).length'), 2);
     return true;
@@ -84,13 +83,13 @@ test('a careful reader: every chapter, the results, a saved file and two tabs', 
 
 test('a careless reader who follows the feedback without thinking gets no credit in any variant', async t => {
   const done = await withChrome(async open => {
-    const page = await open('#/', { scripts });
-    for (const { number, steps } of chapters) {
+    for (const { id, steps } of chapters) {
+      const page = await open('#/', { scripts }); // Chrome ignores more than 200 changes of the address in a row in one tab
       const { variants } = steps.find(step => step.task).task;
       for (const variant of variants.keys()) {
         for (const manner of ['nothing', 'everything', 'first', 'last']) {
-          const result = await page.evaluate(`walk.careless(${number}, ${variant}, '${manner}')`);
-          const where = `chapter ${number}, variant ${variant + 1}, ${manner}: ${JSON.stringify(result)}`;
+          const result = await page.evaluate(`walk.careless('${id}', ${variant}, '${manner}')`);
+          const where = `${id}, variant ${variant + 1}, ${manner}: ${JSON.stringify(result)}`;
           assert.equal(result.done, false, where);
           if (manner === 'nothing') assert.deepEqual([result.attempts, result.asksForMore], [0, true], where);
           else if (variants.length > 1) assert.ok(result.isClosed && result.attempts === 3, where);

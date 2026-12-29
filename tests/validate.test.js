@@ -32,7 +32,7 @@ function chapter(change = () => {}, count = 7) {
   const last = steps[count - 1];
   last.takeaway = true;
   delete last.scene;
-  const result = { id: 'ch00', number: 7, title: 'Глава', minutes: 15, steps, takeaway: { thought: 'Мысль', action: 'Приём', links: ['git-book'] } };
+  const result = { id: 'ch00', title: 'Глава', minutes: 15, steps, takeaway: { thought: 'Мысль', action: 'Приём', links: ['git-book'] } };
   change(result);
   return result;
 }
@@ -90,10 +90,10 @@ test('unknown terms and links are found wherever they are', () => {
   finds(/link .*zzz/, item => { item.takeaway.links = ['zzz']; });
 });
 
-test('at least two variants; only chapter 11 may have one', () => {
+test('at least two variants; only ch11 may have one', () => {
   finds(/variants/, item => { task(item).variants.pop(); });
-  assert.deepEqual(errors(item => { item.id = 'ch11'; item.number = 11; task(item).variants.pop(); }), []);
-  finds(/variants/, item => { item.number = 11; task(item).variants = []; });
+  assert.deepEqual(errors(item => { item.id = 'ch11'; task(item).variants.pop(); }), []);
+  finds(/variants/, item => { item.id = 'ch11'; task(item).variants = []; });
 });
 
 test('marking everything or one bucket for everything leaves at least three errors', () => {
@@ -136,10 +136,14 @@ test('a chapter that is not even close does not crash the check', () => {
   for (const junk of [undefined, null, {}, { steps: 5 }, { steps: [null, 1] }]) assert.ok(Course.validateChapter(junk).length);
 });
 
-test('chapters are added once', () => {
+test('chapters are added once, with the number of the outline', () => {
   const before = Course.chapters.length;
-  Course.addChapter(chapter());
+  assert.throws(() => Course.addChapter(chapter()), /no chapter "ch00"/);
+  Course.outline.push({ id: 'ch00', number: 7 });
+  Course.addChapter(chapter(item => { item.number = 1; }));
   assert.equal(Course.chapters.length, before + 1);
+  assert.equal(Course.chapters.at(-1).number, 7);
   assert.throws(() => Course.addChapter(chapter()), /ch00/);
   Course.chapters.pop();
+  Course.outline.pop();
 });

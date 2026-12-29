@@ -1,4 +1,4 @@
-// The page «Подготовка»: what the reader installs and checks before chapter 11.
+// The page «Подготовка»: what the reader installs and checks before the final task (ch11).
 // Names of buttons were checked against the official documentation on the date in checkedOn.
 // Course.prepare: { checkedOn, steps: [{ id, title, tick, blocks }] }; id: kept in state.prepared when the step is ticked.
 // A block is one of these; os: 'windows' or 'macos' when it is only for one of them.
@@ -27,7 +27,7 @@
     checkedOn: '29.12.2026',
     steps: [
       {
-        id: 'tools', title: 'Проверьте Git и Python', tick: 'Обе команды ответили номером версии',
+        id: 'tools', title: 'Проверьте Git и Python', tick: 'Обе команды вывели номер версии',
         blocks: [
           html('<p>Откройте терминал: в меню «Пуск» наберите <code>PowerShell</code> и нажмите Enter.</p><p>Команды вводите по одной: скопируйте, вставьте в терминал клавишами Ctrl+V и нажмите Enter.</p>', WINDOWS),
           html('<p>Откройте терминал: нажмите Cmd+Пробел, наберите «Терминал» и нажмите Enter.</p><p>Команды вводите по одной: скопируйте, вставьте в терминал клавишами Cmd+V и нажмите Enter.</p>', MACOS),
@@ -50,7 +50,7 @@
         ]
       },
       {
-        id: 'install', title: 'Установите то, чего не хватает', tick: 'Всё установлено, вход в агент выполнен',
+        id: 'install', title: 'Установите то, чего не хватает', tick: 'Всё установлено, вход в приложение агента выполнен',
         blocks: [
           html('<p>Скачивайте программы только с официальных страниц. Агент нужен один, Codex или Claude Code: выберите тот, который разрешён в вашей компании.</p>'),
           {
@@ -84,7 +84,7 @@
           { download: { href: 'downloads/practice.zip', text: 'Скачать practice.zip' } },
           html('<p>Откройте папку «Загрузки», нажмите на архив правой кнопкой мыши и выберите «Извлечь все…». Внутри самого архива не работайте: изменения не сохранятся.</p>', WINDOWS),
           html('<p>Откройте архив двойным щелчком. Рядом появится папка <code>practice</code>.</p>', MACOS),
-          html('<p>Папка проекта та, в которой сразу виден файл <code>find_software.py</code>.</p>'),
+          html('<p>Папка проекта — та, в которой сразу виден файл <code>find_software.py</code>.</p>'),
           html('<p>Windows часто создаёт папку в папке: <code>practice\\practice</code>. Вам нужна внутренняя.</p>', WINDOWS)
         ]
       },
@@ -94,7 +94,7 @@
           html('<p>Наберите в терминале <code>cd</code> и пробел. Перетащите папку проекта мышью в окно терминала: путь к ней появится сам. Нажмите Enter и проверьте, где вы:</p>'),
           command('ls', { note: 'В списке должны быть <code>find_software.py</code>, <code>README.md</code> и папка <code>logs</code>.' }),
           help([
-            { html: '<strong>В списке только папка <code>practice</code>.</strong> Вы остановились на одну папку раньше. Перейдите внутрь и снова наберите <code>ls</code>:', command: 'cd practice' },
+            { html: '<strong>В списке только папка <code>practice</code>.</strong> Вы на уровень выше, чем нужно. Перейдите внутрь и снова наберите <code>ls</code>:', command: 'cd practice' },
             { html: '<strong>Перетащить не получилось.</strong> Скопируйте путь к папке и вставьте его после <code>cd</code> в кавычках.' }
           ])
         ]
@@ -104,12 +104,12 @@
         blocks: [
           html('<p>К этому снимку вы вернётесь, если агент испортит скрипт. Сначала заведите историю папки:</p>'),
           command('git init', { expect: ['Initialized empty Git repository in …/practice/.git/'], note: 'Строки со словом <code>hint</code> рассказывают об имени ветки. Делать с ними ничего не нужно.' }),
-          html('<p>Git записывает в каждый снимок имя и почту автора. Если их не задать, он может взять имя из учётной записи компьютера. Для учебного дела подойдут вымышленные. Эти две команды действуют только в папке проекта и ничего не отвечают:</p>'),
+          html('<p>Git записывает в каждый снимок имя и почту автора. Если их не задать, он может взять имя из учётной записи компьютера. Для учебного проекта подойдут вымышленные. Эти две команды действуют только в папке проекта и ничего не выводят:</p>'),
           command('git config user.name "Student"'),
           command('git config user.email "you@example.com"'),
-          html('<p>Теперь отберите все файлы и сделайте снимок:</p>'),
-          command('git add .', { expect: ["warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it"], maybe: true, note: 'Предупреждения безобидны, их может быть несколько. Windows отмечает конец строки двумя знаками, другие системы одним, и Git об этом напоминает.', os: WINDOWS }),
-          command('git add .', { note: 'Команда ничего не отвечает.', os: MACOS }),
+          html('<p>Теперь добавьте все файлы и сделайте снимок:</p>'),
+          command('git add .', { expect: ["warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it"], maybe: true, note: 'Предупреждения безобидны, их может быть несколько. Windows отмечает конец строки двумя знаками, другие системы — одним, и Git об этом напоминает.', os: WINDOWS }),
+          command('git add .', { note: 'Команда ничего не выводит.', os: MACOS }),
           command('git commit -m "start"', { expect: ['[master (root-commit) d5ccdbe] start', ' 9 files changed, 532 insertions(+)'], note: 'Номер снимка будет другим, вместо <code>master</code> может стоять <code>main</code>. Ниже Git перечислит файлы.' }),
           help([
             { html: '<strong><code>Author identity unknown</code>.</strong> Git не знает имени и почты. Повторите обе команды <code class="keep">git config</code>, затем снимок.' },
@@ -123,11 +123,11 @@
         blocks: [
           command('python find_software.py --input logs/training.jsonl', { expect: FIRST_RUN, note: RUN_NOTE, os: WINDOWS }),
           command('python3 find_software.py --input logs/training.jsonl', { expect: FIRST_RUN, note: RUN_NOTE, os: MACOS }),
-          html('<p>Так скрипт отвечает до начала работы. Вместе с ним лежат готовые проверки, запустите и их:</p>'),
+          html('<p>Так скрипт отвечает до начала работы. Рядом лежат готовые проверки, запустите и их:</p>'),
           command('python -m unittest', { ...TESTS, os: WINDOWS }),
           command('python3 -m unittest', { ...TESTS, os: MACOS }),
           help([
-            { html: '<strong>В шаге\u00a01 ответила только команда <code>py</code>.</strong> Замените ею первое слово в обеих командах: <code>py</code> вместо <code>python</code>.', os: WINDOWS },
+            { html: '<strong>В шаге\u00a01 сработала только команда <code>py</code>.</strong> Замените ею первое слово в обеих командах: <code>py</code> вместо <code>python</code>.', os: WINDOWS },
             { html: '<strong><code>can\'t open file</code>.</strong> Терминал открыт в другой папке. Вернитесь к шагу\u00a04.' },
             { html: '<strong><code>Cannot read …: No such file or directory</code>.</strong> Скрипт не нашёл логи. Скопируйте команду целиком ещё раз и проверьте, что в проекте есть папка <code>logs</code>.' },
             { html: '<strong>Вывод другой.</strong> Возможно, файлы изменились. Скачайте архив заново и распакуйте в новую папку.' }
@@ -137,7 +137,7 @@
       {
         id: 'agent', title: 'Откройте папку в агенте', tick: 'Агент открыт в папке проекта',
         blocks: [
-          html('<p>Открывайте именно папку проекта: так агент сразу найдёт нужные файлы. Защитой это не служит, он может прочитать и соседние папки. Проверьте, что реальных логов на компьютере нет.</p>'),
+          html('<p>Открывайте именно папку проекта: так агент сразу найдёт нужные файлы. Но это не защита: агент может прочитать и соседние папки. Проверьте, что реальных логов на компьютере нет.</p>'),
           {
             links: [
               { name: 'Codex, приложение', url: 'https://learn.chatgpt.com/docs/quickstart', text: 'Quickstart', note: 'В приложении ChatGPT выберите <strong>Codex</strong>, затем папку проекта.' },
@@ -146,11 +146,11 @@
               { name: 'Claude Code в VS Code', url: 'https://code.claude.com/docs/ru/vs-code', text: 'Использование Claude Code в VS Code', note: 'Откройте папку, в ней любой файл и нажмите значок <strong>Claude</strong> справа вверху.' }
             ]
           },
-          html('<p>Вас могут спросить, доверяете ли вы этой папке. Учебной можно: данные в ней вымышлены. Чужие папки сначала просмотрите.</p><p>Поручать агенту пока ничего не нужно, задача ждёт в главе\u00a011.</p>')
+          html(`<p>Вас могут спросить, доверяете ли вы этой папке. Учебной можно: данные в ней вымышлены. Чужие папки сначала просмотрите.</p><p>Поручать агенту пока ничего не нужно: задача будет в главе${NB}${Course.chapterNumber('ch11')}.</p>`)
         ]
       }
     ],
-    control: `<p>В главе${NB}11 вы скачаете второй файл, <code>control-logs.jsonl</code>, и положите его рядом с папкой проекта. Файл вымышленный и лежит там только по правилам игры.</p>
+    control: `<p>В главе${NB}${Course.chapterNumber('ch11')} вы скачаете второй файл, <code>control-logs.jsonl</code>, и положите его рядом с папкой проекта. Записи в нём вымышлены, только поэтому его можно хранить рядом.</p>
       <p>Запускать скрипт на этом файле нужно в отдельном окне терминала, как в шаге${NB}1. Терминал внутри VS Code или приложения агента не подходит: агент может прочитать его вывод.</p>
       <p>Настоящие логи рядом с проектом не хранят. Соседняя папка не защищает: агент может прочитать и её. Реальных логов на компьютере, где работает агент, быть не должно.</p>`
   };

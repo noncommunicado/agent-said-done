@@ -139,7 +139,7 @@
 
   // ---------- Where the reader is (no DOM) ----------
 
-  const LABELS = { done: 'выполнена', started: 'задание ждёт', skipped: 'пропущена', new: 'не начата', soon: 'готовится' };
+  const LABELS = { done: 'выполнена', started: 'начата', skipped: 'пропущена', new: 'не начата', soon: 'готовится' };
 
   function savedStep(state, id) {
     const saved = state.chapters[id];
@@ -197,7 +197,7 @@
 
   // ---------- Header, tree and drawer ----------
 
-  const NAV = [['home', 'Учиться'], ['memos', 'Памятки'], ['glossary', 'Словарь'], ['links', 'Ссылки']];
+  const NAV = [['home', 'Главы'], ['memos', 'Памятки'], ['glossary', 'Словарь'], ['links', 'Ссылки']];
 
   let ctx;
   let els;
@@ -339,7 +339,7 @@
     page.toggleAttribute('data-unsaved', !ctx.store.persistent);
     Course.agentSwitch.show(state.agent, els.root);
 
-    els.notice.textContent = ctx.store.persistent ? '' : 'Браузер не хранит прогресс: он пропадёт вместе с вкладкой. Перед уходом сохраните его в файл на странице «Учиться».';
+    els.notice.textContent = ctx.store.persistent ? '' : 'Браузер не сохраняет прогресс: он пропадёт, когда вы закроете вкладку. Перед этим сохраните его в файл на странице «Главы».';
     els.theme.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
     els.theme.setAttribute('aria-label', state.theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
     for (const nav of els.root.querySelectorAll('[data-nav]')) nav.innerHTML = navHtml(ctx.route.view);
@@ -357,8 +357,8 @@
     const total = chapter.steps.length;
     const { tag, task } = chapter.steps[route.step - 1];
     const { back, next } = neighbours(chapters, route);
-    const nextLabel = next.view === 'home' ? 'К карте глав' : next.view === 'finish' ? 'К итогам курса' : next.chapter === route.chapter ? 'Далее' : `К главе ${next.chapter}`;
-    const backLabel = back.view === 'home' ? 'К карте глав' : 'Назад';
+    const nextLabel = next.view === 'home' ? 'К списку глав' : next.view === 'finish' ? 'К итогам курса' : next.chapter === route.chapter ? 'Далее' : `К главе ${next.chapter}`;
+    const backLabel = back.view === 'home' ? 'К списку глав' : 'Назад';
 
     const rail = chapter.steps.map((step, index) => {
       const number = index + 1;

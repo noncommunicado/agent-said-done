@@ -63,7 +63,7 @@
     return `<section class="verdict__panel" role="tabpanel" id="${name}-panel-${solution.id}" aria-labelledby="${name}-tab-${solution.id}" data-panel="${solution.id}"${isOpen ? '' : ' hidden'}>
       <div class="choices"><div class="choice${isNamed ? ' is-wrong' : ''}">
         <label class="choice__label"><input class="check" type="radio" name="${name}-accepted" value="${solution.id}" data-accept${answer.accepted === solution.id ? ' checked' : ''}>
-          <span>Принять решение ${esc(solution.id)}</span></label>${isNamed ? START_HERE : ''}</div></div>
+          <span>Принять работу ${esc(solution.id)}</span></label>${isNamed ? START_HERE : ''}</div></div>
       <p class="muted" data-advice></p>
       <div class="proofs">
         <h5 class="proofs__title">Результаты на примерах</h5>
@@ -79,9 +79,9 @@
     const open = withError || part.solutions[0];
     // Not buttons: a closed variant locks its buttons, but the solutions must stay readable.
     return `<div class="verdict">
-      <div class="verdict__tabs" role="tablist" aria-label="Решения">${part.solutions.map(solution => `<div class="verdict__tab" role="tab" id="${name}-tab-${solution.id}"
+      <div class="verdict__tabs" role="tablist" aria-label="Работы">${part.solutions.map(solution => `<div class="verdict__tab" role="tab" id="${name}-tab-${solution.id}"
         aria-controls="${name}-panel-${solution.id}" aria-selected="${solution === open}" tabindex="${solution === open ? 0 : -1}" data-tab="${solution.id}">
-        <span class="verdict__name">Решение ${esc(solution.id)}</span><span data-state></span></div>`).join('')}</div>
+        <span class="verdict__name">Работа ${esc(solution.id)}</span><span data-state></span></div>`).join('')}</div>
       ${part.solutions.map(solution => panelHtml(part, solution, answer, { name, named, isOpen: solution === open })).join('')}</div>`;
   }
 
@@ -102,8 +102,8 @@
         if (isAccepted) input.checked = false;
       }
       panel.querySelector('[data-advice]').textContent = isAccepted
-        ? 'Вы принимаете это решение. Доказательство для него не нужно.'
-        : 'Или отметьте строку, которая доказывает, что работу нужно вернуть.';
+        ? 'Вы принимаете эту работу. Доказательство для неё не нужно.'
+        : 'Или отметьте строку, которая доказывает, что её нужно вернуть.';
       el.querySelector(`[data-tab="${id}"] [data-state]`).textContent = isAccepted ? 'принять' : proof[id] ? 'вернуть' : 'не решено';
     }
   }
@@ -133,19 +133,19 @@
     fields,
     read,
     pending(part, { accepted, proof }) {
-      if (!accepted) return 'Выберите решение, которое принимаете';
+      if (!accepted) return 'Выберите работу, которую принимаете';
       const left = part.solutions.filter(({ id }) => id !== accepted && !proof[id]).map(({ id }) => id);
-      return left.length ? `Отметьте доказательство: решение ${left.join(' и ')}` : '';
+      return left.length ? `Отметьте доказательство: работа ${left.join(' и ')}` : '';
     },
     summary: ({ wrong }, part) => `Ошибок:\u00a0${wrong.length} из\u00a0${part.solutions.length}.`,
     label(part, id) {
-      if (id.startsWith('accept/')) return `Принять решение ${esc(id.slice('accept/'.length))}`;
+      if (id.startsWith('accept/')) return `Принять работу ${esc(id.slice('accept/'.length))}`;
       const line = lineOf(part, id);
-      return `Решение ${esc(line.solution)}: ${lineHtml(line)}`;
+      return `Работа ${esc(line.solution)}: ${lineHtml(line)}`;
     },
     review: part => part.solutions.map(solution => {
       const [first] = [solution.evidence || []].flat();
-      return `<li class="review__item"><p class="title title--small">Решение ${esc(solution.id)}</p>
+      return `<li class="review__item"><p class="title title--small">Работа ${esc(solution.id)}</p>
         <p class="review__verdict${solution.accept ? ' review__verdict--good' : ''}">${icon(solution.accept ? 'check' : 'cross')}<span>${solution.accept ? 'Принять' : 'Вернуть'}</span></p>
         ${first ? `<div>${lineHtml(lineOf(part, first))}</div>` : ''}<p class="review__why">${solution.why}</p></li>`;
     }).join(''),

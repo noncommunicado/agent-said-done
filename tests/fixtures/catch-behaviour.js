@@ -1,4 +1,4 @@
-// How the builder of records (chapter 7) and the draft of a request (chapter 6) behave in a real browser.
+// How the builder of records (ch07) and the draft of a request (ch06) behave in a real browser.
 // Loaded by catch.test.js. Every check is a state for the layout audit: a check that throws is reported by the tool.
 (function (Course) {
   'use strict';
@@ -10,10 +10,6 @@
   const saved = () => JSON.parse(localStorage.getItem(KEY));
   const equal = (actual, expected, what) => {
     if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  };
-  const routeOf = (id, step) => {
-    const { number, steps } = Course.chapters.find(chapter => chapter.id === id);
-    return `#/${number}/${steps.findIndex(item => item.id === step) + 1}`;
   };
 
   async function reopen(route) {
@@ -31,8 +27,8 @@
   const fill = (index, version, status, expected) => Object.entries({ version, status, expected }).forEach(([field, value]) => choose(field, index, value));
   const states = () => [...document.querySelectorAll('.catch__state')].map(el => el.textContent.trim());
 
-  const TASK = routeOf('ch07', 'task');
-  const DRAFT = routeOf('ch06', 'own');
+  const TASK = Course.stepHref('ch07', 'task');
+  const DRAFT = Course.stepHref('ch06', 'own');
   const check = (route, name, run) => (Course.auditStates ||= []).push({ route, name, async run() { await reopen(route); await run(); } });
 
   check(TASK, 'adding and removing records keeps the focus and the draft', async () => {

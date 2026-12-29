@@ -53,7 +53,7 @@
     const isCopied = await write(button.dataset.copy);
     clearTimeout(button.timer);
     status.className = isCopied ? 'sr-only' : 'message message--bad command__status';
-    status.textContent = isCopied ? 'Команда скопирована' : 'Браузер не дал скопировать. Команда выделена: нажмите Ctrl+C, в macOS Cmd+C.';
+    status.textContent = isCopied ? 'Команда скопирована' : 'Браузер запретил копирование. Команда выделена: нажмите Ctrl+C, в macOS — Cmd+C.';
     button.classList.toggle('is-done', isCopied);
     if (!isCopied) {
       window.getSelection().selectAllChildren(box.querySelector('[data-command-text]'));

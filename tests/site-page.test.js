@@ -8,14 +8,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { withChrome } = require('./helpers/chrome.js');
-const { loadCourse } = require('./helpers/load.js');
+const { loadCourse, taskHref } = require('./helpers/load.js');
 
 const { chapters } = loadCourse();
 const read = (...parts) => fs.readFileSync(path.join(__dirname, ...parts), 'utf8');
 const scripts = [read('..', 'tools', 'audit_wait.js'), read('..', 'tools', 'audit_states.js'), read('fixtures', 'walk.js')];
 const NO_CHROME = 'Google Chrome not found';
 const KEY = 'agent-said-done:v1';
-const taskOf = number => `#/${number}/${chapters[number - 1].steps.findIndex(step => step.task) + 1}`;
 const until = (page, condition, what) => page.evaluate(`auditWait.until(() => ${condition}, ${JSON.stringify(what)}).then(() => true)`);
 const has = (page, selector) => page.evaluate(`document.querySelector(${JSON.stringify(selector)}) !== null`);
 const text = (page, selector) => page.evaluate(`document.querySelector(${JSON.stringify(selector)}).textContent.replace(/\\s+/g, ' ').trim()`);
@@ -75,8 +74,8 @@ test('a file: a wrong one changes nothing, a good one replaces the progress only
 
 test('a credit does not come back after a reset in another tab', async t => {
   const done = await withChrome(async open => {
-    const task = await open(taskOf(1), { scripts });
-    await task.evaluate('walk.solve(1)');
+    const task = await open(taskHref('ch01'), { scripts });
+    await task.evaluate(`walk.solve('ch01')`);
     const home = await open('#/', { scripts });
     await press(home, '[data-reset]');
     await press(home, 'dialog:modal button[value=confirm]');
@@ -84,7 +83,7 @@ test('a credit does not come back after a reset in another tab', async t => {
     await press(task, '[data-actions] button'); // «Решить ещё раз»
     assert.match(await task.evaluate('walk.total()'), /^0 из/);
     assert.equal(await task.evaluate('walk.state().chapters.ch01.done'), false);
-    await task.evaluate(`walk.fill(1); document.querySelector('.task button[type=submit]').click()`);
+    await task.evaluate(`walk.fill('ch01'); document.querySelector('.task button[type=submit]').click()`);
     assert.equal(await task.evaluate('walk.state().chapters.ch01.done'), true, 'a right answer earns it again');
     return true;
   });
@@ -107,13 +106,13 @@ test('damaged progress is set aside, and the home page says so', async t => {
 test('a browser that stores nothing: the course works and warns, otherwise there is no warning', async t => {
   const done = await withChrome(async open => {
     const notice = page => page.evaluate(`document.querySelector('[data-notice]').checkVisibility() ? document.querySelector('[data-notice]').textContent : ''`);
-    assert.equal(await notice(await open(taskOf(1), { scripts })), '');
+    assert.equal(await notice(await open(taskHref('ch01'), { scripts })), '');
     for (const [name, before] of Object.entries({
       'no access': `Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });`,
       'no room': `Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); };`
     })) {
-      const page = await open(taskOf(1), { scripts, before });
-      assert.match(await notice(page), /Браузер не хранит прогресс/, name);
+      const page = await open(taskHref('ch01'), { scripts, before });
+      assert.match(await notice(page), /Браузер не сохраняет прогресс/, name);
       await page.evaluate(`document.querySelector('.task input').click(); document.querySelector('.task button[type=submit]').click()`);
       assert.equal(await has(page, '.task .result'), true, `${name}: the task works`);
     }
@@ -140,11 +139,11 @@ test('a mistyped address is corrected without an extra entry in the history, so 
   if (!done) t.skip(NO_CHROME);
 });
 
-test('chapter 11 never offers its solution', async t => {
+test('ch11 never offers its solution', async t => {
   const done = await withChrome(async open => {
-    const page = await open(taskOf(11), { scripts });
+    const page = await open(taskHref('ch11'), { scripts });
     for (let i = 0; i < 4; i += 1) {
-      await page.evaluate(`walk.fill(11, ${i % 2}); document.querySelector('.task button[type=submit]').click()`);
+      await page.evaluate(`walk.fill('ch11', ${i % 2}); document.querySelector('.task button[type=submit]').click()`);
       assert.equal(await has(page, '.task [data-solution], .task .review'), false, `after error ${i + 1}`);
     }
     assert.equal(await page.evaluate('walk.state().chapters.ch11.attempts'), 4);
@@ -157,7 +156,7 @@ test('chapter 11 never offers its solution', async t => {
 test('a pasted text and a query stay texts', async t => {
   const done = await withChrome(async open => {
     const evil = '</textarea><img src="x" onerror="window.isRun = true">';
-    const page = await open(taskOf(11), { scripts });
+    const page = await open(taskHref('ch11'), { scripts });
     await page.evaluate(`(() => {
       const field = document.querySelector('.task textarea');
       field.value = ${JSON.stringify(evil)};

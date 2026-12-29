@@ -253,7 +253,7 @@
       const next = count > 1 ? 'похожий вариант' : 'задание ещё раз';
       const isDone = Course.progress.status(store.get(), chapter.id) === 'done';
       drawHead('Разбор');
-      find('result').innerHTML = resultHtml('note', 'Верные ответы и причины', `<p>${isDone
+      find('result').innerHTML = resultHtml('note', 'Верные ответы с пояснениями', `<p>${isDone
         ? `Глава уже зачтена. Если хотите, решите ${next}.`
         : `Прочитайте их и решите ${next}, чтобы глава засчиталась.`}</p>`);
       find('parts').innerHTML = reviewHtml(entry.lastAnswer);
