@@ -781,8 +781,9 @@ html[data-unsaved] { scroll-padding-top: calc(var(--header-height) + var(--notic
   .access__switches { font-size: var(--size-sm); }
   .access__outcome { min-height: var(--outcome-min); }
 
-  /* In a low window the words stand beside the picture, so the switches and what they change are in sight together. */
-  @media (max-height: 47.499em) {
+  /* In a low window the words stand beside the picture, so the switches and what they change are in sight together.
+     Below 30em the page has one column and scrolls: there the words stay right under the switches. */
+  @media (min-height: 30em) and (max-height: 47.499em) {
     .access__grid { grid-template: "picture outcome" minmax(var(--outcome-beside-min), auto) "switches switches" auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: center; }
     .access__switches { grid-area: switches; }
     .access__outcome { grid-area: outcome; align-self: stretch; min-height: 0; padding: 0 0 0 var(--space-24); border-top: 0; border-left: 1px solid var(--line); }
