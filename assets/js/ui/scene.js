@@ -63,11 +63,11 @@
     const lineHeight = () => size() * LINE;
 
     // Joins pieces of a text while the result is not wider than `max`; joins(before, piece) can forbid it.
-    function fill(pieces, max, joins = () => true) {
+    function fill(pieces, max, options, joins = () => true) {
       const lines = [];
       for (const piece of pieces) {
         const longer = lines.length ? `${lines.at(-1)} ${piece}` : piece;
-        if (lines.length && joins(lines.at(-1), piece) && measure(longer) <= max) lines[lines.length - 1] = longer;
+        if (lines.length && joins(lines.at(-1), piece) && measure(longer, options) <= max) lines[lines.length - 1] = longer;
         else lines.push(piece);
       }
       return lines;
@@ -75,15 +75,16 @@
 
     // Splits a text into lines not wider than `max`. A single long word stays whole.
     // A short word («и», «для») does not end a line and does not stand alone in the last one, and the lines are about equal.
+    // options: { strong } for a text in bold letters, they are wider.
     const SHORT = /(?:^| )[а-яё]{1,3}$/i;
-    function wrap(text, max) {
+    function wrap(text, max, options) {
       const words = String(text).split(' ');
-      const pieces = fill(words, max, (before, word) => SHORT.test(before) || (word === words.at(-1) && word.length < 3));
-      const lines = fill(pieces, max);
+      const pieces = fill(words, max, options, (before, word) => SHORT.test(before) || (word === words.at(-1) && word.length < 3));
+      const lines = fill(pieces, max, options);
       let even = lines;
       for (let limit = max - 4; lines.length > 1; limit -= 4) {
-        const next = fill(pieces, limit);
-        if (next.length > lines.length || next.some(line => measure(line) > limit)) break;
+        const next = fill(pieces, limit, options);
+        if (next.length > lines.length || next.some(line => measure(line, options) > limit)) break;
         even = next;
       }
       return even;

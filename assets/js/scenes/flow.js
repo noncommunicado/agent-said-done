@@ -13,7 +13,7 @@
   function schemeOf({ base, frames }, index) {
     const { links = base.links || [], nodes = {} } = frames[index];
     for (const id of Object.keys(nodes)) if (!base.nodes.some(node => node.id === id)) throw new Error(`flow: no block "${id}"`);
-    return { ...base, links, nodes: base.nodes.map(node => ({ ...node, ...nodes[node.id] })) };
+    return { ...base, links, every: [...base.links || [], ...frames.flatMap(frame => frame.links || [])], nodes: base.nodes.map(node => ({ ...node, ...nodes[node.id] })) };
   }
 
   function draw(props, { narrow, state }) {

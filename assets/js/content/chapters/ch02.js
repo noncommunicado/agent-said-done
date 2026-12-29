@@ -85,7 +85,7 @@
       'В разных системах поля называются по-разному. Как они называются в вашем ELK, агенту никто не сказал.'),
     item('border-reason', GUESSES, `В запросе сказано: «Сообщай о версиях ниже${NB}5.2».`, `Почему граница именно${NB}5.2?`,
       'В запросе есть число, но нет причины. Об уязвимости агент не прочитал ни слова.'),
-    item('named-file', GUESSES, 'Вы написали: «Ожидания лежат в <code>expected.md</code>». Агент открыл только <code>find_software.py</code>.', 'Какое ожидание записано для <span class="keep">PC-011</span>?',
+    item('named-file', GUESSES, 'Вы написали: «Ожидания лежат в <code>expected.md</code>». Агент открыл только <code>find_software.py</code>.', 'Какое ожидание записано для <span class="keep">PC-011?</span>',
       'В контексте есть имя файла с ожиданиями, но нет его текста.')
   ];
 
@@ -125,7 +125,7 @@
         scene: {
           type: 'scheme',
           props: {
-            title: 'Что уходит к модели, а что остаётся у вас', gap: [160, 40],
+            title: 'Что уходит к модели, а что остаётся у вас', gap: [110, 40],
             zones: [{ around: ['you', 'agent'], text: 'Ваш компьютер' }, { around: ['model'], text: 'Сервер поставщика' }],
             nodes: [
               { id: 'agent', at: [1, 1], small: [1, 2], icon: 'agent', tone: 'dark', title: 'Агент', lines: ['Читает файлы, выполняет шаги'] },
@@ -175,7 +175,7 @@
             tools: [
               { text: 'Чтение', thing: 'lens', result: 'Увидел скрипт' },
               { text: 'Правка', thing: 'pencil', result: 'Увидел замену' },
-              { text: 'Запуск', thing: 'start', result: 'Отчёта не видел', missing: 'Отчёт', off: true, accent: true }
+              { text: 'Запуск', thing: 'start', result: 'Отчёта не\u00a0видел', missing: 'Отчёт', off: true, accent: true }
             ]
           }
         }
@@ -214,12 +214,12 @@
             title: 'Пустые места агент заполнил догадками', gap: [90, 30],
             zones: [{ around: ['request', 'script', 'failed', 'versions'], text: 'Контекст агента' }],
             nodes: [
-              { id: 'request', at: [1, 1], small: [1, 1], icon: 'person', title: 'Запрос', lines: ['Только версии ниже\u00a05.2'] },
-              { id: 'script', at: [2, 1], small: [1, 2], icon: 'file', title: 'Скрипт', lines: ['Прочитан целиком'] },
+              { id: 'request', at: [1, 1], small: [1, 1, 2, 1], icon: 'person', title: 'Запрос', lines: ['Только версии ниже\u00a05.2'] },
+              { id: 'script', at: [2, 1], small: [1, 2, 2, 1], icon: 'file', title: 'Скрипт', lines: ['Прочитан целиком'] },
               { id: 'failed', at: [1, 2], small: [1, 3], tone: 'ghost', title: 'Что делать со сбоями?', lines: ['Вы не написали'] },
-              { id: 'versions', at: [2, 2], small: [1, 5], tone: 'ghost', title: 'Как сравнивать версии?', lines: ['Вы не написали'] },
+              { id: 'versions', at: [2, 2], small: [2, 3], tone: 'ghost', title: 'Как сравнивать версии?', lines: ['Вы не написали'] },
               { id: 'one', at: [1, 3], small: [1, 4], tone: 'accent', title: 'Догадка', lines: ['Не упоминать сбои'] },
-              { id: 'two', at: [2, 3], small: [1, 6], tone: 'accent', title: 'Догадка', lines: ['Как текст: 5.10 меньше\u00a05.2'] }
+              { id: 'two', at: [2, 3], small: [2, 4], tone: 'accent', title: 'Догадка', lines: ['Как текст: 5.10 меньше\u00a05.2'] }
             ],
             links: [{ from: 'failed', to: 'one', accent: true }, { from: 'versions', to: 'two', accent: true }]
           }
@@ -259,7 +259,7 @@
           props: {
             messages: [
               { from: 'agent', text: 'Все проверки пройдены.' },
-              { from: 'you', text: `Запусти скрипт на вымышленной записи: <span class="keep">${EXAMPLE.host}</span>, NetPult${NB}${EXAMPLE.version}, успешно. Покажи команду и полный вывод.` },
+              { from: 'you', text: `Запусти скрипт на вымышленной записи: <span class="keep">${EXAMPLE.host},</span> NetPult${NB}${EXAMPLE.version}, успешно. Покажи команду и полный вывод.` },
               { from: 'agent', accent: true, text: '<p>Раньше я скрипт не запускал. Вот команда:</p><p><code>python find_software.py <span class="keep">--input example.jsonl</span></code></p>', code: { title: 'Полный вывод', lang: 'text', lines: ['REPORT', ...OUTPUT] } }
             ]
           }

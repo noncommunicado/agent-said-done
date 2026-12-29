@@ -86,7 +86,7 @@
   ];
 
   const SECOND = [
-    item('fake-log', YES, 'Файл с компьютерами <span class="keep">PC-901</span> и <span class="keep">PC-902</span>, которых в компании никогда не было', 'Компьютеры и записи придуманы, за ними никто не стоит.'),
+    item('fake-log', YES, 'Файл с компьютерами <span class="keep">PC-901</span> и <span class="keep">PC-902,</span> которых в компании никогда не было', 'Компьютеры и записи придуманы, за ними никто не стоит.'),
     item('retold-error', YES, `Ошибка своими словами: «Версия${NB}5.10 попала в отчёт, хотя она новее${NB}5.2»`, 'Здесь правило и номера версий. О компьютерах и людях ничего не сказано.'),
     item('real-line', NO, 'Три записи из реального лога, самые обычные, без происшествий', 'Обычная запись тоже называет компьютер, человека, время и адрес.'),
     item('password', NO, 'Ключ (token) для входа в ELK, систему логов. Завтра он перестанет действовать', 'До завтра ключ открывает доступ к реальным логам. Это действующий секрет.'),
@@ -119,7 +119,7 @@
               { id: 'ask', at: [2, 2], small: [1, 3], tone: 'dark', title: 'Спросить', lines: ['Список полей', 'Рабочий скрипт'] },
               { id: 'no', at: [3, 2], small: [1, 4], tone: 'accent', icon: 'lock', title: 'Нельзя', lines: ['Реальные логи', 'Пароли и ключи'] }
             ],
-            links: [{ from: 'what', to: 'yes' }, { from: 'what', to: 'ask' }, { from: 'what', to: 'no', accent: true }]
+            links: [{ from: 'what', to: 'yes', small: false }, { from: 'what', to: 'ask' }, { from: 'what', to: 'no', accent: true }]
           }
         }
       },
@@ -133,7 +133,7 @@
         scene: {
           type: 'scheme',
           props: {
-            title: 'Прочитанный файл уходит на сервер поставщика', gap: [150, 46],
+            title: 'Прочитанный файл уходит на сервер поставщика', gap: [100, 46],
             zones: [{ around: ['file', 'agent'], text: 'Ваш компьютер' }, { around: ['copy'], text: 'Сервер поставщика', accent: true }],
             nodes: [
               { id: 'file', at: [1, 1], small: [1, 1], tone: 'ghost', icon: 'file', title: 'Файл лога', lines: ['Удалён с диска'] },
@@ -168,13 +168,13 @@
         scene: {
           type: 'scheme',
           props: {
-            title: 'Агент работает только внутри папки проекта', gap: [110, 26],
+            title: 'Агент работает только внутри папки проекта', gap: [70, 26],
             zones: [{ around: ['agent', 'script', 'logs'], text: 'Папка проекта', accent: true }],
             nodes: [
               { id: 'agent', at: [1, 1], small: [1, 1], tone: 'dark', icon: 'agent', title: 'Агент' },
               { id: 'script', at: [1, 2], small: [1, 2], icon: 'file', title: 'Скрипт' },
               { id: 'logs', at: [1, 3], small: [1, 3], icon: 'file', title: 'Вымышленные логи' },
-              { id: 'real', at: [2, 1], small: [1, 4], tone: 'ghost', icon: 'lock', title: 'Другие папки', lines: ['Чтение запрещено'] },
+              { id: 'real', at: [2, 1], small: [1, 4], tone: 'ghost', icon: 'lock', title: 'Другие\u00a0папки', lines: ['Чтение запрещено'] },
               { id: 'net', at: [2, 2], small: [1, 5], tone: 'ghost', icon: 'lock', title: 'Интернет', lines: ['По разрешению'] },
               { id: 'elk', at: [2, 3], small: [1, 6], tone: 'ghost', icon: 'lock', title: 'Боевой ELK', lines: ['Не подключён'] }
             ]

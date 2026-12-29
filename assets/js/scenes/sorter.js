@@ -37,28 +37,58 @@
     const width = narrow ? 300 : 540;
     const row = iso.lineHeight();
     const small = row * 0.92;
-    const EDGE = 6;
+    const EDGE = narrow ? 5 : 6;
     const say = (lines, x, top, name, height = row) => `<text class="${name}">${lines.map((text, i) => `<tspan x="${num(x)}" y="${num(top + (i + 0.5) * height)}" dy="${iso.TO_BASELINE}">${esc(text)}</tspan>`).join('')}</text>`;
     const plate = (name, x, y, wide, high, radius = 8) => `<rect class="${name}" data-plate x="${num(x)}" y="${num(y)}" width="${num(wide)}" height="${num(high)}" rx="${radius}"/>`;
 
-    // The columns: the record, the conditions, the end.
-    const chip = narrow ? 94 : frames.length > 2 ? 116 : 136;
-    const ends = [report, ...aside];
-    const end = narrow ? 92 : 116;
-    const [from, till] = [EDGE + chip, width - EDGE - end];
-    const lane = (till - from) / frames.length;
-    const gates = frames.map((_, i) => from + lane * (i + 0.5));
+    // The columns: the record, the conditions, the end. Every plate is as wide as its words and their padding.
+    const STRONG = { strong: true };
+    const isOne = frames.length === 1;
+    const PAD = narrow ? 6 : frames.length > 2 ? 9 : 11;
+    const widest = (lines, options = STRONG) => Math.max(0, ...lines.map(text => iso.measure(text, options)));
+    const wordsOf = ({ name = 'NetPult', version, outcome }) => {
+      const said = version === null ? 'без версии' : version;
+      if (outcome) return [name, `${said}, ${narrow ? (outcome === 'ok' ? 'ок' : 'сбой') : OUTCOMES[outcome]}`];
+      return narrow || iso.measure(`${name} ${said}`, STRONG) > 130 ? [name, said] : [`${name} ${said}`];
+    };
+    const chip = Math.max(narrow ? 76 : 116, widest(records.flatMap(wordsOf)) + 2 * PAD);
+    const from = EDGE + chip;
+    const ends = [records.some(({ stop }) => stop === undefined) && report, records.some(({ stop }) => stop !== undefined) && aside.join(' ')].filter(Boolean);
+    const FREE = 8; // between two questions
+    const textOf = ({ lines, off, note }, i) => (narrow && !isOne ? `${i + 1}. ` : '') + lines.join(' ') + (off && !note ? ' (забыли)' : '');
 
+    // The answers on the lines, and on a phone the equal gaps between them and the plates.
+    const other = answer => (answer === 'нет' ? 'да' : 'нет');
+    const answerOf = ({ stop }, i) => { const { falls = 'нет' } = frames[i]; return i === stop - 1 ? falls : other(falls); };
+    const wideOf = answer => iso.measure(answer, STRONG) + (narrow ? 13 : 16);
+    const answers = frames.map((_, i) => Math.max(...records.filter(({ stop }) => stop === undefined || i < stop).map(record => wideOf(answerOf(record, i))), 0));
+    const airOf = length => (length - answers.reduce((sum, value) => sum + value, 0)) / (frames.length + 1);
+
+    // The words at the end stand in one line when the conditions leave them the room, and in two when they do not.
     // The questions stand over their conditions; on a phone they are a numbered list above.
+    const plan = max => {
+      const end = Math.max(narrow ? (isOne ? 84 : 62) : 84, widest(ends.flatMap(text => iso.wrap(text, max, STRONG))) + 2 * PAD);
+      const length = width - EDGE - end - from;
+      const ask = room => frames.map((frame, i) => iso.wrap(textOf(frame, i), room, STRONG));
+      if (narrow) return { end, max, length, questions: ask(width - 2 * EDGE - 16), fits: airOf(length) >= 4 };
+      for (const room of [260, length / frames.length - 2 * PAD - FREE]) {
+        const questions = ask(room);
+        const needs = questions.map(lines => widest(lines) + 2 * PAD);
+        const rest = length - needs.reduce((sum, value) => sum + value, 0);
+        if (rest >= FREE * frames.length) return { end, max, length, questions, lanes: needs.map(value => value + rest / frames.length), fits: true };
+      }
+      return { end, max, length, questions: ask(length / frames.length - 2 * PAD), lanes: frames.map(() => length / frames.length), fits: false };
+    };
+    const plans = [narrow ? 100 : 130, narrow ? 84 : 100, narrow ? 56 : 76].map(plan);
+    const { end, max: endMax, length, questions, lanes } = plans.find(({ fits }) => fits) || plans.at(-1);
+    const till = width - EDGE - end;
+    const gates = !narrow ? lanes.map((lane, i) => from + lanes.slice(0, i).reduce((sum, value) => sum + value, 0) + lane / 2)
+      : answers.map((value, i) => from + airOf(length) * (i + 1) + answers.slice(0, i).reduce((sum, one) => sum + one, 0) + value / 2);
+
     let y = EDGE;
     let head = '';
-    const room = narrow ? width - 2 * EDGE : lane - 5;
-    const isOne = frames.length === 1;
-    const questions = frames.map(({ lines, off }, i) => {
-      const text = lines.join(' ') + (off && !frames[i].note ? ' (забыли)' : '');
-      return iso.wrap(narrow && !isOne ? `${i + 1}. ${text}` : text, room - 8);
-    });
-    const notes = frames.map(({ note }, i) => (note ? iso.wrap(note.text, narrow ? room : frames.length === 1 ? 260 : lane * 1.5) : []));
+    const room = width - 2 * EDGE;
+    const notes = frames.map(({ note }, i) => (note ? iso.wrap(note.text, narrow ? room : isOne ? 260 : lanes[i] * 1.5) : []));
     const above = Math.max(0, ...notes.map(lines => lines.length)) * small;
     if (narrow) {
       frames.forEach(({ accent, off }, i) => {
@@ -70,8 +100,8 @@
     } else {
       const high = Math.max(...questions.map(lines => lines.length)) * row + 12;
       frames.forEach(({ accent, off }, i) => {
-        const wide = Math.min(room, Math.max(...questions[i].map(text => iso.measure(text, { strong: true }))) + 20);
-        if (notes[i].length) head += say(notes[i], gates[i], y + above - notes[i].length * small, 'way__note', small);
+        const wide = widest(questions[i]) + 2 * PAD;
+        if (notes[i].length) head += say(notes[i], gates[i], y + above - 3 - notes[i].length * small, 'way__note', small);
         head += `<g class="way__gate${accent ? ' way__gate--accent' : ''}${off ? ' way__gate--off' : ''}">${plate('way__question', gates[i] - wide / 2, y + above + 4, wide, high)}${say(questions[i], gates[i], y + above + 4 + (high - questions[i].length * row) / 2, 'way__ask')}</g>`;
       });
       y += above + 4 + high;
@@ -86,26 +116,28 @@
     const start = y;
     y += narrow && !isOne ? 32 : 18;
 
-    const other = answer => (answer === 'нет' ? 'да' : 'нет');
+    const goals = [iso.wrap(report, endMax, STRONG), iso.wrap(aside.join(' '), endMax, STRONG)];
+    const high = Math.max(...records.map(record => Math.max(wordsOf(record).length, goals[record.stop === undefined ? 0 : 1].length))) * row + 12;
+    // The words under a record stand to the right of the last condition; where they are too long for that, its line stops for them.
+    const free = width - EDGE - gates.at(-1) - 10;
+    const breaks = [];
     let body = '';
     for (const record of records) {
-      const { stop, outcome, mark = '', note = null, lost = null } = record;
+      const { stop, mark = '', note = null, lost = null } = record;
       const inReport = stop === undefined;
-      const lines = [record.name || 'NetPult', record.version === null ? 'без версии' : record.version];
-      const words = narrow || outcome ? [lines[0], outcome ? `${lines[1]}, ${narrow ? (outcome === 'ok' ? 'ок' : 'сбой') : OUTCOMES[outcome]}` : lines[1]] : iso.measure(lines.join(' '), { strong: true }) > chip - 12 ? lines : [lines.join(' ')];
-      const goal = inReport ? iso.wrap(report, end - 14) : iso.wrap(aside.join(' '), end - 14);
-      const high = Math.max(words.length, goal.length) * row + 12;
+      const words = wordsOf(record);
+      const goal = goals[inReport ? 0 : 1];
       const middle = y + high / 2;
       const stopAt = inReport ? till : gates[stop - 1];
-      body += `<path class="way__line${inReport ? ' way__line--in' : ''}" d="M${num(from + 2)} ${num(middle)}H${num(stopAt - (inReport ? 3 : 0))}"/>`;
-      if (inReport) body += `<path class="way__line way__line--in" d="M${num(till - 11)} ${num(middle - 5)}L${num(till - 3)} ${num(middle)}L${num(till - 11)} ${num(middle + 5)}"/>`;
+      body += `<path class="way__line${inReport ? ' way__line--in' : ''}" d="M${num(from + 2)} ${num(middle)}H${num(stopAt - (inReport ? 1 : 0))}"/>`;
+      if (inReport && till - gates.at(-1) > 32) body += `<path class="way__line way__line--in" d="M${num(till - 11)} ${num(middle - 5)}L${num(till - 3)} ${num(middle)}L${num(till - 11)} ${num(middle + 5)}"/>`;
       else body += `<path class="way__line way__line--out" d="M${num(stopAt)} ${num(middle)}H${num(till)}"/>`;
       body += plate('way__record', EDGE, y, chip, high) + say(words, EDGE + chip / 2, middle - words.length * row / 2, 'way__name');
-      frames.forEach(({ falls = 'нет', off }, i) => {
+      frames.forEach(({ off }, i) => {
         if (off || (!inReport && i > stop - 1)) return;
         const isStop = i === stop - 1;
-        const answer = isStop ? falls : other(falls);
-        const wide = iso.measure(answer, { strong: true }) + 14;
+        const answer = answerOf(record, i);
+        const wide = wideOf(answer);
         body += `<g class="way__answer${isStop ? ' way__answer--stop' : ''}">${plate('', gates[i] - wide / 2, middle - row / 2 - 2, wide, row + 4, 12)}${say([answer], gates[i], middle - row / 2, 'way__word')}</g>`;
       });
       body += plate(inReport ? 'way__end' : 'way__end way__end--out', till, y, end, high) + say(goal, till + end / 2, middle - goal.length * row / 2, inReport ? 'way__goal' : 'way__goal way__goal--out');
@@ -113,16 +145,18 @@
       y += high + 4;
       const under = [expected && [`Ожидание: ${expected.rows.join(' ')}`, false], note && [note.text, note.accent], lost && [lost.text, false]].filter(Boolean);
       for (const [text, accent] of under) {
-        const parts = iso.wrap(text, width - 2 * EDGE);
+        const beside = iso.wrap(text, free);
+        const parts = widest(beside, {}) <= free && beside.length < 3 ? beside : iso.wrap(text, width - 2 * EDGE);
+        if (parts !== beside) breaks.push({ from: y, till: y + parts.length * small, left: width - EDGE - widest(parts, {}) - 8 });
         body += say(parts, width - EDGE, y, `way__note way__note--end${accent ? ' way__note--accent' : ''}`, small);
         y += parts.length * small;
       }
       y += narrow ? 10 : 14;
     }
     const bottom = y - (narrow ? 6 : 8);
-    const bars = frames.map(({ accent, off }, i) => `<path class="way__bar${accent ? ' way__bar--accent' : ''}${off ? ' way__bar--off' : ''}" d="M${num(gates[i])} ${num(narrow && !isOne ? start + 24 : start)}V${num(bottom)}"/>${
+    const cutsOf = x => breaks.filter(({ left }) => left < x).map(one => `V${num(one.from)}M${num(x)} ${num(one.till)}`).join('');
+    const bars = frames.map(({ accent, off }, i) => `<path class="way__bar${accent ? ' way__bar--accent' : ''}${off ? ' way__bar--off' : ''}" d="M${num(gates[i])} ${num(narrow && !isOne ? start + 24 : start)}${cutsOf(gates[i])}V${num(bottom)}"/>${
       narrow && !isOne ? `<g class="way__number"><circle cx="${num(gates[i])}" cy="${num(start + 11)}" r="12"/>${say([String(i + 1)], gates[i], start + 11 - row / 2, 'way__digit')}</g>` : ''}`).join('');
-
 
     const passed = records.filter(({ stop }) => stop === undefined);
     const stopped = records.filter(({ stop }) => stop !== undefined);

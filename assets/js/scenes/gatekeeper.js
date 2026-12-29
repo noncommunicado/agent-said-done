@@ -13,7 +13,7 @@
   const DOOR = [1.5, 3.3];
   const WIDE_DOOR = [0.9, 4.3]; // there is room for a plate on it
   // Rows on the screen: two, three and two sheep.
-  const PLACES = [[2.7, 0.9], [0.9, 2.7], [4.5, 1.2], [2.8, 2.8], [1.3, 4.5], [4.5, 3], [3, 4.6]];
+  const PLACES = [[2.6, 0.8], [0.8, 2.6], [4.4, 0.9], [2.7, 2.7], [1, 4.5], [4.2, 3], [3, 4.7]];
   const FACING = ['left', 'right', 'left', 'right', 'left', 'left', 'left']; // the heads are away from the gate and its plate
   const OUTSIDE = [7.5, 3.7];
 
@@ -34,7 +34,7 @@
     if (sheep.length !== PLACES.length) throw new Error(`gatekeeper: ${sheep.length} sheep, the fold is for ${PLACES.length}`);
     const { props } = Course;
     const isOpen = gate === 'open';
-    const size = narrow ? 2.2 : 2;
+    const size = narrow ? 2 : 1.8;
     const inside = isOpen ? sheep.slice(0, -1) : sheep;
     const label = (name, to, side) => captions[name] && iso.callout({ to, text: captions[name], side, accent: accent === name });
     const place = ([x, y], item) => iso.sprite([x, y, 0], { width: size, height: size * Course.sheep.ratio, draw: (left, top, width) => animal(left, top, width, item) });

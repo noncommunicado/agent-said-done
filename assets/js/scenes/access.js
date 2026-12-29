@@ -15,8 +15,9 @@
         tone: !isOn(state, tool) ? 'ghost' : tool.real ? 'accent' : 'paper', lines: [isOn(state, tool) ? 'Подключено' : 'Отключено']
       }))
     ];
-    const links = tools.filter(tool => isOn(state, tool)).flatMap(tool => [{ from: tool.id, to: 'agent', accent: tool.real }, { from: tool.id, to: 'model', accent: tool.real }]);
-    return Course.scene.draw({ type: 'scheme', props: { title: `Инструменты агента: ${tools.map(({ text }) => text).join(', ')}`, gap: [26, 40], nodes, links } }, narrow);
+    const linksOf = list => list.flatMap(tool => ['agent', 'model'].map(to => ({ from: tool.id, to, accent: tool.real })));
+    const links = linksOf(tools.filter(tool => isOn(state, tool)));
+    return Course.scene.draw({ type: 'scheme', props: { title: `Инструменты агента: ${tools.map(({ text }) => text).join(', ')}`, gap: [26, 40], nodes, links, every: linksOf(tools) } }, narrow);
   }
 
   // What the chosen tools give to the agent, in words.

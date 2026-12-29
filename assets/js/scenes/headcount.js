@@ -6,12 +6,12 @@
   const PEN = 5;
   const DOOR = [1.5, 3.1];
   // x, y and where the head looks: the left corner stays free for the people in front of it.
-  const PLACES = [[2.7, 0.9, 'left'], [0.9, 2.7, 'right'], [4.1, 1.3, 'left'], [2.8, 2.8, 'left'], [4.3, 3.1, 'left'], [3.3, 4.4, 'right']];
+  const PLACES = [[2.7, 0.9, 'left'], [0.9, 2.7, 'right'], [4.1, 1.3, 'left'], [2.8, 2.8, 'left'], [4.1, 3.2, 'left'], [3.1, 4.5, 'right']];
 
   function draw({ sheep, question, answer, gone }, { iso, narrow }) {
     const { props } = Course;
     if (!(sheep > 0 && sheep <= PLACES.length)) throw new Error(`headcount: ${sheep} sheep in the pen, 1 to ${PLACES.length} are possible`);
-    const size = narrow ? 2.1 : 1.9;
+    const size = narrow ? 1.9 : 1.75;
     const tall = narrow ? 3.7 : 3.3;
     // Right and down from the far corner of the pen, in steps as the reader sees them.
     const at = (right, down, up = 0) => [...Course.solids.ground(right, down), up];
