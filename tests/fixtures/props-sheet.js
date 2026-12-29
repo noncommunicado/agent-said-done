@@ -79,7 +79,11 @@
     ['Папка с файлами смотрит влево', (iso, p) => p.project(iso, [0.6, 1.6, 0], { axis: 'y', files: [{ name: '.py' }, { name: '.md' }, { name: '.txt' }] })],
     ['Большой снимок папки', (iso, p) => p.print(iso, [1.8, 0.6, 0], { files: [{ name: '.py' }, { name: '.md' }, { name: '.txt' }] })],
     ['Фотоаппарат сзади', (iso, p) => p.cameraBack(iso, [1.6, 1, 0], { size: 1.5, height: 0.9 })],
-    ['Стопки монет: 5 и 10', (iso, p) => [p.coins(iso, [0.6, 2, 0]), p.coins(iso, [2, 0.6, 0], { count: 10, accent: true })]]
+    ['Стопки монет: 5 и 10', (iso, p) => [p.coins(iso, [0.6, 2, 0]), p.coins(iso, [2, 0.6, 0], { count: 10, accent: true })]],
+    ['Реплики', (iso, p) => [p.person(iso, [0.8, 2.4, 0]), p.bubble(iso, [0.8, 2.4, 2.8], { lines: ['Все', 'на месте?'] }), p.person(iso, [2.8, 0.8, 0], { colleague: true, facing: 'left' }), p.bubble(iso, [2.8, 0.8, 2.8], { lines: ['Да!'], shift: 12 })]],
+    ['Мысль словами', (iso, p) => [p.robot(iso, MIDDLE, { state: 'think' }), p.cloud(iso, [2.3, 1.7, 2], { lines: ['Наверное,', '5.10 < 5.2'], mark: 'bad' })]],
+    ['Имя под предметом', (iso, p) => [p.robot(iso, MIDDLE), p.nameplate(iso, [2.5, 2.5, 0], { text: 'Читает' })]],
+    ['Корзина: смятые листы, выброшенный файл', (iso, p) => [p.bin(iso, [1, 2.8, 0], { beside: true }), p.bin(iso, [2.8, 1, 0], { sheet: true })]]
   ];
 
   if (typeof document === 'undefined') return;

@@ -560,6 +560,9 @@ dialog::backdrop { background: var(--overlay); }
 .shepherd .shepherd__pupil { fill: var(--art-ink); stroke: none; }
 .shepherd .shepherd__staff { stroke: var(--art-line); stroke-width: var(--art-stroke-staff); }
 
+/* Group A: an empty place for a sheet on the dark pad of the desk */
+.ink .ink__gap { fill: none; stroke: var(--art-paper-side); stroke-width: var(--art-stroke-strong); stroke-dasharray: var(--art-dash-ghost); }
+
 /* A conversation with the agent */
 .chat__list { display: grid; gap: var(--space-16); padding: var(--space-16); }
 .chat__message { display: grid; gap: var(--space-4); justify-items: start; min-width: 0; padding-right: var(--space-24); }

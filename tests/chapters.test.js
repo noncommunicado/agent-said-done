@@ -371,3 +371,19 @@ test('trays: a wrong number of trays or records is an error that names the probl
   assert.throws(trays(4, ['5.1']), /trays: 4 trays with up to 1 records/);
   assert.throws(trays(2, ['1', '2', '3', '4', '5']), /trays: 2 trays with up to 5 records/);
 });
+
+test('scenes of chapters 1 to 3: a wrong number of parts is an error that names the problem', () => {
+  const draw = (type, props) => () => Course.scene.draw({ type, props }, true);
+  const sheets = count => Array.from({ length: count }, () => ({ title: 'Лист' }));
+  assert.throws(draw('cycle', { steps: [{ text: 'Шаг' }] }), /cycle: 1 steps, 4 are needed/);
+  assert.throws(draw('workplace', { sheets: sheets(5) }), /workplace: 5 sheets, 1 to 4 are possible/);
+  assert.throws(draw('exchange', { sent: ['А', 'Б', 'В'], back: 'Г', mind: ['Д'] }), /exchange: 3 sheets are sent, 1 or 2 are possible/);
+  assert.throws(draw('exchange', { sent: ['А'], back: 'Г' }), /exchange: no mind/);
+  assert.throws(draw('headcount', { sheep: 7, question: ['А'], answer: ['Б'], gone: 'В' }), /headcount: 7 sheep in the pen, 1 to 6 are possible/);
+  assert.throws(draw('checkpoint', { question: ['А'], papers: 'Б' }), /checkpoint: no rules/);
+  assert.throws(draw('copyStays', {}), /copyStays: no file/);
+});
+
+test('in chapter 1 one sheep of the flock of chapter 7 is missing', () => {
+  assert.equal(sceneOf('ch01', 'flock').props.sheep, sceneOf('ch07', 'flock').props.sheep.length - 1);
+});
