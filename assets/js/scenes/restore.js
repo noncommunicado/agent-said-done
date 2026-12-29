@@ -1,8 +1,8 @@
 // The agent has spoiled a file: a good one is taken from the photo made before and put back into the folder.
 // props: {
-//   photos: [{ caption, mark, broken }]   from the oldest one; the file is taken from the first photo
+//   photos: [{ caption, mark }]           from the oldest one; the file is taken from the first photo, on the last one it is spoiled
 //   files:  ['.py', …]                    three names; the first file is the spoiled one, it lies crossed out by the folder
-//   notes:  { photo, file }               captions, both optional
+//   notes:  { photo, file, spoiled }      captions, all optional
 // }
 (function (Course) {
   'use strict';
@@ -19,17 +19,19 @@
         const px = iso.grid;
         const size = props.photoSize(iso, photos, { picture: narrow ? [50, 38] : [84, 46] });
         const under = px(narrow ? 14 : 26);
-        const rope = props.photoRope(iso, [0, 0, 0], { photos, size, under, gap: px(narrow ? 6 : 14), ends: px(narrow ? 6 : 12) });
+        const rope = props.photoRope(iso, [0, 0, 0], { photos: photos.map((photo, i) => ({ ...photo, named: { name: files[0], accent: i === 0 } })), size, under, gap: px(narrow ? 6 : 14), ends: px(narrow ? 6 : 12) });
         const first = rope.photos[0];
 
         const list = files.map((name, i) => ({ name, accent: i === 0 }));
         const { width, file, height, gap, deep } = props.projectSize(iso, list);
         const [x, y] = [px(narrow ? 10 : 16), px(narrow ? 62 : 78)];
         const folder = props.project(iso, [x, y, 0], { axis: 'y', files: list });
-        const way = iso.hop([first.min[0] + size.width * 0.3, first.max[1] + 0.05, under], [x + gap + file / 2, y + deep / 2, height + px(3)], { rise: px(narrow ? 4 : 8), accent: true });
+        // From the file on the photo to the same file in the folder.
+        const taken = [first.min[0] + size.width * (narrow ? 0.12 : 0.17), first.max[1] + 0.03, first.max[2] - iso.onFace(5 + size.picture[1] * 0.42)];
+        const way = iso.hop(taken, [x + gap + file / 2, y + deep / 2, height + px(3)], { rise: px(narrow ? 8 : 14), accent: true });
 
-        const paper = props.cardSize(iso, [{ text: files[0] }]);
-        const spoiled = props.card(iso, [x - px(narrow ? 12 : 40), y + px(narrow ? 14 : 24), 0], { axis: 'z', text: files[0], state: 'struck', mark: '', size: { ...paper, width: file * 0.9, height: file * 0.9 } });
+        const side = px(narrow ? 44 : 62);
+        const spoiled = props.page(iso, [x - px(narrow ? 20 : 48), y + deep + px(narrow ? 22 : 34), 0], { axis: 'y', title: files[0], lines: narrow ? 2 : 4, struck: true, size: [side, side * 1.05], thick: px(3) });
         const person = props.person(iso, [x + width + px(narrow ? 20 : 80), y + px(narrow ? 8 : 40), 0], { size: px(narrow ? 84 : 138), pose: 'show', facing: 'left' });
 
         const E = px(narrow ? 2 : 8);
@@ -39,7 +41,8 @@
           iso.box({ at: [Math.min(0, spoiled.min[0]) - E, -E, 0], size: [right - Math.min(0, spoiled.min[0]) + 2 * E, front + 2 * E, 0], tone: 'floor' }),
           rope.items, folder, person, spoiled, way,
           notes.photo && iso.callout({ to: [first.min[0] + size.width / 2, 0, rope.top - 0.08], text: notes.photo, side: 'top' }),
-          notes.file && iso.callout({ to: [x + gap + file, y + deep, px(16)], text: notes.file, side: 'bottom', accent: true })
+          notes.file && iso.callout({ to: [x + gap + file, y + deep, px(16)], text: notes.file, side: 'bottom', accent: true }),
+          notes.spoiled && iso.callout({ to: [spoiled.min[0] + side * 0.5, spoiled.max[1], px(3)], text: notes.spoiled, side: 'bottom' })
         ];
       }
     });

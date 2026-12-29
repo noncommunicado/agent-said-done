@@ -108,7 +108,7 @@
           <p>В скрипте ищите те же три места: <a data-term="input">вход</a> (input), <a data-term="condition">условие</a> (condition) и <a data-term="output">выход</a> (output).</p>`,
         scene: {
           type: 'entry',
-          props: { input: 'Вход: ваш пропуск', condition: `Условие: вы${NB}в${NB}списке?`, output: 'Выход: турникет открыт' }
+          props: { input: 'Вход: пропуск', condition: `Условие: вы${NB}в${NB}списке?`, output: `Выход: можно${NB}пройти` }
         }
       },
       {

@@ -3,6 +3,7 @@
 //   sheep:    [{ mark }]     seven; mark: a tag on the ear
 //   gate:     'closed'       the shepherd stands at the gate and thinks of the sheep with a mark: they have to come out
 //             'open'         somebody holds the gate and lets the last sheep out, the shepherd counts the others
+//   plate:    ['Только', 'с меткой']   a plate on the closed gate: who may go out
 //   captions: { shepherd, mark, out }   accent: the caption to stress
 // }
 (function (Course) {
@@ -10,6 +11,7 @@
 
   const FOLD = 5.4;
   const DOOR = [1.5, 3.3];
+  const WIDE_DOOR = [0.9, 4.3]; // there is room for a plate on it
   // Rows on the screen: two, three and two sheep.
   const PLACES = [[2.7, 0.9], [0.9, 2.7], [4.5, 1.2], [2.8, 2.8], [1.3, 4.5], [4.5, 3], [3, 4.6]];
   const FACING = ['left', 'right', 'right', 'right', 'left', 'right', 'left'];
@@ -28,7 +30,7 @@
     return Course.sheep(x, y, { size: width, facing }) + (mark ? `<g class="sheep">${tag(x, y, scale, facing === 'left' ? -1 : 1)}</g>` : '');
   }
 
-  function draw({ sheep, gate = 'closed', captions = {}, accent = '' }, { iso, narrow }) {
+  function draw({ sheep, gate = 'closed', plate = null, captions = {}, accent = '' }, { iso, narrow }) {
     if (sheep.length !== PLACES.length) throw new Error(`gatekeeper: ${sheep.length} sheep, the fold is for ${PLACES.length}`);
     const { props } = Course;
     const isOpen = gate === 'open';
@@ -48,8 +50,14 @@
     };
 
     function closed() {
-      const at = [6.9, 1.7];
+      const at = [6.5, -0.2];
+      const door = (WIDE_DOOR[0] + WIDE_DOOR[1]) / 2;
+      const board = plate && props.signSize(iso, plate);
       return [
+        plate && iso.prism({
+          at: [FOLD + 0.2, door - board.width / 2, 0.12], size: [0.08, board.width, board.height], axis: 'x', radius: 0.08, front: 'top', hatch: false,
+          face: (pen, w, h) => pen.plate('line', 3, 3, w - 6, h - 6, 4) + pen.words(plate.map((text, i) => [text, w / 2, h / 2 + (i - (plate.length - 1) / 2) * iso.lineHeight() * 0.94, true]))
+        }),
         shepherd(at, false),
         props.cloud(iso, [at[0], at[1], 3.5], {
           size: narrow ? 4.4 : 4, side: 'left',
@@ -79,7 +87,7 @@
       art: narrow ? 300 : 0,
       items: () => [
         iso.box({ size: [FOLD, FOLD, 0], tone: 'floor' }),
-        props.fold(iso, { size: FOLD, door: DOOR, open: isOpen }), flock, isOpen ? opened() : closed()
+        props.fold(iso, { size: FOLD, door: plate ? WIDE_DOOR : DOOR, open: isOpen }), flock, isOpen ? opened() : closed()
       ]
     });
   }

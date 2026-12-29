@@ -152,9 +152,16 @@
 
   // ---------- Paper that went wrong ----------
 
-  // A ball of paper around (x, y), r: its half; props.crumple puts one on the ground or on a desk.
-  props.crumpled = (pen, x, y, r) => pen.path('paper', `M${x - r} ${y - r * 0.1}L${x - r * 0.6} ${y - r * 0.8}L${x + r * 0.1} ${y - r}L${x + r * 0.8} ${y - r * 0.6}L${x + r} ${y + r * 0.2}L${x + r * 0.5} ${y + r * 0.9}L${x - r * 0.4} ${y + r}L${x - r * 0.9} ${y + r * 0.5}Z`)
-    + pen.path('hatch', `M${x - r * 0.5} ${y - r * 0.3}L${x} ${y}L${x + r * 0.6} ${y - r * 0.2}M${x} ${y}L${x - r * 0.2} ${y + r * 0.6}`);
+  // A ball of paper around (x, y), r: its half: sharp corners stick out, the folds are lighter and darker, a piece of the writing
+  // is still seen. props.crumple puts one on the ground or on a desk.
+  props.crumpled = (pen, x, y, r) => {
+    const d = shape => shape.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, dx, dy) => `${x + dx * r} ${y + dy * r}`);
+    return pen.path('paper', d('M-1.15 0.1L-0.8 -0.3L-0.95 -0.75L-0.4 -0.7L-0.15 -1.15L0.3 -0.8L0.85 -0.95L0.8 -0.4L1.2 -0.05L0.85 0.35L0.95 0.8L0.4 0.75L0.05 1L-0.45 0.8L-0.9 0.85L-0.75 0.4Z'))
+      + pen.path('side bare', d('M0.85 0.35L0.95 0.8L0.4 0.75L0.05 1L-0.45 0.8L-0.9 0.85L-0.75 0.4L-0.2 0.5L0.25 0.2Z'))
+      + pen.path('shade bare', d('M0.8 -0.4L1.2 -0.05L0.85 0.35L0.25 0.2Z'))
+      + pen.path('line', d('M-1.15 0.1L-0.8 -0.3L-0.95 -0.75L-0.4 -0.7L-0.15 -1.15L0.3 -0.8L0.85 -0.95L0.8 -0.4L1.2 -0.05L0.85 0.35L0.95 0.8L0.4 0.75L0.05 1L-0.45 0.8L-0.9 0.85L-0.75 0.4Z'))
+      + pen.path('hatch', d('M-0.4 -0.7L-0.15 -0.25L0.25 0.2M-0.75 0.4L-0.15 -0.25M0.3 -0.8L0.2 -0.3L0.8 -0.4M-0.2 0.5L0.05 1M-0.75 -0.45L-0.4 -0.4M-0.7 -0.2L-0.45 -0.16'));
+  };
   props.crumple = (iso, at, { size = 0.5, side = 1 } = {}) => iso.figure(at, {
     tall: 40, wide: 46, size, side,
     draw: pen => pen.oval('shadow', 2, -3, 23, 6) + props.crumpled(pen, 0, -20, 19)

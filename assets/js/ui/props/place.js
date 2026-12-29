@@ -144,7 +144,7 @@
 
   // ---------- A turnstile on a way along x ----------
 
-  // width: of the way between its two posts. open: the sign on the near post is a tick, not a cross.
+  // width: of the way between its two posts. open: the sign on the near post is a tick, not a cross, and no arm lies across the way.
   props.turnstile = function turnstile(iso, [x, y, z], { width = 1.2, open = false } = {}) {
     const [long, thick, high] = [1, 0.34, 1.25];
     const post = (side, face) => [
@@ -152,12 +152,12 @@
       iso.prism({ at: [x, side, z], size: [long, thick, high - 0.12], axis: 'y', hatch: false, face }),
       iso.prism({ at: [x - 0.04, side - 0.04, z + high - 0.12], size: [long + 0.08, thick + 0.08, 0.12], radius: 0.06, tone: 'dark', hatch: false })
     ];
-    // Three arms on a hub: one across the way, two down.
+    // Arms on a hub: two hang down, the third one closes the way.
     const hub = [x + long * 0.55, y + thick, z + high * 0.66];
     const arm = (dx, dy, dz) => iso.cable([hub, [hub[0] + dx, hub[1] + dy, hub[2] + dz]], { tone: 'paper' });
     return [
       post(y), post(y + thick + width, (pen, w, h) => signs[open ? 'ok' : 'bad'](pen, w / 2, h * 0.36, Math.min(12, w * 0.3))),
-      iso.group(arm(0, width * 0.86, 0), arm(-0.3, 0.42, -0.5), arm(0.3, 0.42, -0.5))
+      iso.group(open ? null : arm(0, width * 0.86, 0), arm(-0.3, open ? 0.16 : 0.42, -0.5), arm(0.3, open ? 0.16 : 0.42, -0.5))
     ];
   };
 

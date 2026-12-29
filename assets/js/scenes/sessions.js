@@ -39,7 +39,7 @@
           iso.prism({ at: [x + EDGE, y + EDGE, props.deskTop], size: [...pad, 0.03], radius: 0.06, tone: 'dark', hatch: false }),
           thought && props.cloud(iso, [head[0], head[1], TALL + 0.05], { lines: [thought], shift: 34, lift: 12 }),
           sheets.map((sheet, i) => props.page(iso, [x + 2 * EDGE + i * shift[0], y + 2 * EDGE + i * shift[1], top + i * 0.05], { ...sheet, size: paper, lines: 9 })),
-          LITTER[narrow ? 'narrow' : 'wide'].slice(0, litter).map(([along, across], i) => props.crumple(iso, [x + size[0] * along, y + size[1] * across, 0], { size: Math.max(0.62, px(17)), side: i % 2 ? 1 : -1 })),
+          LITTER[narrow ? 'narrow' : 'wide'].slice(0, litter).map(([along, across], i) => props.crumple(iso, [x + size[0] * along, y + size[1] * across, 0], { size: Math.max(0.85, px(24)), side: i % 2 ? 1 : -1 })),
           iso.callout({ to: narrow && !index ? [head[0], head[1], TALL] : [x + size[0] * 0.5, y + size[1], props.deskTop - 0.06], text, side: narrow && !index ? 'top' : 'bottom', accent })
         ];
       });

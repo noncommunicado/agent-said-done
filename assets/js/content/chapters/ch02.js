@@ -178,7 +178,7 @@
           type: 'workplace',
           props: {
             sheets: [{ title: 'Запрос' }, { title: 'Скрипт' }, { title: 'Сбои?', missing: true }, { title: 'Версии?', missing: true }],
-            robot: { state: 'think' }, thought: ['Наверное,', '5.10 < 5.2'], wrong: true,
+            robot: { state: 'think' }, thought: ['Версия 5.10', 'старее 5.2'], wrong: true,
             notes: { missing: { text: 'Этого вы не написали' }, thought: { text: 'Агент додумал сам', accent: true } }
           }
         }

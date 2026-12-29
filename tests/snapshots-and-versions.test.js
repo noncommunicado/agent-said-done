@@ -26,10 +26,16 @@ test('snapshot: the photo has the same files as the folder', () => {
   }
 });
 
-test('restore: the file is in the folder again, and the spoiled one lies crossed out', () => {
+test('restore: the file is on both photos and in the folder, the spoiled one is crossed out', () => {
   const svg = draw(sceneOf('ch04', 'back'));
-  assert.equal(count(wordsOf(svg), '.py'), 2);
+  assert.equal(count(wordsOf(svg), '.py'), 4);
   assert.equal((svg.match(/ink__strike/g) || []).length, 1);
+});
+
+test('review: the change is not in the main branch yet, its place is empty', () => {
+  const { main } = sceneOf('ch04', 'review').props;
+  assert.deepEqual(main.map(({ empty = false }) => empty), [false, false, true]);
+  assert.match(draw(sceneOf('ch04', 'review')), /ink__lost/);
 });
 
 test('version-parts: there are as many coins as the numbers say', () => {
@@ -39,11 +45,10 @@ test('version-parts: there are as many coins as the numbers say', () => {
 
 test('examples: the trays agree with the correct script, a narrow stage keeps the edge cases', () => {
   const { trays } = sceneOf('ch06', 'examples').props;
-  assert.deepEqual(trays.map(({ records }) => records.map(({ version }) => version)), [['5.1', '5.1.3'], ['5.2', '5.10', '4.9', '1.0'], [null]]);
-  assert.deepEqual(trays[1].records.map(({ outcome }) => outcome), ['', '', 'failed', '']);
+  assert.deepEqual(trays.map(({ records }) => records.map(({ version }) => version)), [['5.1', '5.1.3'], ['5.2', '5.10'], [null]]);
   const words = wordsOf(draw(sceneOf('ch06', 'examples'), true));
-  for (const word of ['5.2', '5.10', '?']) assert.ok(words.includes(word), word);
-  assert.ok(!words.includes('4.9'));
+  for (const word of ['5.1', '5.2', '5.10', '?']) assert.ok(words.includes(word), word);
+  assert.ok(!words.includes('5.1.3'));
 });
 
 test('wrong props are an error that names the problem', () => {
@@ -57,4 +62,6 @@ test('wrong props are an error that names the problem', () => {
   assert.throws(wrong('restore', { files: [] }), /restore: 0 files, 3 are needed/);
   assert.throws(wrong('version-parts', { left: [5, 10, 1] }), /version-parts: 5\.10\.1, two parts/);
   assert.throws(wrong('examples', { trays: [] }), /examples: 0 trays, 3 are needed/);
+  const record = { version: '5.1' };
+  assert.throws(wrong('examples', { trays: [3, 1, 1].map(length => ({ label: 'x', records: Array(length).fill(record) })) }), /examples: "x" has 3 records, 1 or 2 are possible/);
 });

@@ -3,8 +3,8 @@
 // props: {
 //   title
 //   sides:  [['Ниже 5.2', 'сообщить'], ['5.2 и новее', 'молчать']]   lines of words on the dark and on the light part
-//   rulers: [{ versions: ['5.1', '5.2'], split: 1, name: 'Как числа', mark: { at: '5.10', sign: 'ok' } }]
-//            split: how many of them stand on the dark part; name: on the block at the beginning of the ruler;
+//   rulers: [{ versions: ['5.1', '5.2'], split: 1, name: ['По частям:', '10 > 2'], mark: { at: '5.10', sign: 'ok' } }]
+//            split: how many of them stand on the dark part; name: lines on the block at the beginning of the ruler;
 //            mark: ok or bad, a sign at one version
 //   accent: the version the step is about
 //   notes:  [{ text, at, ruler, side, accent }]   captions at a version of ruler number `ruler` (from 0)
@@ -27,11 +27,11 @@
       // A part is as wide as its words, whatever the number of its versions.
       const words = Math.max(...rulers.flatMap(({ versions, split }) => [split, versions.length - split].map((count, i) => (
         iso.onFace(Math.max(...sides[i].map(text => iso.measure(text, { strong: true }))) + 10) / count))));
-      const cell = Math.max(card.width + px(narrow ? 5 : rulers.length > 1 ? 18 : 34), words);
+      const cell = Math.max(card.width + px(narrow ? 5 : rulers.length > 1 ? 12 : 34), words);
       const high = iso.onFace(sides[0].length * row + 22);
       const deep = px(narrow ? 20 : 38);
       const long = most * cell + 2 * pad;
-      const drop = high + card.height + px(narrow ? 24 : 40); // the same step along x and along y goes down the screen
+      const drop = high + card.height + px(narrow ? 24 : 34); // the same step along x and along y goes down the screen
 
       return rulers.map(({ versions, split, name, mark }, index) => {
         const [x, y] = [index * drop, index * drop];
@@ -51,14 +51,14 @@
         const cards = versions.map((version, i) => props.card(iso, [middle(i) - card.width / 2, ...top], {
           ...record(version), axis: 'y', size: card, accent: version === accent, mark: mark && mark.at === version ? mark.sign : ''
         }));
-        const label = name ? (narrow ? name.split(' ') : [name]) : [];
-        const block = name && iso.onFace(Math.max(...label.map(text => iso.measure(text, { strong: true }))) + (narrow ? 10 : 16));
+        const label = name ? (narrow ? name.flatMap((text, i) => (i ? [text] : text.split(' '))) : name) : [];
+        const block = name && iso.onFace(Math.max(...label.map(text => iso.measure(text, { strong: true }))) + (narrow ? 8 : 12));
         const target = versions.indexOf(accent);
         return [
           iso.shadow([x + 0.05 - (block || 0), y + 0.05, 0], [long + 0.15 + (block || 0), deep], 0.05),
           part(x, edge, 'dark', sides[0]), part(edge, x + long, 'paper', sides[1]), cards,
           name && iso.prism({
-            at: [x - block, y, 0], size: [block, deep, high + card.height * 0.6], axis: 'y', radius: [0, 0, 0.08, 0.08], front: 'top', hatch: false,
+            at: [x - block, y, 0], size: [block, deep, Math.max(high + card.height * 0.6, iso.onFace(label.length * row + 12))], axis: 'y', radius: [0, 0, 0.08, 0.08], front: 'top', hatch: false,
             face: (pen, w, h) => label.map((text, i) => pen.text(text, w / 2, h / 2 + (i - (label.length - 1) / 2) * row, { strong: true })).join('')
           }),
           person && !index && props.person(iso, [middle(target + 0.8), y - 1, 0], { pose: 'show', facing: 'left' }),
@@ -70,7 +70,7 @@
     const name = side => sides[side].join(' ');
     return iso.drawing({
       title,
-      desc: rulers.map(({ versions, split, name: board }) => `${board ? `${board}: ` : ''}${name(0)}: ${versions.slice(0, split).join(', ')}; ${name(1)}: ${versions.slice(split).join(', ')}`).join('. '),
+      desc: rulers.map(({ versions, split, name: board }) => `${board ? `${board.join(' ')}: ` : ''}${name(0)}: ${versions.slice(0, split).join(', ')}; ${name(1)}: ${versions.slice(split).join(', ')}`).join('. '),
       items,
       art: rulers.length > 1 ? (narrow ? 335 : 490) : 0
     });

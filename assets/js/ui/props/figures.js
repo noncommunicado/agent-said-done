@@ -27,7 +27,8 @@
   const FACES = {
     calm: pen => pen.rect('paper bare', -13, -103, 8, 14, 4) + pen.rect('paper bare', 7, -103, 8, 14, 4) + pen.path('light', 'M-3 -84Q1 -80.5 5 -84'),
     think: pen => pen.oval('paper bare', -5, -103, 4.6) + pen.oval('paper bare', 14, -103, 4.6) + pen.path('light', 'M0 -86L8 -88'),
-    work: pen => pen.path('light bold', 'M-13 -93Q-8 -88 -3 -93M7 -93Q12 -88 17 -93') + pen.path('light', 'M-1 -83L5 -83'),
+    work: pen => pen.oval('paper bare', -9, -96, 7.2) + pen.oval('paper bare', 11, -96, 7.2) + pen.oval('ink bare', -6, -92.5, 3.6) + pen.oval('ink bare', 14, -92.5, 3.6)
+      + pen.path('light', 'M-2 -83.500L4 -83.500'),
     look: pen => pen.oval('paper bare', -9, -97, 7.6) + pen.oval('paper bare', 11, -97, 7.6) + pen.oval('ink bare', -6, -96, 3.4) + pen.oval('ink bare', 14, -96, 3.4)
       + pen.path('light', 'M-1 -84L4 -84')
   };
