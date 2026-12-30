@@ -122,7 +122,7 @@ test('a chapter in any place of the outline moves the numbers, the addresses and
   const site = loadCourse();
   const ids = site.outline.map(({ id }) => id);
   const expected = withIds(site, textsOf(site, ids));
-  assert.ok(expected.includes('#/ch09/7') && expected.includes('глава\u00a0ch05') && expected.includes('глав\u00a01–ch10'), 'the check sees numbers');
+  assert.ok(expected.includes('#/ch09/7') && expected.includes('глава\u00a0ch05') && expected.includes('глав\u00a01–subagents'), 'the check sees numbers');
 
   for (const [index, id] of ids.entries()) {
     if (!index) continue;

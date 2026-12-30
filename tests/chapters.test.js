@@ -21,7 +21,7 @@ test('the site has the chapters of the contents from the first one on, without g
 });
 
 test('every term is explained in the chapter that the glossary names', () => {
-  assert.equal(Course.glossary.length, 53);
+  assert.equal(Course.glossary.length, 55);
   for (const { id, chapter: place } of Course.glossary) assert.ok(JSON.stringify(chapter(place).steps).includes(`data-term=\\"${id}\\"`), `${id}: ${place}`);
 });
 
@@ -300,6 +300,50 @@ test('ch10: whatever is switched on, the picture keeps its size, and a line come
 
 test('ch10: MCP is a protocol in the pictures, not a socket', () => {
   for (const { id, scene } of chapter('ch10').steps.filter(step => step.scene)) assert.doesNotMatch(JSON.stringify(scene.props), /разъ[её]м|гнезд|гнёзд/i, id);
+});
+
+// ---------- skills and subagents ----------
+
+test('skills: a one-off wish, a rule for every task and a procedure go to three different places', () => {
+  for (const variant of bucketsOf('skills')) {
+    for (const id of ['this-task', 'one-file']) assert.equal(variant[id], 'Запрос', id);
+    for (const id of ['files', 'project', 'python']) assert.equal(variant[id], 'Правила', id);
+    for (const id of ['accept', 'review', 'release']) assert.equal(variant[id], 'Скилл', id);
+  }
+});
+
+test('skills: the file that is shown is the one that the conversation runs', () => {
+  const [name, , ...steps] = sceneOf('skills', 'inside').props.rows.map(({ code }) => code);
+  assert.equal(name, 'name: show-work');
+  assert.equal(steps.length, 5);
+  const said = JSON.stringify(sceneOf('skills', 'proof').props.messages);
+  assert.match(said, /show-work/);
+  for (const command of ['git status -u', 'git diff']) assert.ok(steps.join().includes(command), command);
+});
+
+test('subagents: real logs and decisions stay with the reader', () => {
+  for (const variant of bucketsOf('subagents')) {
+    for (const id of ['real-logs', 'expected', 'decision']) assert.equal(variant[id], 'Вы сами', id);
+    for (const id of ['fresh-look', 'long-read']) assert.equal(variant[id], 'Саб-агент', id);
+    for (const id of ['small-edit', 'our-talk', 'next-step']) assert.equal(variant[id], 'Агент', id);
+  }
+});
+
+test('subagents: the output in the conversation shows the mistake that the subagent has missed', () => {
+  const { messages } = sceneOf('subagents', 'proof').props;
+  const { lines } = messages.findLast(({ code }) => code).code;
+  const { report, manual } = Course.sim.run('correct', [
+    { host: 'PC-011', name: 'NetPult', version: '5.1', status: 0 }, { host: 'PC-014', name: 'NetPult', version: '5.10', status: 0 }
+  ]);
+  assert.deepEqual([report, manual], [['PC-011'], []]);
+  assert.deepEqual(lines, ['REPORT', 'PC-011', 'PC-014', 'CHECK MANUALLY']);
+});
+
+test('skills and subagents: the situations of the two variants are told in different words', () => {
+  for (const id of ['skills', 'subagents']) {
+    const texts = taskOf(chapter(id)).variants.flatMap(({ parts: [part] }) => part.items.map(({ text }) => text));
+    assert.equal(new Set(texts).size, texts.length, id);
+  }
 });
 
 // ---------- ch11 ----------

@@ -14,14 +14,14 @@ const ALL = ['agent', 'model', 'prompt', 'context', 'context-window', 'token', '
   'commit-hash', 'branch', 'diff', 'restore', 'merge-request', 'script', 'input', 'output', 'condition', 'json', 'cli',
   'terminal', 'criteria', 'edge-case', 'expected-result', 'test', 'regression', 'mcp', 'mcp-server', 'mcp-client', 'elk',
   'log-collector', 'kibana', 'event-code', 'index', 'kql', 'utc',
-  'autotest', 'tdd', 'coverage', 'unit-test', 'integration-test', 'e2e-test'];
+  'autotest', 'tdd', 'coverage', 'unit-test', 'integration-test', 'e2e-test', 'skill', 'subagent'];
 
 // ---------- The list ----------
 
 const real = C.glossary;
 
-test('the glossary has all 53 terms', () => {
-  assert.equal(ALL.length, 53);
+test('the glossary has all 55 terms', () => {
+  assert.equal(ALL.length, 55);
   const missing = ALL.filter(id => !ids(real).includes(id));
   assert.equal(missing.length, 0, `missing terms: ${missing.join(', ')}`);
 });
@@ -79,7 +79,9 @@ const FORMS = {
   tool: ['инструменты', 'инструментами', 'tools'],
   'log-collector': ['сборщика', 'сборщики', 'сборщиком'],
   'event-code': ['события', 'событий', 'событие'],
-  index: ['индексы', 'индексах', 'индекса']
+  index: ['индексы', 'индексах', 'индекса'],
+  skill: ['скиллы', 'скиллов', 'скиллами', 'навыки', 'навыков'],
+  subagent: ['саб-агенты', 'саб-агентов', 'субагенты', 'субагентов', 'сабагентами']
 };
 
 test('Russian forms of a name are found, also while they are being typed', () => {
@@ -164,10 +166,10 @@ test('links and memos are found when they exist', () => {
   assert.deepEqual([link.type, link.label, link.href], ['link', 'Ссылка', '#/links/semver'], 'the entry on the page, not the site outside');
   assert.deepEqual(C.siteSearch('ежедневник'), []);
   const { memos } = C;
-  C.memos = [{ id: 'git-daily', title: 'Git: ежедневник', html: '<p>Инструкция к\u00a0командам</p>' }];
+  C.memos = [{ id: 'git-daily', title: 'Git: ежедневник', html: '<p>Лекция о\u00a0командах</p>' }];
   try {
     assert.deepEqual(C.siteSearch('ежедневник'), [{ type: 'memo', title: 'Git: ежедневник', label: 'Памятка', href: '#/memos/git-daily' }]);
-    for (const query of ['инструкции', 'инструкций', 'инструкциями']) assert.equal(first(query), '#/memos/git-daily', `a form of a word in a text: ${query}`);
+    for (const query of ['лекции', 'лекций', 'лекциями']) assert.equal(first(query), '#/memos/git-daily', `a form of a word in a text: ${query}`);
   } finally {
     C.memos = memos;
   }

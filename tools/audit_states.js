@@ -317,7 +317,7 @@
   // Commands for the other system
   for (const chapter of Course.chapters) {
     chapter.steps.forEach(({ scene }, index) => {
-      if (scene?.type !== 'guide') return;
+      if (scene?.type !== 'guide' || !scene.props.rows.some(({ commands = [] }) => commands.some(command => typeof command !== 'string'))) return;
       Course.auditStates.push({
         route: `#/${chapter.number}/${index + 1}`,
         name: 'macos',

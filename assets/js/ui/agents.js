@@ -42,7 +42,7 @@
         return [
           ['Показать для', switchHtml('agent-facts')],
           ...Object.entries(PLACES).map(([place, label]) => [label, whereHtml(topic, place)]),
-          ['Проверено', both(agent => `${agent.checkedOn}, ${pageLink(itemOf(agent, topic).url, 'документация')}`)]
+          ['Проверено', both(agent => `${itemOf(agent, topic).checkedOn || agent.checkedOn}, ${pageLink(itemOf(agent, topic).url, 'документация')}`)]
         ];
       }
     };
@@ -62,8 +62,8 @@
     for (const option of root.querySelectorAll('[data-agent-option]')) option.checked = option.value === id;
   }
 
-  // Scene «where»: all topics at once, with its own switch. No props.
-  Course.scene.register('where', () => panel({ title: 'Ваш агент', label: 'Где это в вашем агенте', aside: switchHtml('agent-scene') }, `<ul>${Course.agents[IDS[0]].items.map(({ topic, title }) => `<li class="panel__row where__row">
+  // Scene «where»: all topics at once, except the later ones, with its own switch. No props.
+  Course.scene.register('where', () => panel({ title: 'Ваш агент', label: 'Где это в вашем агенте', aside: switchHtml('agent-scene') }, `<ul>${Course.agents[IDS[0]].items.filter(({ later }) => !later).map(({ topic, title }) => `<li class="panel__row where__row">
       <p class="where__topic">${esc(title)}</p>
       ${Object.entries(PLACES).map(([place, label]) => `<div><p class="tag">${both(agent => pageLink(itemOf(agent, topic).links[place], label))}</p>
         ${whereHtml(topic, place)}</div>`).join('')}</li>`).join('')}</ul>
